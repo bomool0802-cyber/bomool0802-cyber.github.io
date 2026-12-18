@@ -32,6 +32,7 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 </style>
 <header class="hud">
   <h1>타자로 벽 부수기</h1>
+  <span class="modeTag" id="modeTag" hidden>하드</span>
   <div class="stats">
     <span>스테이지<b id="st">1</b></span>
     <span>점수<b id="sc">0</b></span>
@@ -47,6 +48,10 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 .clouds{position:absolute;inset:0;width:100%;height:100%;opacity:.9;fill:light-dark(#ffffff,#3b5a80)}
 .wallbox{position:relative;z-index:1;width:min(560px,100%);display:grid;gap:8px}
 .top{display:flex;align-items:center;gap:12px}
+.modTag{margin:0;font-size:14px;font-weight:700;color:#fff;background:#3a1a5c;border:2px solid #a35bff;border-radius:10px;padding:4px 10px}
+.modTag[hidden]{display:none}
+.modTag b{color:#ffc21a;margin-right:4px}
+[data-mod=mirror] .word{display:inline-flex;flex-direction:row-reverse}
 .wallname{font-family:Jua,sans-serif;font-size:18px;color:light-dark(#10304a,#e8f2ff);white-space:nowrap}
 .hp{position:relative;flex:1;height:22px;border-radius:11px;background:light-dark(#ffffffb0,#00000066);border:2px solid light-dark(#10304a,#e8f2ff);overflow:hidden}
 .hp i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--bad);transition:width .25s}
@@ -110,6 +115,7 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
       <span class="wallname" id="wn">벽돌 벽</span>
       <div class="hp" role="meter" aria-label="벽 HP" id="hpm"><i id="hpbar"></i><span id="hptx">20 / 20</span></div>
     </div>
+    <p class="modTag" id="wmod" hidden><b>특수 능력</b> <span id="wmodT"></span></p>
     <div class="wallwrap" id="ww">
       <svg id="wall" viewBox="0 0 400 240" aria-hidden="true"></svg>
       <div class="sign"><div class="word" id="word" aria-live="polite"></div></div>
@@ -137,7 +143,7 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 <section class="desk">
   <div class="row"><div class="timer" id="tm"><i id="tbar"></i><b id="xbar"></b><span id="ttx">11.3초</span></div></div>
   <div class="row"><input id="typing" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="여기에 단어를 치세요" aria-label="단어 입력" readonly></div>
-  <p class="hint"><button id="logBtn" class="tiny">입력 기록</button> 단어와 똑같이 치면 Enter 없이 바로 성공 · 맞히면 시간 보너스(점점 줄어듦) · 노란 바는 추가 시간 · Esc 일시정지</p>
+  <p class="hint"><button id="logBtn" class="tiny">입력 로그</button> 단어와 똑같이 치면 Enter 없이 바로 성공 · 맞히면 시간 보너스(점점 줄어듦) · 노란 바는 추가 시간 · Esc 일시정지</p>
 </section>
 
 <style>
@@ -166,13 +172,19 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 .dexBtn b{font:400 22px/1.15 Jua,sans-serif;writing-mode:horizontal-tb}
 .dexBtn span:last-child{color:var(--soft);font-weight:400;font-size:14px}
 @media(max-width:720px){.dexBtn{position:static;margin:16px 0 0;height:auto;width:100%;grid-template-columns:1fr auto;align-items:center;text-align:left}}
-.startCard{width:100%}
+.startCard{width:100%;max-height:calc(100vh - 32px);overflow-y:auto;gap:10px;padding:18px 20px}
+.startCard h2{font-size:32px}
+.startCard ul{gap:3px;font-size:14px;line-height:1.4}
 .startCard[hidden],.dexCard[hidden]{display:none}
 .dexCard{width:min(1000px,100%);height:calc(100vh - 32px);text-align:left;grid-template-rows:auto minmax(0,1fr);padding:18px}
 .dexHead{display:flex;align-items:center;gap:12px}
 .dexHead h2{margin-right:0}
 .dexHead .dexNote{font:400 13px/1.3 "Noto Sans KR",sans-serif;color:var(--soft);margin-right:auto}
 .dexHead span{font-family:Jua,sans-serif;font-size:20px;color:var(--soft)}
+#modList[hidden],#dexList[hidden],#dexN[hidden]{display:none}
+#modList{list-style:none;margin:0;padding:0 4px 4px 0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+#modBtn{background:#3a1a5c;color:#fff;border-color:#a35bff}
+.dex.mod b{color:#7a3fd0}
 #dexList{list-style:none;margin:0;padding:0 4px 4px 0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .dex{border:2px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:2px;align-content:start}
 .dex .pic{aspect-ratio:400/240;border-radius:6px;overflow:hidden;display:grid;place-items:center;background:var(--line)}
@@ -189,13 +201,21 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 .dex.locked p,.dex.locked b{color:var(--soft)}
 .focusTip{margin:0;font-size:14px;font-weight:700;color:#c98a00}
 .focusTip[hidden]{display:none}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modes button[aria-checked=true]{background:var(--ink);color:var(--panel)}
+#mHard[aria-checked=true]{background:#3a1a5c;color:#fff;border-color:#a35bff}
+.modeHelp{margin:0;font-size:14px;color:var(--soft)}
+.modeTag{font:400 15px/1 Jua,sans-serif;color:#fff;background:#3a1a5c;border:2px solid #a35bff;border-radius:999px;padding:4px 10px}
+.modeTag[hidden]{display:none}
+.overMode{margin:0;font-weight:700;color:var(--soft)}
 .muted{color:var(--soft);font-size:14px;margin:0}
 </style>
 <div class="overlay" id="startO">
   <div class="startWrap">
   <section class="card dexCard" id="dexCard" aria-labelledby="dexT" hidden>
-    <div class="dexHead"><h2 id="dexT">벽 도감</h2><span class="dexNote">체력은 처음 나오는 스테이지 기준</span><span id="dexN">0 / 40</span><button id="dexClose">나가기</button></div>
+    <div class="dexHead"><h2 id="dexT">벽 도감</h2><span class="dexNote" id="dexNote">체력은 처음 나오는 스테이지 기준</span><span id="dexN">0 / 40</span><button id="modBtn">특수 능력</button><button id="dexClose">나가기</button></div>
     <ul id="dexList"></ul>
+    <ul id="modList" hidden></ul>
   </section>
   <div class="startBox">
   <button id="dexBtn" class="dexBtn"><b>벽 도감</b><span id="dexN2">0 / 40</span></button>
@@ -207,11 +227,17 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
       <li>콤보 배율은 콤보 ÷ 2 (10연속이면 ×5)</li>
       <li>오타가 나면 친 글자가 지워지고 콤보가 0이 돼요</li>
       <li>최대 시간은 11.25초에서 스테이지마다 0.25초씩 줄어요</li>
+      <li>41스테이지부터 벽에 특수 능력이 붙을 수 있어요 (20%에서 100스테이지 100%까지)</li>
       <li>벽을 부수면 남은 시간의 절반이 노란 추가 시간이 되고, 추가 시간을 먼저 써요</li>
       <li>시간이 모두 0초가 되면 게임 끝</li>
     </ul>
     <p class="muted">최고 기록 <b id="bs2">0</b>점</p>
     <p class="focusTip" id="focusTip" hidden>게임 화면을 한 번 클릭하면 Enter로 시작할 수 있어요</p>
+    <div class="modes" role="radiogroup" aria-label="모드">
+      <button id="mNormal" role="radio">보통</button>
+      <button id="mHard" role="radio">하드</button>
+    </div>
+    <p class="modeHelp" id="modeHelp"></p>
     <button class="main" id="go">시작하기 (Enter)</button>
   </div>
   </div>
@@ -228,6 +254,7 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 <div class="overlay" id="overO" hidden>
   <div class="card">
     <h2>시간 끝!</h2>
+    <p class="overMode" id="overMode">보통 모드</p>
     <div class="newbest" id="nb" hidden>최고 기록 갱신!</div>
     <div class="res">
       <div class="wide"><small>점수</small><span class="big" id="rScore">0</span></div>
@@ -242,8 +269,8 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 </div>
 <div class="overlay" id="logO" hidden>
   <div class="card">
-    <h2>입력 기록</h2>
-    <p class="muted">여러 판에 걸친 최근 입력 1,000줄이에요. 콤보가 끊긴 판이 끝나면 전부 복사해서 보여 주세요.</p>
+    <h2>입력 로그</h2>
+    <p class="muted">여러 판에 걸친 최근 입력 로그 1,000줄이에요. 콤보가 끊긴 판이 끝나면 전부 복사해서 보여 주세요.</p>
     <textarea id="logT" readonly spellcheck="false"></textarea>
     <button class="main" id="logCopy">복사</button>
     <button id="logClose">닫기</button>
@@ -356,8 +383,26 @@ const cfg = n => {
   const hp = [20, 30, 45, 60, 75], t = [11.25, 11.25, 13.125, 13.125, 13.125], lv = [[1], [1, 2], [2], [2], [2]];
   const base = n <= 5 ? {hp: hp[n - 1], t: t[n - 1], lv: lv[n - 1]} : {hp: 75 + 15 * (n - 5), t: 13.125, lv: [2]};
   base.t = Math.max(6.5, 11.25 - 0.25 * (n - 1)); // 최대 시간: 11.25초에서 스테이지마다 0.25초씩 줄어든다(최소 6.5초)
-  if (n <= 10) base.hp = Math.round(base.hp * 0.75); // 1~10번째 벽은 체력 75%
+  base.hp = Math.round(base.hp * 0.75); // 모든 스테이지 벽 체력 75%
   return base;
+};
+// 41스테이지부터 벽에 씌우는 필터와 특수 능력. 스테이지마다 직전과 다른 것 하나를 무작위로 고른다.
+const MODS = [
+  {id: "regen", name: "재생하는", d: "1초마다 체력이 최대의 2%씩 차올라요", f: "hue-rotate(80deg) saturate(1.4) drop-shadow(0 0 8px #3bd16f)"},
+  {id: "armor", name: "철갑을 두른", d: "2글자 단어로는 데미지가 절반만 들어가요", f: "grayscale(.7) contrast(1.4) brightness(1.15)"},
+  {id: "tough", name: "강인한", d: "체력이 1.5배예요", f: "brightness(.5) contrast(1.6) sepia(.35) drop-shadow(0 0 2px #000) drop-shadow(0 0 12px #8b1a1a)"},
+  {id: "mirror", name: "거울 속", d: "단어 글자가 거꾸로 보여요. 원래 순서대로 쳐야 해요", f: "invert(1) hue-rotate(180deg)"},
+  {id: "fire", name: "불타는", d: "시간이 1.2배 빨리 흘러요", f: "sepia(1) saturate(5) hue-rotate(-25deg) drop-shadow(0 0 10px #ff5a1f)"},
+  {id: "thorn", name: "가시 돋친", d: "오타를 내면 시간이 1초 줄어요", f: "hue-rotate(250deg) saturate(1.8) drop-shadow(0 0 6px #a35bff)"},
+  {id: "ghost", name: "유령 같은", d: "체력이 얼마나 남았는지 보이지 않아요", f: "opacity(.5) brightness(1.4)"},
+  {id: "stubborn", name: "끈질긴", d: "체력이 처음 절반 아래로 떨어지면 25%를 한 번 회복해요", f: "saturate(1.6) drop-shadow(0 0 8px #ffc21a)"}
+];
+let mod = null, modUsed = false;
+const modChance = n => { const s0 = hard ? 1 : 41; return n < s0 ? 0 : Math.min(1, .2 + .8 * (n - s0) / 59); }; // 보통: 41스테이지 20% → 100스테이지 100% / 하드: 1스테이지 20% → 60스테이지 100%
+const pickMod = () => {
+  let m;
+  do { m = MODS[Math.floor(Math.random() * MODS.length)]; } while (mod && m.id === mod.id);
+  return m;
 };
 const EXTRA_ON = true; // 추가 시간(벽을 부술 때 남은 시간 이월). 다시 켜려면 true
 const mult = c => c / 2; // 콤보 배율 = 콤보 ÷ 2
@@ -368,12 +413,13 @@ let inp = $("typing");
 const wall = $("wall"), ww = $("ww"), fx = $("fx");
 
 // ---------- 저장 ----------
-let best = 0, muted = false, seen = new Set();
+let best = 0, bestHard = 0, hard = false, muted = false, seen = new Set();
 try {
   best = +localStorage.getItem("wallTyping.best") || 0; muted = localStorage.getItem("wallTyping.muted") === "1";
+  bestHard = +localStorage.getItem("wallTyping.bestHard") || 0; hard = localStorage.getItem("wallTyping.hard") === "1";
   seen = new Set(JSON.parse(localStorage.getItem("wallTyping.seen") || "[]").filter(Number.isInteger));
 } catch (e) {}
-const save = () => { try { localStorage.setItem("wallTyping.best", best); localStorage.setItem("wallTyping.muted", muted ? "1" : "0"); localStorage.setItem("wallTyping.seen", JSON.stringify([...seen])); } catch (e) {} };
+const save = () => { try { localStorage.setItem("wallTyping.best", best); localStorage.setItem("wallTyping.bestHard", bestHard); localStorage.setItem("wallTyping.hard", hard ? "1" : "0"); localStorage.setItem("wallTyping.muted", muted ? "1" : "0"); localStorage.setItem("wallTyping.seen", JSON.stringify([...seen])); } catch (e) {} };
 
 // ---------- 소리 ----------
 // 모든 소리는 Web Audio로 그 자리에서 만든다(파일 없음).
@@ -433,15 +479,30 @@ let music = true, step = 0, nextAt = 0;
 try { music = localStorage.getItem("wallTyping.music") !== "0"; } catch (e) {}
 const MEL = [72, 0, 74, 76, 79, 0, 76, 0, 77, 0, 76, 74, 72, 0, 0, 0, 74, 0, 76, 77, 79, 0, 81, 0, 79, 77, 76, 74, 72, 0, 67, 0];
 const ROOT = [48, 53, 55, 48];
+// 특수 능력 벽 전용: 단조, 반음 진행, 쿵쿵 울리는 북과 톱니파 베이스
+const MEL_B = [69, 0, 72, 0, 75, 0, 72, 0, 69, 0, 68, 0, 69, 0, 0, 0, 69, 0, 72, 0, 76, 0, 75, 0, 74, 0, 72, 0, 68, 0, 0, 0];
+const ROOT_B = [33, 33, 32, 29];
 setInterval(() => {
   if (!ac || muted || !music || state !== "play") { nextAt = 0; return; }
-  const now = ac.currentTime, len = time + extra <= 5 ? .17 : .23;
+  const boss = !!mod, low = time + extra <= 5;
+  const now = ac.currentTime, len = boss ? (low ? .14 : .19) : (low ? .17 : .23);
   if (nextAt < now) nextAt = now + .05;
   while (nextAt < now + .25) {
-    const i = step % 32, d = nextAt - now, m = MEL[i], r = ROOT[Math.floor(i / 8)];
-    if (m) tone(hz(m), len * .9, "square", .028, 0, d);
-    if (i % 2 === 0) tone(hz(r + (i % 4 === 2 ? 12 : 0)), len * 1.6, "triangle", .07, 0, d);
-    if (i % 4 === 0) noise(.05, .08, 6000, d, "highpass");
+    const i = step % 32, d = nextAt - now;
+    if (boss) {
+      const m = MEL_B[i], r = ROOT_B[Math.floor(i / 8)];
+      if (m) tone(hz(m), len * .95, "sawtooth", .03, 0, d);
+      tone(hz(r + (i % 2 ? 12 : 0)), len * .9, "sawtooth", .055, 0, d);          // 쉬지 않고 몰아치는 베이스
+      if (i % 4 === 0) tone(110, .18, "sine", .22, 40, d);                          // 쿵(킥)
+      if (i % 8 === 4) noise(.14, .2, 1800, d, "bandpass");                         // 탁(스네어)
+      if (i % 16 === 15) tone(hz(r + 6 + 24), len, "square", .025, 0, d);           // 불안한 트라이톤
+      noise(.03, .045, 7000, d, "highpass");
+    } else {
+      const m = MEL[i], r = ROOT[Math.floor(i / 8)];
+      if (m) tone(hz(m), len * .9, "square", .028, 0, d);
+      if (i % 2 === 0) tone(hz(r + (i % 4 === 2 ? 12 : 0)), len * 1.6, "triangle", .07, 0, d);
+      if (i % 4 === 0) noise(.05, .08, 6000, d, "highpass");
+    }
     step++; nextAt += len;
   }
 }, 60);
@@ -502,10 +563,14 @@ const hud = () => {
     cbd.classList.remove("bump", "drop"); void cbd.offsetWidth; if (lastCombo > 0 || combo > 0) cbd.classList.add(k);
     lastCombo = combo;
   }
-  $("bs").textContent = best.toLocaleString("ko-KR"); $("bs2").textContent = best.toLocaleString("ko-KR");
+  const b = hard ? bestHard : best;
+  $("bs").textContent = b.toLocaleString("ko-KR"); $("bs2").textContent = b.toLocaleString("ko-KR");
+  $("modeTag").hidden = !hard;
   const hv = Math.max(0, Math.ceil(hp));
-  $("hpbar").style.width = (Math.max(0, hp) / c.hp * 100) + "%";
-  $("hptx").textContent = `HP ${hv} / ${c.hp}`;
+  const ghost = mod?.id === "ghost";
+  $("hpbar").style.width = ghost ? "100%" : (Math.max(0, hp) / c.hp * 100) + "%";
+  $("hpbar").style.opacity = ghost ? .25 : 1;
+  $("hptx").textContent = ghost ? `HP ??? / ${c.hp}` : `HP ${hv} / ${c.hp}`;
   $("hpm").setAttribute("aria-valuenow", hv); $("hpm").setAttribute("aria-valuemax", c.hp);
 };
 const drawTimer = () => {
@@ -586,8 +651,21 @@ const tidy = cut => { // 조합이 끝났을 때만 입력창에서 남은 글�
 };
 const setupStage = (record = true) => {
   c = cfg(stage); hp = c.hp; time = c.t; wallNo = pickWall(stage); residue = ""; gain = 1;
+  mod = record && Math.random() < modChance(stage) ? pickMod() : null; // 부팅 때(시작 화면 뒤)는 능력 없음 modUsed = false;
+  if (mod?.id === "tough") { c.hp = Math.round(c.hp * 1.5); hp = c.hp; } // 강인한 벽: 체력 1.5배
   if (record && !seen.has(wallNo)) { seen.add(wallNo); save(); } // 도감에 기록
-  buildWall(); drawCracks(); nextWord(); hud(); drawTimer();
+  buildWall(); applyMod(); drawCracks(); nextWord(); hud(); drawTimer();
+};
+const applyMod = () => {
+  wall.style.filter = "";
+  if (mod) setTimeout(() => { if (mod && !breaking) wall.style.filter = mod.f; }, 470); // 등장 애니메이션이 끝난 뒤 씌운다
+  ww.dataset.mod = mod ? mod.id : "";
+  $("wn").textContent = (mod ? mod.name + " " : "") + WALLS[wallNo].name;
+  $("wmod").hidden = !mod;
+  if (mod) {
+    $("wmodT").textContent = mod.d; pop(`특수 능력: ${mod.name}`, "combo");
+    tone(55, 1.4, "sawtooth", .14, 41); tone(58, 1.4, "sawtooth", .1, 44); arp([64, 63, 62, 61], .12, "square", .05, .25, .2); // 위협적인 등장음
+  }
 };
 const start = () => {
   stage = 1; extra = 0; score = 0; combo = 0; walls = 0; words = 0; clean = 0; jamoTyped = 0; active = 0; breaking = false; used = new Set(); word = "";
@@ -619,7 +697,7 @@ const breakWall = () => {
   const carry = EXTRA_ON ? (time + extra) / 2 : 0; // 벽을 부술 때 남은 시간(기본 + 추가)의 절반이 다음 스테이지 추가 시간이 된다
   if (carry > 0) pop(`추가 시간 ${carry.toFixed(1)}초 이월`, "time");
   extra = carry; time = 0; drawTimer();
-  sBreak(); wall.classList.add("broken");
+  wall.style.filter = ""; sBreak(); wall.classList.add("broken");
   setTimeout(() => {
     if (state === "over") return;
     stage++; setupStage(); breaking = false; clearInput();
@@ -628,8 +706,14 @@ const breakWall = () => {
 const success = () => {
   words++; if (!typoThis) clean++;
   combo++;
-  const len = [...word].length, m = mult(combo), dmg = len * m + len * 2; // 글자 수 × (콤보 ÷ 2) + 글자 수 × 2
-  hp -= dmg; score += Math.round(dmg * 10); jamoTyped += jamo(word).length;
+  const len = [...word].length, m = mult(combo);
+  let dmg = len * m + len * 2; // 글자 수 × (콤보 ÷ 2) + 글자 수 × 2
+  if (mod?.id === "armor" && len === 2) dmg /= 2;
+  hp -= dmg;
+  if (mod?.id === "stubborn" && !modUsed && hp > 0 && hp < c.hp / 2) {
+    modUsed = true; const heal = Math.round(c.hp * .25); hp = Math.min(c.hp, hp + heal);
+    setTimeout(() => pop(`끈질기다! 체력 +${heal}`, "combo"), 250);
+  } score += Math.round(dmg * 10); jamoTyped += jamo(word).length;
   time = Math.min(c.t, time + gain); // 얻는 시간: 1초에서 시작해 맞힐 때마다 80%로 줄고, 스테이지마다 1초로 돌아간다
   pop("-" + (Number.isInteger(dmg) ? dmg : dmg.toFixed(1)));
   pop(`+${+gain.toFixed(2)}초`, "time");
@@ -661,6 +745,10 @@ const check = () => {
   // 오타: 친 글자를 모두 지우고 단어를 처음부터 다시 치게 한다
   sTypo();
   if (!typoThis) { typoThis = true; combo = 0; hud(); }
+  if (mod?.id === "thorn") {
+    if (extra > 0) extra = Math.max(0, extra - 1); else time = Math.max(0, time - 1);
+    pop("가시! -1초", "time"); drawTimer();
+  }
   residue = v; clearInput(); paint("");
   typoLock = performance.now() + 300;
   inp.classList.add("bad", "shake");
@@ -669,8 +757,9 @@ const check = () => {
 const gameOver = () => {
   log("==== 게임 끝 ====", `점수=${score} 스테이지=${stage} 맞힌 단어=${words} 오타 없이=${clean}`);
   state = "over"; inp.readOnly = true; inp.blur(); inp.value = "";
-  const isBest = score > best;
-  if (isBest) { best = score; save(); }
+  const isBest = score > (hard ? bestHard : best);
+  if (isBest) { if (hard) bestHard = score; else best = score; save(); }
+  $("overMode").textContent = hard ? "하드 모드" : "보통 모드";
   sOver(); if (isBest && score > 0) sBest();
   $("nb").hidden = !isBest || score === 0;
   $("rScore").textContent = score.toLocaleString("ko-KR");
@@ -689,8 +778,10 @@ const loop = t => {
   const dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t;
   if (state === "play" && !breaking) {
     active += dt;
-    if (extra > 0) extra = Math.max(0, extra - dt); // 추가 시간을 먼저 쓴다
-    else time = Math.max(0, time - dt);
+    const tdt = mod?.id === "fire" ? dt * 1.2 : dt; // 불타는 벽: 시간이 1.2배 빨리 흐른다
+    if (extra > 0) extra = Math.max(0, extra - tdt); // 추가 시간을 먼저 쓴다
+    else time = Math.max(0, time - tdt);
+    if (mod?.id === "regen" && hp < c.hp) { hp = Math.min(c.hp, hp + c.hp * .02 * dt); drawCracks(); hud(); }
     if (time <= 0 && extra <= 0) { time = 0; extra = 0; gameOver(); }
     const sec = Math.ceil(time + extra);
     if (state === "play" && sec <= 5 && sec > 0 && sec !== lastTick) sTick(sec);
@@ -720,10 +811,10 @@ function bindInput(el) { // 떼어 낸 옛 입력칸에서 늦게 오는 이벤�
   el.addEventListener("drop", e => e.preventDefault());
 }
 bindInput(inp);
-// 입력 기록 창
+// 입력 로그 창
 const openLog = () => {
   if (state === "play") pause();
-  $("logT").value = LOG.length ? LOG.join("\n") : "아직 기록이 없어요. 게임을 한 판 하고 다시 열어 보세요.";
+  $("logT").value = LOG.length ? LOG.join("\n") : "아직 로그가 없어요. 게임을 한 판 하고 다시 열어 보세요.";
   $("logO").hidden = false; $("logT").focus(); $("logT").select();
 };
 $("logBtn").addEventListener("click", openLog);
@@ -746,6 +837,15 @@ document.addEventListener("keydown", e => {
   }
 });
 $("go").addEventListener("click", start);
+const setMode = h => {
+  hard = h; save();
+  $("mNormal").setAttribute("aria-checked", !h); $("mHard").setAttribute("aria-checked", h);
+  $("modeHelp").textContent = h ? "1스테이지부터 특수 능력 벽이 나와요 (20% → 60스테이지 100%)" : "특수 능력 벽은 41스테이지부터 나와요";
+  $("go").textContent = h ? "하드 모드 시작 (Enter)" : "시작하기 (Enter)";
+  hud();
+};
+$("mNormal").addEventListener("click", () => setMode(false));
+$("mHard").addEventListener("click", () => setMode(true));
 // 게임 화면이 키보드 포커스를 못 받았으면 Enter가 닿지 않으므로 안내를 띄운다
 const tipFocus = () => { $("focusTip").hidden = document.hasFocus(); };
 addEventListener("focus", tipFocus); addEventListener("blur", tipFocus); setInterval(tipFocus, 500);
@@ -753,8 +853,18 @@ addEventListener("pointerdown", () => { if (state === "start" || state === "over
 $("again").addEventListener("click", start);
 const showDex = on => {
   $("dexCard").hidden = !on; document.querySelector(".startCard").hidden = on; $("dexBtn").hidden = on;
-  if (on) { drawDex(); $("dexClose").focus(); } else $("dexBtn").focus();
+  if (on) { drawDex(); showMods(false); $("dexClose").focus(); } else $("dexBtn").focus();
 };
+// 특수 능력 설명 창: 도감 안에서 벽 목록과 바꿔 보여 준다. 그림은 벽돌 벽에 그 능력의 필터를 씌운 모습.
+const showMods = on => {
+  $("dexList").hidden = on; $("modList").hidden = !on; $("dexN").hidden = on;
+  $("dexT").textContent = on ? "특수 능력" : "벽 도감";
+  $("dexNote").textContent = on ? "41스테이지에서 20% 확률로 시작해 100스테이지에서 100%가 돼요" : "체력은 처음 나오는 스테이지 기준";
+  $("modBtn").textContent = on ? "벽 목록" : "특수 능력";
+  if (on) $("modList").innerHTML = MODS.map(m =>
+    `<li class="dex mod"><div class="pic" style="filter:${m.f}">${miniWall(0)}</div><b>${esc(m.name)}</b><p>${esc(m.d)}</p></li>`).join("");
+};
+$("modBtn").addEventListener("click", () => showMods($("modList").hidden));
 $("dexBtn").addEventListener("click", () => showDex(true));
 $("dexClose").addEventListener("click", () => showDex(false));
 $("home").addEventListener("click", () => { $("overO").hidden = true; state = "start"; drawDex(); hud(); showDex(false); $("startO").hidden = false; $("go").focus(); });
@@ -766,10 +876,10 @@ document.querySelector(".yard").addEventListener("pointerdown", () => { if (stat
 
 // ---------- 시작 ----------
 const boot = () => {
-  setMute(); setMusic(); setupStage(false); hud(); drawTimer(); drawDex();
+  setMute(); setMusic(); setupStage(false); setMode(hard); hud(); drawTimer(); drawDex();
   requestAnimationFrame(loop);
   $("go").focus();
-  window.claude?.hot?.snapshot?.(() => ({best}));
+  window.claude?.hot?.snapshot?.(() => ({best, bestHard}));
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }
