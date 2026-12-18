@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>타자로 벽 부수기</title>
+<meta name="claude:search" content="한글 단어를 똑같이 타자로 치면 벽돌 벽에 금이 가고 무너지는 브라우저 미니게임입니다. 맞힐 때마다 제한 시간이 조금씩 차고, 연속으로 맞히면 콤보 배율이 붙습니다. 하늘과 공사장 바닥 위에 벽돌 벽이 서 있고, 스테이지가 오를수록 돌벽, 강철 벽처럼 단단해집니다. 타자 연습 게임, 타이핑 게임, 한컴타자 산성비 같은 단어 게임입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sky1:light-dark(#5fb8f0,#0d1f3a);--sky2:light-dark(#cdeeff,#25476e);--ground:light-dark(#b8ab95,#38322b);--panel:light-dark(#ffffff,#17191d);--ink:light-dark(#1a1a1a,#f1f1f1);--soft:light-dark(#5b5b5b,#b4b4b4);--line:light-dark(#d9d4cb,#34363b);--accent:#ffc21a;--good:light-dark(#178a4a,#4fd18a);--bad:light-dark(#d4302a,#ff6b5e);--grey:light-dark(#8a8a8a,#8f8f8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--panel);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);padding:0 16px;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="game">
+
+<style>
+#game{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,3vw);background:var(--panel);border-bottom:1px solid var(--line)}
+.hud h1{margin:0;font-size:26px;line-height:1.05;margin-right:auto}
+.stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--soft)}
+.stats b{color:var(--ink);font-size:20px;font-family:Jua,sans-serif;font-weight:400;margin-left:4px}
+</style>
+<header class="hud">
+  <h1>타자로 벽 부수기</h1>
+  <div class="stats">
+    <span>스테이지<b id="st">1</b></span>
+    <span>점수<b id="sc">0</b></span>
+    <span>최고<b id="bs">0</b></span>
+  </div>
+  <button id="music" aria-pressed="false">음악 켜짐</button>
+  <button id="mute" aria-pressed="false">소리 켜짐</button>
+</header>
+
+<style>
+.yard{position:relative;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2) 70%);display:grid;place-items:center;padding:16px}
+.yard::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;background:var(--ground);border-top:4px solid light-dark(#9c8f78,#4a4239)}
+.clouds{position:absolute;inset:0;width:100%;height:100%;opacity:.9;fill:light-dark(#ffffff,#3b5a80)}
+.wallbox{position:relative;z-index:1;width:min(560px,100%);display:grid;gap:8px}
+.top{display:flex;align-items:center;gap:12px}
+.wallname{font-family:Jua,sans-serif;font-size:18px;color:light-dark(#10304a,#e8f2ff);white-space:nowrap}
+.hp{position:relative;flex:1;height:22px;border-radius:11px;background:light-dark(#ffffffb0,#00000066);border:2px solid light-dark(#10304a,#e8f2ff);overflow:hidden}
+.hp i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--bad);transition:width .25s}
+.hp span{position:relative;display:block;text-align:center;font-size:13px;font-weight:700;line-height:18px;color:light-dark(#10304a,#fff)}
+.wallwrap{position:relative;aspect-ratio:400/240}
+#wall{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 10px 0 light-dark(#00000022,#00000066))}
+#wall rect{transform-box:fill-box;transform-origin:center;transition:transform .9s cubic-bezier(.25,.6,.4,1),opacity .9s}
+#wall.broken rect{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}
+#wall.broken .cracks{opacity:0}
+#wall.enter{animation:rise .45s ease-out}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.cracks path{fill:none;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round;opacity:0;transition:opacity .2s}
+.cracks path.on{opacity:.85}
+.wallwrap.hit{animation:shake .22s}
+@keyframes shake{25%{transform:translate(-6px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,1px)}}
+.sign{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);border:3px solid var(--ink);border-radius:14px;padding:6px 22px 8px;box-shadow:0 6px 0 var(--ink);max-width:94%}
+.word{font-size:clamp(30px,7vw,46px);line-height:1.1;white-space:nowrap;letter-spacing:.02em}
+.word .ok{color:var(--good)}
+.word .now{color:var(--grey)}
+.word .bad{color:var(--bad);text-decoration:underline 3px;text-underline-offset:5px}
+#fx{position:absolute;inset:0;pointer-events:none}
+.pop{position:absolute;left:50%;top:20%;transform:translateX(-50%);font-family:Jua,sans-serif;font-size:28px;color:#fff;-webkit-text-stroke:1.5px #3a1a0c;paint-order:stroke;white-space:nowrap;animation:up .9s ease-out forwards}
+.pop.time{color:var(--accent);top:62%;left:auto;right:4%;transform:none}
+.pop.combo{color:var(--accent);top:-2%;font-size:32px}
+@keyframes up{to{translate:0 -46px;opacity:0}}
+.count{position:absolute;inset:0;z-index:3;display:grid;place-items:center;font:400 clamp(90px,18vw,150px)/1 Jua,sans-serif;color:#fff;-webkit-text-stroke:4px #3a1a0c;paint-order:stroke;pointer-events:none}
+.count[hidden]{display:none}
+.count.go{animation:cdpop .9s ease-out}
+@keyframes cdpop{0%{transform:scale(1.6);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.85}}
+.counting .sign{visibility:hidden}
+.combo{position:absolute;top:14px;right:max(16px,3vw);z-index:2;display:grid;justify-items:center;gap:2px;min-width:96px;padding:8px 14px 10px;border-radius:16px;background:light-dark(#ffffffcc,#0b1a30cc);border:3px solid light-dark(#10304a,#e8f2ff);transition:opacity .2s}
+.combo b{font:400 56px/1 Jua,sans-serif;color:var(--accent);-webkit-text-stroke:2px #3a1a0c;paint-order:stroke}
+.combo span{font:400 18px/1 Jua,sans-serif;color:light-dark(#10304a,#e8f2ff)}
+.combo i{font-style:normal;font-weight:700;font-size:14px;padding:2px 10px;border-radius:999px;background:light-dark(#10304a,#e8f2ff);color:light-dark(#fff,#10304a)}
+.combo.zero{opacity:.55}.combo.zero b{color:light-dark(#d9d9d9,#6b6b6b)}
+.combo.x15 i{background:var(--accent);color:#1a1a1a}.combo.x2 i{background:var(--bad);color:#fff}
+.combo.bump b{animation:bump .25s ease-out}
+.combo.drop{animation:shake .3s}
+@keyframes bump{40%{transform:scale(1.35)}}
+.combo.t2{border-color:#ff8a1a;box-shadow:0 0 0 4px #ff8a1a55}.combo.t2 b{color:#ff8a1a}
+.combo.t3{border-color:#ff2f6d;background:light-dark(#fff0f4e6,#3a0b1ce6);box-shadow:0 0 22px #ff2f6daa}.combo.t3 b{color:#ff2f6d;font-size:62px}
+.combo.t4{animation:rbb 1.2s linear infinite;box-shadow:0 0 26px #ffffffaa}.combo.t4 b{font-size:66px;animation:rb 1.2s linear infinite}
+.combo.t5{animation:rbb .6s linear infinite,glow .8s ease-in-out infinite;background:light-dark(#fffbe8ee,#1d1033ee)}.combo.t5 b{font-size:72px;animation:rb .6s linear infinite}
+.combo.t4.bump b{animation:bump .25s ease-out,rb 1.2s linear infinite}.combo.t5.bump b{animation:bump .25s ease-out,rb .6s linear infinite}
+@keyframes rb{0%{color:#ff3b3b}17%{color:#ff9f1a}33%{color:#ffe11a}50%{color:#3bd16f}67%{color:#2fa8ff}83%{color:#a35bff}100%{color:#ff3b3b}}
+@keyframes rbb{0%{border-color:#ff3b3b}17%{border-color:#ff9f1a}33%{border-color:#ffe11a}50%{border-color:#3bd16f}67%{border-color:#2fa8ff}83%{border-color:#a35bff}100%{border-color:#ff3b3b}}
+@keyframes glow{50%{box-shadow:0 0 40px #ffe11acc,0 0 0 6px #ff3b3b55}}
+@media (max-width:700px){.combo{top:8px;right:8px;min-width:64px;padding:4px 8px 6px}.combo b,.combo.t3 b,.combo.t4 b,.combo.t5 b{font-size:32px}.combo span{font-size:13px}.combo i{font-size:12px}}
+</style>
+<section class="yard" aria-label="게임 화면">
+  <svg class="clouds" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g opacity=".85">
+      <ellipse cx="110" cy="70" rx="70" ry="22"/><ellipse cx="150" cy="56" rx="44" ry="26"/>
+      <ellipse cx="640" cy="96" rx="80" ry="24"/><ellipse cx="600" cy="82" rx="40" ry="24"/><ellipse cx="680" cy="80" rx="36" ry="20"/>
+      <ellipse cx="380" cy="34" rx="50" ry="14"/>
+    </g>
+  </svg>
+  <div class="combo zero" id="cboard" aria-label="콤보"><b id="cbn">0</b><span>콤보</span><i id="cbm">×1</i></div>
+  <div class="wallbox">
+    <div class="top">
+      <span class="wallname" id="wn">벽돌 벽</span>
+      <div class="hp" role="meter" aria-label="벽 HP" id="hpm"><i id="hpbar"></i><span id="hptx">20 / 20</span></div>
+    </div>
+    <div class="wallwrap" id="ww">
+      <svg id="wall" viewBox="0 0 400 240" aria-hidden="true"></svg>
+      <div class="sign"><div class="word" id="word" aria-live="polite"></div></div>
+      <div id="fx"></div>
+      <div class="count" id="cd" hidden aria-live="assertive"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.desk{background:var(--panel);padding:12px max(16px,3vw) 14px;display:grid;gap:10px;border-top:8px solid;border-image:repeating-linear-gradient(-45deg,var(--accent) 0 14px,#1a1a1a 14px 28px) 8}
+.row{display:flex;gap:12px;align-items:center;width:min(720px,100%);margin:0 auto}
+.timer{position:relative;flex:1;height:26px;border-radius:13px;background:var(--line);overflow:hidden}
+.timer i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--good)}
+.timer.low i{background:var(--bad);animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{opacity:.45}}
+.timer b{position:absolute;left:0;top:0;height:7px;width:0;background:var(--accent);border-bottom:1px solid #1a1a1a55;transition:width .3s}
+.timer span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:var(--ink)}
+#typing{flex:1;font:700 24px/1 "Noto Sans KR",sans-serif;height:56px;padding:0 16px;border-radius:12px;border:3px solid var(--ink);background:var(--panel);color:var(--ink)}
+#typing.bad{border-color:var(--bad)}
+#typing.shake{animation:shake .25s}
+.tiny{min-height:28px;padding:0 10px;font-size:12px;border-width:1px;border-radius:8px;margin-right:6px;vertical-align:middle}
+.hint{margin:0;text-align:center;font-size:13px;color:var(--soft)}
+</style>
+<section class="desk">
+  <div class="row"><div class="timer" id="tm"><i id="tbar"></i><b id="xbar"></b><span id="ttx">11.3초</span></div></div>
+  <div class="row"><input id="typing" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="여기에 단어를 치세요" aria-label="단어 입력" readonly></div>
+  <p class="hint"><button id="logBtn" class="tiny">입력 기록</button> 단어와 똑같이 치면 Enter 없이 바로 성공 · 맞히면 시간 보너스(점점 줄어듦) · 노란 바는 추가 시간 · Esc 일시정지</p>
+</section>
+
+<style>
+.overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:16px;background:light-dark(#0b2236b3,#000000b8)}
+.overlay[hidden]{display:none}
+.card{width:min(440px,100%);background:var(--panel);border:3px solid var(--ink);border-radius:18px;box-shadow:0 8px 0 var(--ink);padding:24px;display:grid;gap:14px;text-align:center}
+.card h2{margin:0;font-size:38px;line-height:1.05}
+.card ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;text-align:left;font-size:15px}
+.startCard li{padding-left:22px;position:relative}
+.startCard li::before{content:"";position:absolute;left:4px;top:.55em;width:9px;height:9px;border-radius:2px;background:#b5452b}
+.card .main{background:var(--accent);color:#1a1a1a;border-color:#1a1a1a;font-size:18px;min-height:52px}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.res div{border:2px solid var(--line);border-radius:12px;padding:8px}
+.res small{display:block;color:var(--soft);font-size:13px}
+.res .big{font-size:30px;line-height:1.1}
+.res .wide{grid-column:1/-1}
+.newbest{color:#c98a00;font-family:Jua,sans-serif;font-size:20px}
+#logT{width:100%;height:min(46vh,360px);font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--panel);color:var(--ink);resize:vertical}
+#logO .card{width:min(760px,100%)}
+.startWrap{display:grid;place-items:center;width:100%;max-height:100%}
+.startBox{position:relative;width:min(440px,100%)}
+.startBox:has(.startCard[hidden]){display:none}
+.dexBtn[hidden]{display:none}
+.dexBtn{position:absolute;right:calc(100% + 28px);top:0;bottom:0;margin:auto 0;height:min(320px,100%);width:104px;display:grid;justify-items:center;align-content:center;gap:10px;padding:14px 8px;border:3px solid var(--ink);border-radius:18px;box-shadow:0 8px 0 var(--ink);background:var(--panel);transition:transform .12s}
+.dexBtn:hover{transform:translateY(-3px)}
+.dexBtn b{font:400 22px/1.15 Jua,sans-serif;writing-mode:horizontal-tb}
+.dexBtn span:last-child{color:var(--soft);font-weight:400;font-size:14px}
+@media(max-width:720px){.dexBtn{position:static;margin:16px 0 0;height:auto;width:100%;grid-template-columns:1fr auto;align-items:center;text-align:left}}
+.startCard{width:100%}
+.startCard[hidden],.dexCard[hidden]{display:none}
+.dexCard{width:min(1000px,100%);height:calc(100vh - 32px);text-align:left;grid-template-rows:auto minmax(0,1fr);padding:18px}
+.dexHead{display:flex;align-items:center;gap:12px}
+.dexHead h2{margin-right:0}
+.dexHead .dexNote{font:400 13px/1.3 "Noto Sans KR",sans-serif;color:var(--soft);margin-right:auto}
+.dexHead span{font-family:Jua,sans-serif;font-size:20px;color:var(--soft)}
+#dexList{list-style:none;margin:0;padding:0 4px 4px 0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.dex{border:2px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:2px;align-content:start}
+.dex .pic{aspect-ratio:400/240;border-radius:6px;overflow:hidden;display:grid;place-items:center;background:var(--line)}
+.dex svg{width:100%;height:100%;display:block}
+.dex small{color:var(--soft);font-size:13px}
+.dex .row2{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px}
+.hpTag{font-size:12px;font-weight:700;color:#fff;background:var(--bad);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.dex.locked .hpTag{background:var(--line);color:var(--soft)}
+.dex b{font-family:Jua,sans-serif;font-weight:400;font-size:18px;line-height:1.2}
+.dex p{margin:0;font-size:13px;line-height:1.45;color:var(--ink)}
+.dex.locked{border-style:dashed}
+.dex.locked .pic{background:light-dark(#3b3b3b,#0f0f0f)}
+.dex.locked .pic span{font:400 40px/1 Jua,sans-serif;color:light-dark(#9a9a9a,#555)}
+.dex.locked p,.dex.locked b{color:var(--soft)}
+.focusTip{margin:0;font-size:14px;font-weight:700;color:#c98a00}
+.focusTip[hidden]{display:none}
+.muted{color:var(--soft);font-size:14px;margin:0}
+</style>
+<div class="overlay" id="startO">
+  <div class="startWrap">
+  <section class="card dexCard" id="dexCard" aria-labelledby="dexT" hidden>
+    <div class="dexHead"><h2 id="dexT">벽 도감</h2><span class="dexNote">체력은 처음 나오는 스테이지 기준</span><span id="dexN">0 / 40</span><button id="dexClose">나가기</button></div>
+    <ul id="dexList"></ul>
+  </section>
+  <div class="startBox">
+  <button id="dexBtn" class="dexBtn"><b>벽 도감</b><span id="dexN2">0 / 40</span></button>
+  <div class="card startCard">
+    <h2>타자로 벽 부수기</h2>
+    <ul>
+      <li>벽 위의 단어와 똑같이 치면 Enter 없이 바로 성공</li>
+      <li>맞히면 벽 HP가 깎이고 시간이 차요. 처음엔 1초, 단어마다 80%로 줄고 다음 벽에서 다시 1초</li>
+      <li>콤보 배율은 콤보 ÷ 2 (10연속이면 ×5)</li>
+      <li>오타가 나면 친 글자가 지워지고 콤보가 0이 돼요</li>
+      <li>최대 시간은 11.25초에서 스테이지마다 0.25초씩 줄어요</li>
+      <li>벽을 부수면 남은 시간의 절반이 노란 추가 시간이 되고, 추가 시간을 먼저 써요</li>
+      <li>시간이 모두 0초가 되면 게임 끝</li>
+    </ul>
+    <p class="muted">최고 기록 <b id="bs2">0</b>점</p>
+    <p class="focusTip" id="focusTip" hidden>게임 화면을 한 번 클릭하면 Enter로 시작할 수 있어요</p>
+    <button class="main" id="go">시작하기 (Enter)</button>
+  </div>
+  </div>
+  </div>
+</div>
+<div class="overlay" id="pauseO" hidden>
+  <div class="card">
+    <h2>잠깐 멈춤</h2>
+    <p class="muted">타이머가 멈췄어요.</p>
+    <button class="main" id="resume">계속하기 (Esc 또는 Enter)</button>
+    <button id="quit">그만하고 결과 보기</button>
+  </div>
+</div>
+<div class="overlay" id="overO" hidden>
+  <div class="card">
+    <h2>시간 끝!</h2>
+    <div class="newbest" id="nb" hidden>최고 기록 갱신!</div>
+    <div class="res">
+      <div class="wide"><small>점수</small><span class="big" id="rScore">0</span></div>
+      <div><small>도달 스테이지</small><span class="big" id="rStage">1</span></div>
+      <div><small>부순 벽</small><span class="big" id="rWalls">0</span></div>
+      <div><small>타/분</small><span class="big" id="rSpeed">0</span></div>
+      <div><small>정확도</small><span class="big" id="rAcc">—</span></div>
+    </div>
+    <button class="main" id="again">다시 하기 (Enter)</button>
+    <button id="home">처음 화면</button>
+  </div>
+</div>
+<div class="overlay" id="logO" hidden>
+  <div class="card">
+    <h2>입력 기록</h2>
+    <p class="muted">여러 판에 걸친 최근 입력 1,000줄이에요. 콤보가 끊긴 판이 끝나면 전부 복사해서 보여 주세요.</p>
+    <textarea id="logT" readonly spellcheck="false"></textarea>
+    <button class="main" id="logCopy">복사</button>
+    <button id="logClose">닫기</button>
+  </div>
+</div>
+</main>
+
+<script>
+{
+// ---------- 단어 데이터 (레벨 1: 2글자, 2: 3–4글자) ----------
+const WORDS = {
+1: "사과 바다 하늘 나무 구름 학교 친구 우유 기차 시계 연필 가방 의자 책상 모자 신발 양말 장갑 우산 노래 그림 공책 지도 편지 사진 거울 비누 수건 치약 이불 베개 창문 마당 계단 공원 시장 병원 약국 은행 극장 버스 택시 배추 당근 감자 오이 호박 수박 참외 포도 딸기 자두 앵두 국수 김치 두부 만두 떡국 과자 사탕 꿀벌 나비 개미 거미 참새 오리 토끼 여우 사자 고래 상어 문어 새우 하마 기린 펭귄 낙타 염소 돼지 강물 바위 모래 들판 꽃밭 장미 튤립 국화 단풍 햇빛 달빛 별빛 바람 번개 여름 가을 겨울 아침 점심 저녁 내일 오늘 주말 축구 야구 농구 수영 장구 기타 풍선 인형 퍼즐 로봇 구슬 팽이 가게 가위 가지 강당 거리 겨자 계란 고기 고추 공기 공룡 과일 교실 구두 국자 그네 그릇 기름 기억 김밥 까치 꼬리 꽃병 나라 나물 낙엽 날개 냄비 냉면 노을 농부 누나 눈물 다리 단추 달걀 달력 대문 동굴 동생 두유 등대 딱지 땅콩 라면 마늘 마을 마음 만화 머리 모기 목욕 무릎 물감 미소 바늘 바지 반지 발톱 방석 배꼽 벌레 보리 보물 볼펜 부채 북극 분필 빨래 사슴 사전 산책 상자 새싹 생선 선물 소금 소풍 손등 수첩 숙제 순대 시골 식빵 신호 썰매 아빠 엄마 안경 앨범 야채 약속 양파 얼굴 여행 연못 열쇠 영화 옥상 옷장 왕관 요정 우표 운동 이마 인사 일기 자석 잔디 장난 저울 접시 정원 조개 종이 줄자 지갑 지붕 진주 짝꿍 찰흙 참치 창고 채소 책장 천사 청소 초밥 축제 치마 치즈 칠판 침대 카드 커튼 코트 크림 탁자 태풍 털실 텐트 트럭 파도 팔찌 포크 피자 필통 학원 한글 햇살 허리 호떡 호수 화분 휴지 매미 버섯 빨대 송편 젤리 천둥 화가 화산 의사 악어 시소 우비 공주 왕자 기사 마녀 해녀 어부 목수 군밤 호두 잣죽 김장 떡집 꿀떡 도넛 와플 쿠키".split(" "),
+2: "도서관 운동장 놀이터 자전거 비행기 냉장고 텔레비전 컴퓨터 선풍기 세탁기 청소기 지우개 색연필 크레파스 강아지 고양이 다람쥐 거북이 개구리 코끼리 원숭이 호랑이 앵무새 독수리 두더지 고슴도치 달팽이 무당벌레 잠자리 반딧불이 해바라기 민들레 개나리 진달래 코스모스 무궁화 소나무 은행나무 바나나 파인애플 복숭아 오렌지 토마토 옥수수 고구마 브로콜리 양배추 시금치 떡볶이 비빔밥 불고기 짜장면 햄버거 샌드위치 초콜릿 솜사탕 팥빙수 붕어빵 우체국 소방서 경찰서 박물관 미술관 수영장 동물원 식물원 놀이공원 기차역 정류장 소방관 경찰관 선생님 간호사 요리사 과학자 우주인 운동화 슬리퍼 목도리 손수건 운동회 눈사람 무지개 눈썰매 미끄럼틀 숨바꼭질 술래잡기 줄넘기 줄다리기 피아노 바이올린 리코더 탬버린 실로폰 캠핑장 망원경 현미경 나침반 돋보기 지구본 시간표 받아쓰기 알림장 급식실 보건실 체육관 과학실 음악실 미술실 도토리 숟가락 젓가락 오징어 주머니 칼국수 편의점 할머니 할아버지 손전등 가로등 거북선 계산기 고무신 공기놀이 교과서 구급차 국어책 그림책 꽃다발 나뭇잎 낙하산 노트북 놀이기구 단풍잎 대나무 도라지 돌고래 동화책 두꺼비 딱따구리 라디오 마라톤 망아지 메뚜기 모래시계 문방구 물고기 물안경 미역국 바구니 바닷가 반창고 배드민턴 백과사전 병아리 보름달 복주머니 볼링공 부엉이 북극곰 분수대 비둘기 비행선 사다리 사마귀 산딸기 삼각형 색종이 생일상 선인장 세면대 소나기 소방차 수수깡 수족관 스케치북 스케이트 신호등 실내화 썰매장 알사탕 야구공 어린이 여우비 연필깎이 오리배 오토바이 올챙이 요구르트 우주선 운동복 원두막 유치원 은하수 인형극 자동차 자명종 잠수함 장난감 저금통 전화기 종달새 주전자 줄무늬 지렁이 지하철 책가방 청개구리 초가집 축구공 카메라 캥거루 코뿔소 콩나물 크레용 태극기 토끼풀 통조림 팽이치기 포도송이 풍뎅이 하모니카 학용품 해적선 햄스터 허수아비 헬리콥터 호박죽 호루라기 휴대폰 흰구름 미끄럼 모래성 눈싸움 썰매타기 연날리기 윷놀이 제기차기 팽이놀이 딱지놀이 김치찌개 된장찌개 계란말이 주먹밥 떡꼬치 핫도그 꽈배기 마카롱 케이크".split(" ")
+};
+
+// ---------- 한글 자모 분해 (오타 판정·타수 계산용) ----------
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ".split("");
+const JUNG = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ".split("");
+const JONG = ["", ..."ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ".split("")];
+const SPLIT = {"ㅘ":"ㅗㅏ","ㅙ":"ㅗㅐ","ㅚ":"ㅗㅣ","ㅝ":"ㅜㅓ","ㅞ":"ㅜㅔ","ㅟ":"ㅜㅣ","ㅢ":"ㅡㅣ","ㄳ":"ㄱㅅ","ㄵ":"ㄴㅈ","ㄶ":"ㄴㅎ","ㄺ":"ㄹㄱ","ㄻ":"ㄹㅁ","ㄼ":"ㄹㅂ","ㄽ":"ㄹㅅ","ㄾ":"ㄹㅌ","ㄿ":"ㄹㅍ","ㅀ":"ㄹㅎ","ㅄ":"ㅂㅅ"};
+const sp = j => SPLIT[j] || j;
+const jamo = s => {
+  let out = "";
+  for (const ch of s) {
+    const c = ch.charCodeAt(0) - 0xAC00;
+    if (c >= 0 && c < 11172) out += CHO[Math.floor(c / 588)] + sp(JUNG[Math.floor((c % 588) / 28)]) + sp(JONG[c % 28]);
+    else out += sp(ch);
+  }
+  return out;
+};
+const isPrefix = (typed, target) => jamo(target).startsWith(jamo(typed));
+
+// ---------- 스테이지 ----------
+const WALLS = [ // 처음엔 이 순서대로, 40종을 다 보면 무작위로 나온다. p = 쌓는 모양, c = 색, m = 줄눈, k = 금 색
+  {name: "벽돌 벽", d: "모든 벽의 시작. 아기 돼지 삼형제 중 막내가 지었다는 소문이 있다.", p: "brick", c: ["#b5452b", "#a63d25", "#c2533a"], m: "#e6d6c3"},
+  {name: "나무 울타리", d: "벽이라기엔 좀 허술하다. 둘째 돼지 작품이라는 말이 있다.", p: "plank", c: ["#a8743f", "#96652f", "#b8834c"], m: "#5a3b1c"},
+  {name: "모래성 벽", d: "파도 한 번이면 끝. 타자 한 번이면 더 빨리 끝.", p: "block", c: ["#e8cf96", "#dcc185", "#f0d9a5"], m: "#c9ad72"},
+  {name: "레고 블록 벽", d: "부술 때보다 맨발로 밟을 때가 훨씬 아프다.", p: "brick", c: ["#e3342f", "#f6c40f", "#1e6fd9", "#2fa84f", "#ffffff"], m: "#d8d8d8"},
+  {name: "통나무 벽", d: "나무꾼이 도끼 대신 키보드를 들었다.", p: "board", c: ["#7a4b25", "#6b411f", "#8a5a30"], m: "#3d2410", k: "#f0d2a8"},
+  {name: "흙벽", d: "할머니 댁 냄새가 난다. 비 오는 날엔 살짝 말랑해진다.", p: "block", c: ["#9c6b43", "#8e603b", "#a8774e"], m: "#6e4a2d"},
+  {name: "쿠키 벽", d: "부수면 부스러기가 떨어진다. 우유를 준비하자.", p: "tile", c: ["#d9a35b", "#cc964e", "#e4b06a"], m: "#7a4a1f"},
+  {name: "초콜릿 벽", d: "여름에는 알아서 녹아내린다. 겨울에만 단단한 척한다.", p: "tile", c: ["#5b3420", "#4f2c1a", "#663c26"], m: "#2e1a0e", k: "#e9c9a5"},
+  {name: "사탕 벽", d: "치과 선생님이 가장 싫어하는 벽.", p: "brick", c: ["#ff7fb0", "#ff9fc4", "#ffd1e3"], m: "#ffffff"},
+  {name: "젤리 벽", d: "때리면 출렁출렁. 곰 모양 젤리가 몰래 산다.", p: "tile", c: ["#ff5f6d", "#ffb347", "#7ed957", "#5ec8ff", "#b78cff"], m: "#ffffff"},
+  {name: "상자 더미", d: "택배 상자를 안 버리면 결국 이렇게 된다.", p: "block", c: ["#c79a5f", "#b98c52", "#d2a76c"], m: "#8a6337"},
+  {name: "욕실 타일", d: "노래 부르면 울림이 끝내준다. 미끄럼 주의.", p: "tile", c: ["#cdeef0", "#b9e3e6", "#e2f6f7"], m: "#ffffff", k: "#2d5f66"},
+  {name: "붉은 벽돌", d: "벽돌 벽이 운동을 시작했다. 얼굴이 빨개질 만큼.", p: "brick", c: ["#8f2f1d", "#7f2918", "#9c3a26"], m: "#cbb8a3"},
+  {name: "자갈 벽", d: "작은 돌이 잔뜩. 하나씩 세다 보면 시간 초과.", p: "small", c: ["#9a948a", "#8a847b", "#aaa49a"], m: "#5f5a52"},
+  {name: "이끼 낀 돌벽", d: "오래돼서 이끼가 자랐다. 이끼는 아직 집세를 안 냈다.", p: "block", c: ["#6f7d5c", "#7d8a68", "#62704f"], m: "#3f4733", k: "#e8f0d8"},
+  {name: "돌벽", d: "그냥 돌. 진지하고 무뚝뚝하다. 농담이 안 통한다.", p: "block", c: ["#8b8f94", "#7d8186", "#979ba0"], m: "#cfcfcf"},
+  {name: "사암 벽", d: "사막에서 왔다. 인사할 때 모래가 조금 날린다.", p: "brick", c: ["#d98a4e", "#cc7d43", "#e3975b"], m: "#f2d1ad"},
+  {name: "얼음 벽", d: "혀를 대면 안 된다. 진짜로.", p: "block", c: ["#bfe8ff", "#a8dcfb", "#d6f1ff"], m: "#ffffff", k: "#2a6f9a"},
+  {name: "눈 벽", d: "눈사람이 되고 싶었지만 벽이 되었다.", p: "block", c: ["#f4f8fb", "#e8eff5", "#ffffff"], m: "#c9d6e0", k: "#5d7a92"},
+  {name: "컨테이너 벽", d: "바다 건너온 커다란 상자. 안에 뭐가 들었는지는 비밀.", p: "plank", c: ["#c0392b", "#b03325", "#cc4a3c"], m: "#7a1f15"},
+  {name: "대리석 벽", d: "박물관 출신이라 조금 잘난 척한다.", p: "block", c: ["#eeeae4", "#e2ddd5", "#f7f4ef"], m: "#a9a39a"},
+  {name: "성벽", d: "기사들이 지키던 벽. 지금은 키보드 기사에게 공격받는 중.", p: "block", c: ["#7f7a70", "#726d64", "#8b867c"], m: "#4f4b44", k: "#e6e1d8"},
+  {name: "피라미드 벽", d: "수천 년을 버텼는데 키보드에 질 줄은 몰랐다.", p: "block", c: ["#d6b56d", "#c9a861", "#e0c07a"], m: "#9b7d3d"},
+  {name: "만리장성 벽", d: "아주 아주 길다. 다행히 이 게임엔 한 칸만 나온다.", p: "brick", c: ["#8c8378", "#7f776d", "#988f84"], m: "#c4bcb0"},
+  {name: "화강암 벽", d: "점박이 무늬 돌. 학교 계단에서 자주 만난다.", p: "small", c: ["#6c6a70", "#5e5c62", "#78767c"], m: "#b9b6b0"},
+  {name: "현무암 벽", d: "구멍이 송송. 제주도에서 놀러 왔다.", p: "small", c: ["#3d3d42", "#34343a", "#46464c"], m: "#77777d", k: "#d0d0d6"},
+  {name: "용암석 벽", d: "줄눈이 아직 뜨겁다. 맨손 금지.", p: "block", c: ["#2b2422", "#241e1c", "#332a27"], m: "#ff5a1f", k: "#ffb38a"},
+  {name: "옥 벽", d: "옛날 임금님 도장이랑 먼 친척이다.", p: "tile", c: ["#4fa58f", "#43967f", "#5db39c"], m: "#d6efe7"},
+  {name: "수정 벽", d: "반짝반짝. 들여다보면 다음 단어가 보인다는 소문이 있다.", p: "tile", c: ["#a98bd9", "#9a7acc", "#b89be3"], m: "#efe6ff"},
+  {name: "구리 벽", d: "오래되면 초록색으로 변한다. 녹이 슨 게 아니라 멋을 낸 거다.", p: "board", c: ["#b8733b", "#a96733", "#c78246"], m: "#6b3d19"},
+  {name: "강철 벽", d: "제대로 단단하다. 손가락 스트레칭을 하고 오자.", p: "board", c: ["#5b6f80", "#506373", "#687d8f"], m: "#9fb0bd", k: "#e8eef3"},
+  {name: "리벳 철판 벽", d: "나사가 잔뜩 박혀 있다. 하나쯤 빠져도 괜찮겠지?", p: "tile", c: ["#7d8a96", "#71808c", "#8995a1"], m: "#3e4650", k: "#e8eef3"},
+  {name: "은 벽", d: "금메달이 못 됐다고 서운해하지 말자.", p: "brick", c: ["#c7ccd1", "#b9bfc5", "#d4d8dc"], m: "#8a9097"},
+  {name: "황금 벽", d: "부수면 부자가 될 줄 알았는데 점수만 오른다.", p: "brick", c: ["#e6b422", "#d8a614", "#f0c33a"], m: "#9a7208"},
+  {name: "다이아몬드 벽", d: "세상에서 가장 단단한 광물. 하지만 빠른 손가락에는 약하다.", p: "tile", c: ["#d8f6ff", "#c2eefc", "#eefbff"], m: "#7fc8e0", k: "#2a6f9a"},
+  {name: "우주선 벽", d: "무중력이라 벽돌이 둥둥 떠다닐지도 모른다.", p: "board", c: ["#3c4a63", "#334057", "#46556f"], m: "#9db3d6", k: "#d8e6ff"},
+  {name: "네온 벽", d: "밤에 더 빛난다. 눈이 부시면 잠깐 쉬어 가자.", p: "tile", c: ["#1b1530", "#211a3a", "#17122a"], m: "#ff3df2", k: "#7df9ff"},
+  {name: "무지개 벽", d: "빨주노초파남보. 콤보도 무지개색으로 가 보자.", p: "brick", c: ["#ff3b3b", "#ff9f1a", "#ffe11a", "#3bd16f", "#2fa8ff", "#a35bff"], m: "#ffffff"},
+  {name: "블랙홀 벽", d: "빛도 못 빠져나간다. 그런데 오타는 어떻게 빠져나왔지?", p: "small", c: ["#111118", "#16161f", "#0c0c12"], m: "#4b3a8a", k: "#c9b8ff"},
+  {name: "전설의 벽", d: "여기까지 온 사람은 많지 않다. 당신의 손가락에 경의를.", p: "block", c: ["#1f1a12", "#2a2318", "#181410"], m: "#e6b422", k: "#ffe28a"}
+];
+// 쌓는 모양: [x, y, 너비, 높이, 줄 번호, 칸 번호]
+const grid = (rows, h, w, shift) => {
+  const out = [];
+  for (let r = 0; r < rows; r++) {
+    const off = shift && r % 2 ? -w / 2 : 0;
+    for (let x = off, k = 0; x < 400; x += w, k++) {
+      const bx = Math.max(0, x), bw = Math.min(400, x + w) - bx;
+      if (bw >= 6) out.push([bx, r * h, bw, h, r, k]);
+    }
+  }
+  return out;
+};
+const PAT = {
+  brick: () => grid(12, 20, 50, true),
+  small: () => grid(16, 15, 30, true),
+  block: () => grid(6, 40, 100, true),
+  tile: () => grid(6, 40, 40, false),
+  board: () => grid(8, 30, 200, true),
+  plank: () => {
+    const out = [];
+    for (let k = 0; k < 10; k++) { const cut = 70 + (k * 53) % 110; out.push([k * 40, 0, 40, cut, 0, k], [k * 40, cut, 40, 240 - cut, 1, k]); }
+    return out;
+  }
+};
+const GAP = {brick: 3, small: 3, block: 4, tile: 5, board: 3, plank: 3};
+const RX = {brick: 2, small: 2, block: 4, tile: 5, board: 3, plank: 3};
+let wallNo = 0;
+const pickWall = n => { // 스테이지 n의 벽: 처음엔 순서대로, 다 쓰면 직전과 다른 벽을 무작위로
+  if (n <= WALLS.length) return n - 1;
+  let i;
+  do { i = Math.floor(Math.random() * WALLS.length); } while (i === wallNo);
+  return i;
+};
+const cfg = n => {
+  const hp = [20, 30, 45, 60, 75], t = [11.25, 11.25, 13.125, 13.125, 13.125], lv = [[1], [1, 2], [2], [2], [2]];
+  const base = n <= 5 ? {hp: hp[n - 1], t: t[n - 1], lv: lv[n - 1]} : {hp: 75 + 15 * (n - 5), t: 13.125, lv: [2]};
+  base.t = Math.max(6.5, 11.25 - 0.25 * (n - 1)); // 최대 시간: 11.25초에서 스테이지마다 0.25초씩 줄어든다(최소 6.5초)
+  if (n <= 10) base.hp = Math.round(base.hp * 0.75); // 1~10번째 벽은 체력 75%
+  return base;
+};
+const EXTRA_ON = true; // 추가 시간(벽을 부술 때 남은 시간 이월). 다시 켜려면 true
+const mult = c => c / 2; // 콤보 배율 = 콤보 ÷ 2
+
+// ---------- 요소 ----------
+const $ = id => document.getElementById(id);
+let inp = $("typing");
+const wall = $("wall"), ww = $("ww"), fx = $("fx");
+
+// ---------- 저장 ----------
+let best = 0, muted = false, seen = new Set();
+try {
+  best = +localStorage.getItem("wallTyping.best") || 0; muted = localStorage.getItem("wallTyping.muted") === "1";
+  seen = new Set(JSON.parse(localStorage.getItem("wallTyping.seen") || "[]").filter(Number.isInteger));
+} catch (e) {}
+const save = () => { try { localStorage.setItem("wallTyping.best", best); localStorage.setItem("wallTyping.muted", muted ? "1" : "0"); localStorage.setItem("wallTyping.seen", JSON.stringify([...seen])); } catch (e) {} };
+
+// ---------- 소리 ----------
+// 모든 소리는 Web Audio로 그 자리에서 만든다(파일 없음).
+let ac = null, master = null, noiseBuf = null;
+const audio = () => {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = .8; master.connect(ac.destination);
+  }
+  if (ac.state === "suspended") ac.resume();
+  return ac;
+};
+const tone = (f, d, type, v, f2, delay = 0) => {
+  if (muted) return;
+  try {
+    const a = audio(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime + delay;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(master); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+};
+const noise = (d, v, freq, delay = 0, type = "lowpass") => { // 쾅, 와르르, 딸깍 같은 소리
+  if (muted) return;
+  try {
+    const a = audio();
+    if (!noiseBuf) {
+      noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    }
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + delay;
+    src.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    src.connect(f).connect(g).connect(master); src.start(t, Math.random() * .5); src.stop(t + d);
+  } catch (e) {}
+};
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+const arp = (notes, gap, type, v, d, delay = 0) => notes.forEach((m, i) => tone(hz(m), d, type, v, 0, delay + i * gap));
+const sKey = () => { noise(.03, .06, 4000, 0, "highpass"); };                    // 키 누를 때 딸깍
+const sHit = () => {                                                               // 정답: 쾅 + 콤보가 오를수록 높아지는 음
+  noise(.18, .45, 700); tone(150, .14, "square", .1, 55);
+  tone(hz(72 + Math.min(combo, 24)), .1, "triangle", .09);
+};
+const sBreak = () => {                                                             // 벽 파괴: 와르르 + 짜잔
+  noise(.9, .55, 1400); noise(.6, .4, 300, .08); tone(95, .7, "sawtooth", .14, 30);
+  arp([72, 76, 79, 84], .08, "square", .06, .18, .35);
+};
+const sTypo = () => { tone(220, .2, "sawtooth", .08, 90); tone(165, .22, "square", .05, 70); };
+const sCombo = n => arp(n >= 20 ? [79, 83, 86, 91, 95] : n >= 15 ? [76, 80, 83, 88] : n >= 10 ? [74, 78, 81, 86] : [72, 76, 79], .06, "square", .06, .14);
+const sTick = s => tone(s <= 2 ? 1320 : 990, .06, "square", .05);                  // 5초 이하 째깍
+const sOver = () => arp([72, 67, 64, 60, 55], .14, "triangle", .12, .3);
+const sBest = () => arp([72, 76, 79, 84, 79, 84, 88], .1, "square", .07, .2, .8);
+
+// 배경 음악: 8분음표 32칸을 되풀이한다. 시간이 5초 이하면 빨라진다.
+let music = true, step = 0, nextAt = 0;
+try { music = localStorage.getItem("wallTyping.music") !== "0"; } catch (e) {}
+const MEL = [72, 0, 74, 76, 79, 0, 76, 0, 77, 0, 76, 74, 72, 0, 0, 0, 74, 0, 76, 77, 79, 0, 81, 0, 79, 77, 76, 74, 72, 0, 67, 0];
+const ROOT = [48, 53, 55, 48];
+setInterval(() => {
+  if (!ac || muted || !music || state !== "play") { nextAt = 0; return; }
+  const now = ac.currentTime, len = time + extra <= 5 ? .17 : .23;
+  if (nextAt < now) nextAt = now + .05;
+  while (nextAt < now + .25) {
+    const i = step % 32, d = nextAt - now, m = MEL[i], r = ROOT[Math.floor(i / 8)];
+    if (m) tone(hz(m), len * .9, "square", .028, 0, d);
+    if (i % 2 === 0) tone(hz(r + (i % 4 === 2 ? 12 : 0)), len * 1.6, "triangle", .07, 0, d);
+    if (i % 4 === 0) noise(.05, .08, 6000, d, "highpass");
+    step++; nextAt += len;
+  }
+}, 60);
+const setMusic = () => { $("music").textContent = music ? "음악 켜짐" : "음악 꺼짐"; $("music").setAttribute("aria-pressed", music ? "false" : "true"); };
+const setMute = () => { $("mute").textContent = muted ? "소리 꺼짐" : "소리 켜짐"; $("mute").setAttribute("aria-pressed", muted ? "true" : "false"); };
+
+// ---------- 상태 ----------
+let gain = 1, state = "start", stage = 1, c = cfg(1), hp = 20, time = 30, extra = 0, word = "", used = new Set();
+let score = 0, combo = 0, typoThis = false, walls = 0, words = 0, clean = 0, jamoTyped = 0, active = 0, breaking = false;
+
+// ---------- 벽 그리기 ----------
+const buildWall = () => {
+  const w = WALLS[wallNo], g = GAP[w.p], rx = RX[w.p];
+  let s = `<rect x="-4" y="-4" width="408" height="248" rx="6" fill="${w.m}" style="--dx:0px;--dy:60px;--r:0deg"/>`;
+  for (const [x, y, bw, bh, r, k] of PAT[w.p]()) {
+    const dx = (x + bw / 2 - 200) * (1.4 + Math.random()), dy = 120 + Math.random() * 220, rot = (Math.random() - .5) * 140;
+    s += `<rect x="${x + g / 2}" y="${y + g / 2}" width="${bw - g}" height="${bh - g}" rx="${rx}" fill="${w.c[(r * 3 + k) % w.c.length]}" style="--dx:${dx.toFixed(0)}px;--dy:${dy.toFixed(0)}px;--r:${rot.toFixed(0)}deg"/>`;
+  }
+  s += `<g class="cracks" style="stroke:${w.k || "#1d120c"}">
+    <path data-l="1" d="M200 0 L192 30 L205 55 L196 82"/><path data-l="1" d="M0 120 L30 126 L52 118"/>
+    <path data-l="2" d="M196 82 L212 110 L198 140 L216 170"/><path data-l="2" d="M400 90 L370 98 L352 120 L330 124"/>
+    <path data-l="3" d="M216 170 L204 202 L222 240"/><path data-l="3" d="M52 118 L80 142 L72 172 L100 192"/><path data-l="3" d="M330 124 L300 150 L312 182 L290 212"/>
+  </g>`;
+  wall.innerHTML = s;
+  wall.classList.remove("broken", "enter");
+  void wall.getBoundingClientRect();
+  wall.classList.add("enter");
+  $("wn").textContent = w.name;
+};
+// ---------- 벽 도감 ----------
+const miniWall = i => {
+  const w = WALLS[i], g = GAP[w.p], rx = RX[w.p];
+  return `<svg viewBox="0 0 400 240" aria-hidden="true"><rect width="400" height="240" rx="6" fill="${w.m}"/>` +
+    PAT[w.p]().map(([x, y, bw, bh, r, k]) => `<rect x="${x + g / 2}" y="${y + g / 2}" width="${bw - g}" height="${bh - g}" rx="${rx}" fill="${w.c[(r * 3 + k) % w.c.length]}"/>`).join("") + `</svg>`;
+};
+const drawDex = () => {
+  $("dexN").textContent = $("dexN2").textContent = `${seen.size} / ${WALLS.length}`;
+  $("dexList").innerHTML = WALLS.map((w, i) => seen.has(i)
+    ? `<li class="dex"><div class="pic">${miniWall(i)}</div><div class="row2"><small>No.${i + 1}</small><span class="hpTag">체력 ${cfg(i + 1).hp}</span></div><b>${esc(w.name)}</b><p>${esc(w.d)}</p></li>`
+    : `<li class="dex locked"><div class="pic"><span>?</span></div><div class="row2"><small>No.${i + 1}</small><span class="hpTag">체력 ???</span></div><b>???</b><p>${i + 1}번째 스테이지에서 만날 수 있어요.</p></li>`).join("");
+};
+const drawCracks = () => {
+  const r = hp / c.hp, lvl = r <= .25 ? 3 : r <= .5 ? 2 : r <= .75 ? 1 : 0;
+  wall.querySelectorAll(".cracks path").forEach(p => p.classList.toggle("on", +p.dataset.l <= lvl));
+};
+
+// ---------- 화면 갱신 ----------
+let lastCombo = 0;
+const hud = () => {
+  $("st").textContent = stage; $("sc").textContent = score.toLocaleString("ko-KR");
+  const cbd = $("cboard"), mm = mult(combo);
+  $("cbn").textContent = combo; $("cbm").textContent = "×" + mm;
+  const tier = combo === 0 ? 0 : combo < 5 ? 1 : combo < 10 ? 2 : combo < 15 ? 3 : combo < 20 ? 4 : 5;
+  cbd.classList.toggle("zero", combo === 0); cbd.classList.toggle("x15", combo >= 5 && combo < 10); cbd.classList.toggle("x2", combo >= 10);
+  for (let i = 1; i <= 5; i++) cbd.classList.toggle("t" + i, tier === i);
+  if (combo !== lastCombo) {
+    const k = combo > lastCombo ? "bump" : "drop";
+    cbd.classList.remove("bump", "drop"); void cbd.offsetWidth; if (lastCombo > 0 || combo > 0) cbd.classList.add(k);
+    lastCombo = combo;
+  }
+  $("bs").textContent = best.toLocaleString("ko-KR"); $("bs2").textContent = best.toLocaleString("ko-KR");
+  const hv = Math.max(0, Math.ceil(hp));
+  $("hpbar").style.width = (Math.max(0, hp) / c.hp * 100) + "%";
+  $("hptx").textContent = `HP ${hv} / ${c.hp}`;
+  $("hpm").setAttribute("aria-valuenow", hv); $("hpm").setAttribute("aria-valuemax", c.hp);
+};
+const drawTimer = () => {
+  $("tbar").style.width = (time / c.t * 100) + "%";
+  $("xbar").style.width = (Math.min(1, extra / c.t) * 100) + "%";
+  $("ttx").textContent = time.toFixed(1) + "초" + (extra > 0 ? ` + 추가 ${extra.toFixed(1)}초` : "");
+  $("tm").classList.toggle("low", time + extra <= 5 && state === "play");
+};
+const esc = s => s.replace(/[&<>"']/g, m => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[m]);
+const paint = v => {
+  const t = [...word], typed = [...v], ok = isPrefix(v, word);
+  $("word").innerHTML = t.map((ch, i) => {
+    let k = "";
+    if (i < typed.length) {
+      if (typed[i] === ch && (i < typed.length - 1 || ok)) k = "ok";
+      else if (i === typed.length - 1 && ok) k = "now";
+      else k = "bad";
+    }
+    return `<span class="${k}">${esc(ch)}</span>`;
+  }).join("");
+};
+const pop = (text, cls) => {
+  const e = document.createElement("span");
+  e.className = "pop " + (cls || ""); e.textContent = text;
+  fx.appendChild(e); setTimeout(() => e.remove(), 950);
+};
+
+// ---------- 게임 흐름 ----------
+const nextWord = () => {
+  const lv = c.lv[Math.floor(Math.random() * c.lv.length)];
+  let pool = WORDS[lv].filter(w => !used.has(w) && w !== word);
+  if (!pool.length) { WORDS[lv].forEach(w => used.delete(w)); pool = WORDS[lv].filter(w => w !== word); }
+  word = pool[Math.floor(Math.random() * pool.length)];
+  used.add(word); typoThis = false;
+  inp.classList.remove("bad"); paint("");
+};
+// ---------- 입력 상태 ----------
+// 한글 입력기는 조합 중이던 글자(예: '사과'의 '과')를 입력창을 비운 뒤에도 기억하고 있다가,
+// 다음 자음을 치면 거기에 붙여 '광'처럼 만들어 버린다(시간과 상관없이).
+// residue = 직전에 지운 글자. 입력이 지금 단어와 안 맞을 때만, 앞부분이 residue(또는 그 마지막 글자)에
+// 붙은 것인지 확인해서 그 부분을 빼고 판정한다. 그래서 다음 단어가 같은 글자로 시작해도 잘못 빼지 않는다.
+let clearing = false, composing = false, residue = "";
+const LOG = [];
+const log = (ev, more) => {
+  const line = `${(performance.now() / 1000).toFixed(2)}s ${ev} | 입력="${inp.value}" 조합중=${composing} 단어=${word} 남은글자=${residue || "-"} 콤보=${combo}${more ? " | " + more : ""}`;
+  LOG.push(line); if (LOG.length > 1000) LOG.shift();
+  console.debug("[벽부수기]", line);
+};
+const clearInput = () => {
+  const before = inp.value;
+  clearing = true;
+  // 같은 칸을 비우면 한글 입력기가 조합 중이던 글자를 기억해 다음 글자에 붙인다.
+  // 그래서 새 입력칸으로 바꿔 끼워 입력기의 기억을 끊는다.
+  const fresh = inp.cloneNode(false);
+  fresh.value = ""; fresh.readOnly = inp.readOnly; fresh.classList.remove("bad", "shake");
+  inp.replaceWith(fresh); inp = fresh; bindInput(inp);
+  inp.focus();
+  composing = false; clearing = false;
+  const focused = document.activeElement === inp;
+  log("입력창 비움", `비우기 전="${before}" 포커스=${focused ? "있음" : "없음(!)"}`);
+  setTimeout(() => { if (inp.value) log("비운 뒤 글자가 되살아남(!)", `"${inp.value}"`); }, 50);
+};
+const effective = v => { // {s: 화면에 칠할 글자, j: 판정할 자모, cut: 빼낸 앞부분}
+  const wj = jamo(word), j0 = jamo(v);
+  if (wj.startsWith(j0) || !residue) return {s: v, j: j0, cut: ""};
+  for (const c of [residue, [...residue].pop()]) {
+    const cj = jamo(c);
+    if (!j0.startsWith(cj)) continue;
+    const rest = j0.slice(cj.length);
+    if (wj.startsWith(rest)) return {s: v.startsWith(c) ? v.slice(c.length) : "", j: rest, cut: c};
+  }
+  return {s: v, j: j0, cut: ""};
+};
+const tidy = cut => { // 조합이 끝났을 때만 입력창에서 남은 글자를 지운다(조합 중에 바꾸면 입력이 깨진다)
+  if (!cut || composing) return;
+  const v = inp.value;
+  if (v.startsWith(cut)) { inp.value = v.slice(cut.length); residue = ""; log("남은 글자 지움", `"${cut}"`); }
+};
+const setupStage = (record = true) => {
+  c = cfg(stage); hp = c.hp; time = c.t; wallNo = pickWall(stage); residue = ""; gain = 1;
+  if (record && !seen.has(wallNo)) { seen.add(wallNo); save(); } // 도감에 기록
+  buildWall(); drawCracks(); nextWord(); hud(); drawTimer();
+};
+const start = () => {
+  stage = 1; extra = 0; score = 0; combo = 0; walls = 0; words = 0; clean = 0; jamoTyped = 0; active = 0; breaking = false; used = new Set(); word = "";
+  ["startO", "overO", "pauseO"].forEach(id => $(id).hidden = true);
+  log("==== 새 게임 ====");
+  setupStage(); countdown();
+};
+let cdT = [];
+const countdown = () => {
+  cdT.forEach(clearTimeout); cdT = [];
+  state = "count"; inp.readOnly = true; inp.value = ""; paint("");
+  const el = $("cd"), yard = document.querySelector(".yard");
+  yard.classList.add("counting"); el.hidden = false;
+  const show = (t, f) => { el.textContent = t; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go"); tone(f, .15, "triangle", .12); };
+  show("3", 440);
+  cdT.push(setTimeout(() => show("2", 440), 1000));
+  cdT.push(setTimeout(() => show("1", 440), 2000));
+  cdT.push(setTimeout(() => show("시작!", 880), 3000));
+  cdT.push(setTimeout(() => {
+    el.hidden = true; yard.classList.remove("counting");
+    state = "play"; inp.readOnly = false; clearInput(); last = 0;
+  }, 3500));
+};
+const breakWall = () => {
+  breaking = true; walls++;
+  const bonus = Math.floor(time + extra) * 5;
+  score += bonus; hud();
+  if (bonus) pop(`시간 보너스 +${bonus}점`, "combo");
+  const carry = EXTRA_ON ? (time + extra) / 2 : 0; // 벽을 부술 때 남은 시간(기본 + 추가)의 절반이 다음 스테이지 추가 시간이 된다
+  if (carry > 0) pop(`추가 시간 ${carry.toFixed(1)}초 이월`, "time");
+  extra = carry; time = 0; drawTimer();
+  sBreak(); wall.classList.add("broken");
+  setTimeout(() => {
+    if (state === "over") return;
+    stage++; setupStage(); breaking = false; clearInput();
+  }, 1000);
+};
+const success = () => {
+  words++; if (!typoThis) clean++;
+  combo++;
+  const len = [...word].length, m = mult(combo), dmg = len * m + len * 2; // 글자 수 × (콤보 ÷ 2) + 글자 수 × 2
+  hp -= dmg; score += Math.round(dmg * 10); jamoTyped += jamo(word).length;
+  time = Math.min(c.t, time + gain); // 얻는 시간: 1초에서 시작해 맞힐 때마다 80%로 줄고, 스테이지마다 1초로 돌아간다
+  pop("-" + (Number.isInteger(dmg) ? dmg : dmg.toFixed(1)));
+  pop(`+${+gain.toFixed(2)}초`, "time");
+  gain *= 0.8;
+  if (combo === 5 || combo === 10) pop(`${combo}연속! ×${mult(combo)}`, "combo");
+  if (combo % 5 === 0) sCombo(combo);
+  sHit();
+  ww.classList.remove("hit"); void ww.offsetWidth; ww.classList.add("hit");
+  log("정답", `+${dmg}`);
+  residue = word; // 입력기가 기억하는 마지막 글자가 다음 입력에 붙어 나올 수 있다
+  clearInput();
+  if (hp <= 0) { hp = 0; drawCracks(); hud(); breakWall(); return; }
+  drawCracks(); nextWord(); hud(); drawTimer();
+};
+let badT = 0, typoLock = 0;
+const check = () => {
+  if (clearing) return;
+  if (state !== "play" || breaking) { if (breaking && !composing) inp.value = ""; return; }
+  if (performance.now() < typoLock) { // 오타 직후 손이 마저 친 키: 벌점 없이 지운다
+    if (inp.value) { log("오타 직후 입력 무시", `"${inp.value}"`); clearInput(); paint(""); }
+    return;
+  }
+  const v = inp.value.trim(), {s, j, cut} = effective(v), wj = jamo(word);
+  paint(s);
+  if (cut) log("남은 글자 무시", `"${cut}" 빼고 판정`);
+  if (j === wj) { success(); return; }
+  if (wj.startsWith(j)) { inp.classList.remove("bad"); tidy(cut); return; }
+  log("오타", `친 자모=${jamo(v)} 정답 자모=${wj}`);
+  // 오타: 친 글자를 모두 지우고 단어를 처음부터 다시 치게 한다
+  sTypo();
+  if (!typoThis) { typoThis = true; combo = 0; hud(); }
+  residue = v; clearInput(); paint("");
+  typoLock = performance.now() + 300;
+  inp.classList.add("bad", "shake");
+  clearTimeout(badT); badT = setTimeout(() => inp.classList.remove("bad"), 350);
+};
+const gameOver = () => {
+  log("==== 게임 끝 ====", `점수=${score} 스테이지=${stage} 맞힌 단어=${words} 오타 없이=${clean}`);
+  state = "over"; inp.readOnly = true; inp.blur(); inp.value = "";
+  const isBest = score > best;
+  if (isBest) { best = score; save(); }
+  sOver(); if (isBest && score > 0) sBest();
+  $("nb").hidden = !isBest || score === 0;
+  $("rScore").textContent = score.toLocaleString("ko-KR");
+  $("rStage").textContent = stage; $("rWalls").textContent = walls;
+  $("rSpeed").textContent = active > 0 ? Math.round(jamoTyped / (active / 60)) : 0;
+  $("rAcc").textContent = words ? Math.round(clean / words * 100) + "%" : "—";
+  hud(); drawTimer();
+  $("overO").hidden = false; $("again").focus();
+};
+const pause = () => { if (state !== "play" || breaking) return; state = "pause"; inp.readOnly = true; $("pauseO").hidden = false; $("resume").focus(); drawTimer(); };
+const resume = () => { if (state !== "pause") return; state = "play"; $("pauseO").hidden = true; inp.readOnly = false; inp.focus(); };
+
+// ---------- 시간 ----------
+let last = 0, lastTick = 0;
+const loop = t => {
+  const dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t;
+  if (state === "play" && !breaking) {
+    active += dt;
+    if (extra > 0) extra = Math.max(0, extra - dt); // 추가 시간을 먼저 쓴다
+    else time = Math.max(0, time - dt);
+    if (time <= 0 && extra <= 0) { time = 0; extra = 0; gameOver(); }
+    const sec = Math.ceil(time + extra);
+    if (state === "play" && sec <= 5 && sec > 0 && sec !== lastTick) sTick(sec);
+    lastTick = sec;
+    drawTimer();
+  }
+  requestAnimationFrame(loop);
+};
+
+// ---------- 이벤트 ----------
+function bindInput(el) { // 떼어 낸 옛 입력칸에서 늦게 오는 이벤트는 무시한다
+  el.addEventListener("compositionstart", e => { if (e.target !== inp) return; composing = true; if (!clearing) log("조합 시작", `data="${e.data || ""}"`); });
+  el.addEventListener("compositionend", e => {
+    if (e.target !== inp) return;
+    composing = false;
+    if (!clearing) log("조합 끝", `data="${e.data || ""}"`);
+    setTimeout(check, 0);
+  });
+  el.addEventListener("input", e => {
+    if (e.target !== inp) return;
+    if (typeof e.isComposing === "boolean") composing = e.isComposing;
+    if (!clearing) log("입력", `${e.inputType || ""} data="${e.data || ""}"`);
+    check();
+  });
+  el.addEventListener("keydown", e => { if (e.target === inp && state === "play" && !e.repeat && e.key !== "Escape") sKey(); });
+  el.addEventListener("paste", e => e.preventDefault());
+  el.addEventListener("drop", e => e.preventDefault());
+}
+bindInput(inp);
+// 입력 기록 창
+const openLog = () => {
+  if (state === "play") pause();
+  $("logT").value = LOG.length ? LOG.join("\n") : "아직 기록이 없어요. 게임을 한 판 하고 다시 열어 보세요.";
+  $("logO").hidden = false; $("logT").focus(); $("logT").select();
+};
+$("logBtn").addEventListener("click", openLog);
+$("logClose").addEventListener("click", () => { $("logO").hidden = true; });
+$("logCopy").addEventListener("click", async () => {
+  $("logT").select();
+  try { await navigator.clipboard.writeText($("logT").value); $("logCopy").textContent = "복사했어요"; }
+  catch (e) { $("logCopy").textContent = "직접 선택해서 복사해 주세요"; }
+  setTimeout(() => { $("logCopy").textContent = "복사"; }, 1500);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("logO").hidden) { e.preventDefault(); $("logO").hidden = true; return; }
+  if (!$("dexCard").hidden && state === "start") { if (e.key === "Escape") { e.preventDefault(); showDex(false); } return; } // 도감을 보는 중엔 Enter로 시작하지 않는다
+  if (e.key === "Escape") { e.preventDefault(); if (state === "play") pause(); else if (state === "pause") resume(); return; }
+  if (e.key === "Enter" && !e.isComposing) {
+    if (state === "play" || state === "count") { e.preventDefault(); return; }
+    if (state === "pause" && document.activeElement !== $("quit")) { e.preventDefault(); resume(); return; }
+    // 시작 화면·결과 화면에서는 어떤 버튼에 포커스가 있든 Enter = 시작(도감·기록 창이 열려 있을 땐 위에서 막음)
+    if (state === "start" || state === "over") { e.preventDefault(); if (!e.repeat) start(); }
+  }
+});
+$("go").addEventListener("click", start);
+// 게임 화면이 키보드 포커스를 못 받았으면 Enter가 닿지 않으므로 안내를 띄운다
+const tipFocus = () => { $("focusTip").hidden = document.hasFocus(); };
+addEventListener("focus", tipFocus); addEventListener("blur", tipFocus); setInterval(tipFocus, 500);
+addEventListener("pointerdown", () => { if (state === "start" || state === "over") window.focus(); });
+$("again").addEventListener("click", start);
+const showDex = on => {
+  $("dexCard").hidden = !on; document.querySelector(".startCard").hidden = on; $("dexBtn").hidden = on;
+  if (on) { drawDex(); $("dexClose").focus(); } else $("dexBtn").focus();
+};
+$("dexBtn").addEventListener("click", () => showDex(true));
+$("dexClose").addEventListener("click", () => showDex(false));
+$("home").addEventListener("click", () => { $("overO").hidden = true; state = "start"; drawDex(); hud(); showDex(false); $("startO").hidden = false; $("go").focus(); });
+$("resume").addEventListener("click", resume);
+$("quit").addEventListener("click", () => { $("pauseO").hidden = true; gameOver(); });
+$("music").addEventListener("click", () => { music = !music; try { localStorage.setItem("wallTyping.music", music ? "1" : "0"); } catch (e) {} setMusic(); if (music && !muted) audio(); if (state === "play") inp.focus(); });
+$("mute").addEventListener("click", () => { muted = !muted; save(); setMute(); if (state === "play") inp.focus(); });
+document.querySelector(".yard").addEventListener("pointerdown", () => { if (state === "play") setTimeout(() => inp.focus(), 0); });
+
+// ---------- 시작 ----------
+const boot = () => {
+  setMute(); setMusic(); setupStage(false); hud(); drawTimer(); drawDex();
+  requestAnimationFrame(loop);
+  $("go").focus();
+  window.claude?.hot?.snapshot?.(() => ({best}));
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
