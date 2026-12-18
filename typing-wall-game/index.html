@@ -384,6 +384,7 @@ const cfg = n => {
   const base = n <= 5 ? {hp: hp[n - 1], t: t[n - 1], lv: lv[n - 1]} : {hp: 75 + 15 * (n - 5), t: 13.125, lv: [2]};
   base.t = Math.max(6.5, 11.25 - 0.25 * (n - 1)); // 최대 시간: 11.25초에서 스테이지마다 0.25초씩 줄어든다(최소 6.5초)
   base.hp = Math.round(base.hp * 0.75); // 모든 스테이지 벽 체력 75%
+  if (hard) base.hp = Math.round(base.hp * 1.25); // 하드 모드: 체력 25% 더
   return base;
 };
 // 41스테이지부터 벽에 씌우는 필터와 특수 능력. 스테이지마다 직전과 다른 것 하나를 무작위로 고른다.
@@ -398,7 +399,7 @@ const MODS = [
   {id: "stubborn", name: "끈질긴", d: "체력이 처음 절반 아래로 떨어지면 25%를 한 번 회복해요", f: "saturate(1.6) drop-shadow(0 0 8px #ffc21a)"}
 ];
 let mod = null, modUsed = false;
-const modChance = n => { const s0 = hard ? 1 : 41; return n < s0 ? 0 : Math.min(1, .2 + .8 * (n - s0) / 59); }; // 보통: 41스테이지 20% → 100스테이지 100% / 하드: 1스테이지 20% → 60스테이지 100%
+const modChance = n => { const s0 = hard ? 1 : 41, span = hard ? 39 : 59; return n < s0 ? 0 : Math.min(1, .2 + .8 * (n - s0) / span); }; // 보통: 41스테이지 20% → 100스테이지 100% / 하드: 1스테이지 20% → 40스테이지 100%
 const pickMod = () => {
   let m;
   do { m = MODS[Math.floor(Math.random() * MODS.length)]; } while (mod && m.id === mod.id);
@@ -840,7 +841,7 @@ $("go").addEventListener("click", start);
 const setMode = h => {
   hard = h; save();
   $("mNormal").setAttribute("aria-checked", !h); $("mHard").setAttribute("aria-checked", h);
-  $("modeHelp").textContent = h ? "1스테이지부터 특수 능력 벽이 나와요 (20% → 60스테이지 100%)" : "특수 능력 벽은 41스테이지부터 나와요";
+  $("modeHelp").textContent = h ? "벽 체력 25% 증가, 1스테이지부터 특수 능력 벽이 나와요 (20% → 40스테이지 100%)" : "특수 능력 벽은 41스테이지부터 나와요";
   $("go").textContent = h ? "하드 모드 시작 (Enter)" : "시작하기 (Enter)";
   hud();
 };
