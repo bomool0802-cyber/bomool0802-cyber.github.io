@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 급식판 · 12월 18일</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f3efe8;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;}
+  #c{position:fixed;inset:0;}
+  header{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:5;pointer-events:none;}
+  h1{margin:0;font-size:18px;font-weight:700;color:#3a332c;letter-spacing:-.3px;}
+  .tabs{display:flex;background:#fff;border-radius:999px;padding:4px;box-shadow:0 2px 10px rgba(0,0,0,.08);pointer-events:auto;}
+  .tabs button{border:0;background:none;padding:7px 18px;border-radius:999px;font-size:14px;font-weight:600;color:#7a6f64;cursor:pointer;font-family:inherit;}
+  .tabs button.on{background:#3a332c;color:#fff;}
+  #labels{position:fixed;inset:0;pointer-events:none;z-index:3;}
+  .lb{position:absolute;transform:translate(-50%,-100%);background:rgba(255,255,255,.94);color:#2d2722;font-size:12.5px;font-weight:600;padding:5px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.12);text-align:center;line-height:1.3;}
+  .lb::after{content:"";position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-bottom:0;border-top-color:rgba(255,255,255,.94);}
+  .lb.warn{background:#fff1f0;color:#b42318;outline:1.5px solid #f04438;}
+  .lb.warn::after{border-top-color:#fff1f0;}
+  .lb small{display:block;font-size:11px;font-weight:700;color:#d92d20;}
+  #hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);font-size:12px;color:#8a7f74;z-index:5;text-align:center;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<header>
+  <h1>12월 18일 (금) 여양고 급식</h1>
+  <div class="tabs"><button data-m="lunch" class="on">중식</button><button data-m="dinner">석식</button></div>
+</header>
+<div id="hint">드래그로 회전 · 휠/핀치로 확대 · 빨간 표시 = 새우 주의</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#f3efe8');
+const camera=new THREE.PerspectiveCamera(40,1,0.1,200);
+camera.position.set(1.4,13,12.8);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.target.set(1.4,0,0.3);
+controls.minDistance=7;controls.maxDistance=32;controls.maxPolarAngle=1.48;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0xb9a58c,0.75));
+const sun=new THREE.DirectionalLight(0xffffff,0.85);
+sun.position.set(-6,14,8);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11});
+sun.shadow.bias=-0.0006;
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xfff2e0,0.35);fill.position.set(8,6,-6);scene.add(fill);
+
+// table
+const table=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:'#d8c3a5',roughness:.9}));
+table.rotation.x=-Math.PI/2;table.receiveShadow=true;scene.add(table);
+
+// ---------- tray ----------
+const steel=new THREE.MeshStandardMaterial({color:'#e6e9ec',metalness:.45,roughness:.32});
+function rr(w,d,r,ox=0,oz=0){const s=new THREE.Shape(),x=-w/2+ox,y=-d/2+oz;
+  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);
+  s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);
+  s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
+const TW=12,TD=8,FLOOR=0.16,WH=0.62,WT=0.14;
+const base=new THREE.Mesh(new THREE.ExtrudeGeometry(rr(TW,TD,0.7),{depth:FLOOR,bevelEnabled:false}),steel);
+base.rotation.x=-Math.PI/2;base.receiveShadow=true;base.castShadow=true;scene.add(base);
+const rimShape=rr(TW,TD,0.7);const hole=rr(TW-WT*2,TD-WT*2,0.6);rimShape.holes.push(hole);
+const rim=new THREE.Mesh(new THREE.ExtrudeGeometry(rimShape,{depth:WH,bevelEnabled:true,bevelThickness:.04,bevelSize:.04,bevelSegments:2}),steel);
+rim.rotation.x=-Math.PI/2;rim.castShadow=true;rim.receiveShadow=true;scene.add(rim);
+function wall(x0,x1,z0,z1){const w=Math.max(x1-x0,WT*.8),d=Math.max(z1-z0,WT*.8);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,WH*.85,d),steel);
+  m.position.set((x0+x1)/2,FLOOR+WH*.85/2,(z0+z1)/2);m.castShadow=true;m.receiveShadow=true;scene.add(m);}
+const X0=-TW/2+WT,X1=TW/2-WT,Z0=-TD/2+WT,Z1=TD/2-WT,ZM=-0.9;
+wall(X0,X1,ZM-WT/2,ZM+WT/2);
+const topXs=[]; for(let i=1;i<5;i++) topXs.push(X0+(X1-X0)*i/5);
+topXs.forEach(x=>wall(x-WT/2,x+WT/2,Z0,ZM));
+[-1.9,2].forEach(x=>wall(x-WT/2,x+WT/2,ZM,Z1));
+const cells={};
+for(let i=0;i<5;i++){const a=i?topXs[i-1]:X0,b=i<4?topXs[i]:X1;cells['t'+i]={x0:a+WT/2,x1:b-WT/2,z0:Z0,z1:ZM-WT/2};}
+cells.rice={x0:X0,x1:-1.9-WT/2,z0:ZM+WT/2,z1:Z1};
+cells.main={x0:-1.9+WT/2,x1:2-WT/2,z0:ZM+WT/2,z1:Z1};
+cells.soup={x0:2+WT/2,x1:X1,z0:ZM+WT/2,z1:Z1};
+cells.side={x0:6.9,x1:9.1,z0:1.2,z1:3.4,table:true};
+for(const k in cells){const c=cells[k];c.cx=(c.x0+c.x1)/2;c.cz=(c.z0+c.z1)/2;c.w=c.x1-c.x0;c.d=c.z1-c.z0;c.y=c.table?0:FLOOR;}
+
+// ---------- helpers ----------
+let seed=1;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const R=(a,b)=>a+(b-a)*rnd();
+const mats={};const M=(c,r=.6,extra={})=>{const k=c+r+JSON.stringify(extra);return mats[k]||(mats[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},extra)));};
+const pick=a=>a[Math.floor(rnd()*a.length)];
+let food=new THREE.Group();scene.add(food);
+function add(m,g=food){m.castShadow=true;m.receiveShadow=true;g.add(m);return m;}
+const G={sph:new THREE.SphereGeometry(1,14,10),box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,16),ico:new THREE.IcosahedronGeometry(1,1),tor:new THREE.TorusGeometry(1,.38,8,14)};
+function piece(geo,color,sx,sy,sz,rough){const m=new THREE.Mesh(G[geo],M(color,rough));m.scale.set(sx,sy,sz);return m;}
+// scatter pieces as a mound in a cell
+function pile(c,n,make,{spread=.36,mound=.45,lift=.08,cx=c.cx,cz=c.cz}={}){
+  for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd());
+    const x=cx+Math.cos(a)*r*c.w*spread,z=cz+Math.sin(a)*r*c.d*spread;
+    const m=make(i);m.position.set(x,c.y+lift+(1-r*r)*mound*rnd()+ (1-r)*mound*.5,z);
+    m.rotation.set(R(-.5,.5),R(0,6.3),R(-.5,.5));add(m);}
+}
+function sauce(c,color,s=.42,h=.03){const m=new THREE.Mesh(G.cyl,M(color,.35));m.scale.set(c.w*s,h,c.d*s);m.position.set(c.cx,c.y+h/2+.005,c.cz);add(m);}
+
+// ---------- food builders ----------
+const B={
+ rice(c){const n=900,geo=new THREE.SphereGeometry(1,6,5),im=new THREE.InstancedMesh(geo,M('#ffffff',.7),n);
+  const d=new THREE.Object3D(),col=new THREE.Color(),cs=['#f7f3ea','#f7f3ea','#f2ecdf','#efe7d6','#6b3f52','#c7a476','#8a5a3a'];
+  for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd());const h=(1-r*r);
+   d.position.set(c.cx+Math.cos(a)*r*c.w*.4,c.y+.06+h*.85*Math.sqrt(rnd())+.05,c.cz+Math.sin(a)*r*c.d*.38);
+   d.rotation.set(R(0,3),R(0,3),R(0,3));d.scale.set(.085,.05,.05);d.updateMatrix();im.setMatrixAt(i,d.matrix);
+   im.setColorAt(i,col.set(i%9===0?pick(cs.slice(4)):pick(cs.slice(0,4))));}
+  im.castShadow=im.receiveShadow=true;food.add(im);},
+ bowl(c,broth,bits){const pts=[[0,0],[.85,0],[.9,.05],[1.15,.35],[1.38,.95],[1.45,1.02],[1.36,1.02],[1.3,.96],[1.08,.38],[.8,.12],[0,.1]].map(p=>new THREE.Vector2(p[0],p[1]));
+  const b=new THREE.Mesh(new THREE.LatheGeometry(pts,40),M('#d6dade',.28,{metalness:.55,side:THREE.DoubleSide}));
+  b.position.set(c.cx,c.y,c.cz);add(b);
+  const liq=new THREE.Mesh(new THREE.CircleGeometry(1.2,40),M(broth,.15,{transparent:true,opacity:.92}));
+  liq.rotation.x=-Math.PI/2;liq.position.set(c.cx,c.y+.8,c.cz);food.add(liq);
+  const cc={cx:c.cx,cz:c.cz,w:2.1,d:2.1,y:c.y+.74};bits(cc);},
+ soupChicken(c){B.bowl(c,'#eee3cc',cc=>{pile(cc,9,()=>piece('ico','#f4ead8',R(.14,.22),R(.1,.14),R(.12,.2),.7),{spread:.4,mound:.02,lift:.08});
+  pile(cc,22,()=>piece('cyl','#4f9a3c',.04,.02,.04,.5),{spread:.42,mound:0,lift:.08});
+  pile(cc,6,()=>piece('box','#9c6a3a',.12,.02,.05,.6),{spread:.4,mound:0,lift:.08});});},
+ soupBean(c){B.bowl(c,'#e9c48a',cc=>{pile(cc,30,()=>{const g=new THREE.Group();const s=piece('cyl','#f3eed6',.018,.4,.018,.5);g.add(s);const h=piece('sph','#f2d64b',.04,.05,.04,.5);h.position.y=.2;g.add(h);g.rotation.z=1.4;return g;},{spread:.42,mound:0,lift:.08});
+  pile(cc,8,()=>piece('ico','#f6d469',R(.1,.2),.03,R(.08,.14),.6),{spread:.4,mound:0,lift:.08});
+  pile(cc,7,()=>piece('box','#7a4a32',.14,.03,.08,.7),{spread:.4,mound:0,lift:.08});
+  pile(cc,4,()=>piece('sph','#f08a7a',.06,.035,.06,.5),{spread:.4,mound:0,lift:.08});});},
+ meatballPasta(c){sauce(c,'#c4442a');
+  pile(c,7,()=>piece('sph','#6e3b24',.17,.15,.17,.8),{mound:.25,lift:.17});
+  pile(c,18,()=>piece('tor','#e8b84a',.09,.09,.13,.55),{mound:.35,lift:.1});
+  pile(c,10,()=>piece('box',pick(['#3f8f3a','#e35b2e','#f0c43a']),.12,.05,.1,.5),{mound:.3,lift:.1});},
+ musaengchae(c){pile(c,70,()=>piece('box',pick(['#e5502a','#ec6a3c','#f0e6dc','#e04a28']),.04,.035,R(.35,.55),.45),{mound:.45,lift:.05});},
+ bulgogi(c){sauce(c,'#6b3a20',.36);
+  pile(c,22,()=>piece('box',pick(['#7a3f22','#8a4b28','#6b351c']),R(.35,.55),.04,R(.2,.32),.55),{mound:.5,lift:.05,spread:.34});
+  pile(c,10,()=>piece('box','#f0e2c0',.3,.03,.05,.45),{mound:.5,lift:.08,spread:.32});
+  pile(c,10,()=>piece('box','#3c8a34',.25,.02,.03,.5),{mound:.5,lift:.12,spread:.32});},
+ tofuJeon(c){for(let i=0;i<5;i++){const m=piece('cyl','#f0c64e',.4,.09,.32,.7);m.position.set(c.cx+R(-.25,.25),c.y+.06+i*.1,c.cz+(i-2)*.38);m.rotation.set(R(-.15,.15),R(-.4,.4),R(-.15,.15));add(m);
+   for(let j=0;j<3;j++){const s=piece('sph','#4f9a3c',.04,.015,.04,.5);s.position.set(m.position.x+R(-.2,.2),m.position.y+.05,m.position.z+R(-.15,.15));add(s);}}
+  const dish=piece('cyl','#3a2414',.25,.04,.25,.2);dish.position.set(c.cx+.55,c.y+.03,c.cz-1.05);add(dish);},
+ tteokSkewer(c){for(let i=0;i<3;i++){const g=new THREE.Group();const st=piece('cyl','#d9b98a',.025,2.1,.025,.8);st.rotation.x=Math.PI/2;g.add(st);
+  for(let j=0;j<5;j++){const t=piece('box','#d9733a',.3,.2,.28,.35);t.position.z=-0.8+j*.4;g.add(t);}
+  g.position.set(c.cx+(i-1)*.62,c.y+.14+(i===1?.04:0),c.cz);g.rotation.y=R(-.1,.1);g.traverse(o=>{o.castShadow=o.receiveShadow=true;});food.add(g);}},
+ kimchi(c){pile(c,26,()=>piece('box',pick(['#d8401f','#c83618','#e8643a','#f3e3c0']),R(.25,.4),.05,R(.2,.3),.45),{mound:.5,lift:.06});},
+ cupcake(c){const plate=piece('cyl','#ffffff',1.0,.06,1.0,.3);plate.position.set(c.cx,.03,c.cz);add(plate);
+  const cup=new THREE.Mesh(new THREE.CylinderGeometry(.5,.38,.55,20),M('#e9e2d6',.6));cup.position.set(c.cx,.34,c.cz);add(cup);
+  const top=piece('sph','#6a4128',.52,.32,.52,.9);top.position.set(c.cx,.62,c.cz);add(top);
+  const cr=piece('sph','#f6efe2',.3,.22,.3,.6);cr.position.set(c.cx,.85,c.cz);add(cr);},
+ galbiEgg(c){sauce(c,'#6a3418');
+  pile(c,9,()=>piece('ico','#6e3418',R(.2,.28),R(.15,.2),R(.2,.3),.6),{mound:.35,lift:.15});
+  pile(c,7,()=>piece('sph','#b07a46',.12,.1,.1,.45),{mound:.4,lift:.15});
+  pile(c,5,()=>piece('box','#e88a3a',.12,.12,.12,.5),{mound:.3,lift:.12});},
+ zucchiniShrimp(c){pile(c,22,()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.05,14,1,false,0,Math.PI),M(pick(['#b9d27a','#a8c865','#cddf95']),.5));return m;},{mound:.4,lift:.05});
+  pile(c,9,()=>piece('tor','#f29a7e',.09,.09,.12,.45),{mound:.45,lift:.1});},
+ mandu(c){sauce(c,'#b0602a',.38);
+  pile(c,6,()=>{const m=piece('sph','#f4ecdc',.32,.2,.22,.55);return m;},{mound:.25,lift:.18,spread:.3});
+  pile(c,40,()=>piece('sph','#f5d76b',.03,.02,.03,.6),{mound:.45,lift:.35,spread:.3});
+  pile(c,10,()=>piece('box','#d9b480',.07,.03,.05,.6),{mound:.4,lift:.38,spread:.3});},
+ chicken(c){pile(c,16,()=>piece('ico',pick(['#c8812e','#d6913a','#b8702a']),R(.25,.35),R(.2,.26),R(.22,.3),.85),{mound:.45,lift:.18,spread:.32,cx:c.cx-.35});
+  pile(c,8,()=>piece('box','#c83a28',.04,.04,.12,.5),{mound:.55,lift:.4,spread:.25,cx:c.cx-.35});
+  pile(c,14,()=>piece('sph',pick(['#7fb84c','#9ccc5c']),.3,.04,.22,.6),{mound:.2,lift:.05,spread:.22,cx:c.cx+1.1});},
+ berrySalad(c){pile(c,16,()=>piece('sph',pick(['#a6d468','#c3e38a','#8cc456']),.32,.04,.24,.6),{mound:.45,lift:.06});
+  pile(c,14,()=>piece('sph','#f7f4ee',R(.08,.13),.06,R(.08,.13),.35),{mound:.6,lift:.25,spread:.28});
+  pile(c,12,()=>piece('sph','#3b3f8f',.07,.07,.07,.35),{mound:.6,lift:.3,spread:.3});
+  pile(c,5,()=>piece('box','#e0402a',.1,.06,.1,.45),{mound:.5,lift:.25,spread:.3});}
+};
+
+// ---------- menus (NEIS, 2026-12-18) ----------
+const MENUS={
+ lunch:[
+  ['rice','친환경혼합잡곡밥','rice'],['soup','한방닭곰탕','soupChicken'],['main','돼지불고기','bulgogi'],
+  ['t0','미트볼푸실리야채볶음','meatballPasta'],['t1','두부계란전 / 쪽파간장','tofuJeon'],['t2','네모떡꼬지','tteokSkewer'],
+  ['t3','무생채','musaengchae'],['t4','배추김치','kimchi'],['side','아이스티라미슈 컵케익','cupcake']],
+ dinner:[
+  ['rice','친환경혼합잡곡밥','rice'],['soup','소고기콩나물계란국','soupBean',true],['main','고추바삭치킨 / 샐러드','chicken'],
+  ['t0','돼지갈비메추리알찜','galbiEgg'],['t1','애호박새우살나물','zucchiniShrimp',true],['t2','치즈가루찐만두 / 아몬드강정소스','mandu'],
+  ['t3','블루베리요거트 / 양상추 샐러드','berrySalad'],['t4','배추김치','kimchi']]
+};
+
+const labelsEl=document.getElementById('labels');let labels=[];
+function build(key){scene.remove(food);food.traverse(o=>{if(o.isInstancedMesh)o.geometry.dispose();});food=new THREE.Group();scene.add(food);
+ labelsEl.innerHTML='';labels=[];seed=key==='lunch'?7:21;
+ MENUS[key].forEach(([cell,name,fn,warn])=>{const c=cells[cell];B[fn](c);
+  const el=document.createElement('div');el.className='lb'+(warn?' warn':'');
+  el.innerHTML=(warn?'<small>⚠ 새우 주의</small>':'')+name.replace(' / ','<br>');labelsEl.appendChild(el);
+  const h=cell==='soup'?1.55:cell==='side'?1.35:1.25;
+  labels.push({el,p:new THREE.Vector3(c.cx,c.y+h,cell[0]==='t'?c.cz-.35:c.cz)});});
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));build(b.dataset.m);});
+build('lunch');
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
+ camera.position.sub(controls.target).setLength(w<700?23:18.5).add(controls.target);camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+const v=new THREE.Vector3();
+(function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);
+ const w=innerWidth,h=innerHeight;
+ labels.forEach(l=>{v.copy(l.p).project(camera);const vis=v.z<1;l.el.style.display=vis?'':'none';
+  l.el.style.left=(v.x*.5+.5)*w+'px';l.el.style.top=(-v.y*.5+.5)*h+'px';l.el.style.zIndex=Math.round((1-v.z)*1e5);});
+})();
+</script>
+</body>
+</html>
