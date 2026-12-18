@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bomool0802 · 작은 웹 작업실</title>
+<meta name="theme-color" content="#121417">
 <meta name="description" content="직접 만든 웹 게임과 3D 페이지를 모아 둔 포트폴리오예요. 타자로 벽 부수기, 3D 급식판.">
 <meta property="og:title" content="bomool0802 · 작은 웹 작업실">
 <meta property="og:description" content="직접 만든 웹 게임과 3D 페이지를 모아 둔 포트폴리오예요.">
@@ -11,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#17181a,#f2f2f2);--soft:light-dark(#5d6168,#a9adb4);--line:light-dark(#e4e2de,#2b2e33);--brick:#c2472b;--sky:light-dark(#5fb8f0,#3a8fd0);--tray:light-dark(#2f8f6b,#4cc08f);--card:light-dark(#f6f5f2,#1b1e22)}
+:root{color-scheme:dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#17181a,#f2f2f2);--soft:light-dark(#5d6168,#a9adb4);--line:light-dark(#e4e2de,#2b2e33);--brick:#e8613f;--sky:light-dark(#5fb8f0,#3a8fd0);--tray:light-dark(#2f8f6b,#4cc08f);--card:light-dark(#f6f5f2,#1b1e22)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -48,7 +49,7 @@ a{color:inherit}
 .btn.main{background:var(--ink);color:var(--bg)}
 .btn:hover{transform:translateY(-2px)}
 .btn{transition:transform .15s}
-.stage{position:relative;aspect-ratio:5/4;border-radius:24px;background:linear-gradient(var(--sky),light-dark(#d4efff,#1d3b5c) 75%);overflow:hidden;border:2px solid var(--ink)}
+.stage{position:relative;aspect-ratio:5/4;border-radius:24px;background:linear-gradient(var(--sky),light-dark(#d4efff,#1d3b5c) 75%);overflow:hidden;border:2px solid #3a3e45;box-shadow:0 10px 0 #000}
 .stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:20%;background:light-dark(#c9bfae,#3a342d);border-top:4px solid light-dark(#a99c86,#4a4239)}
 .stage svg{position:absolute;display:block}
 .stage .w{left:8%;bottom:14%;width:60%;z-index:1}
@@ -85,8 +86,9 @@ a{color:inherit}
 .projects h2{font-size:clamp(32px,4vw,44px)}
 .lead{color:var(--soft);margin:10px 0 32px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:24px}
-.card{display:grid;grid-template-rows:auto 1fr;border:2px solid var(--ink);border-radius:20px;overflow:hidden;background:var(--card);box-shadow:0 8px 0 var(--ink)}
-.shot{aspect-ratio:16/9;position:relative;overflow:hidden;border-bottom:2px solid var(--ink)}
+.card{display:grid;grid-template-rows:auto 1fr;border:2px solid #3a3e45;border-radius:20px;overflow:hidden;background:var(--card);box-shadow:0 8px 0 #000;transition:border-color .15s}
+.card:hover{border-color:var(--brick)}
+.shot{aspect-ratio:16/9;position:relative;overflow:hidden;border-bottom:2px solid #3a3e45}
 .shot svg{width:100%;height:100%;display:block}
 .body{padding:22px 24px 24px;display:grid;gap:12px;align-content:start}
 .body h3{font-size:30px}
