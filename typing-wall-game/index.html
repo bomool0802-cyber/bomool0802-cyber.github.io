@@ -43,26 +43,8 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 </header>
 
 <style>
-#fx .spark{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);margin:calc(var(--s) / -2);border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);animation:spark .75s cubic-bezier(.2,.7,.3,1) forwards}
-@keyframes spark{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
-.pop.dmg.d2{font-size:32px;color:#ffd08a}.pop.dmg.d3{font-size:38px;color:#ff9fb8}.pop.dmg.d4,.pop.dmg.d5{font-size:44px;animation:up .9s ease-out forwards,rb .5s linear infinite}
 .pop.fever{top:34%;font-size:52px;color:#ffe11a;animation:feverUp 1.2s ease-out forwards}
 @keyframes feverUp{0%{transform:translateX(-50%) scale(.4);opacity:0}20%{transform:translateX(-50%) scale(1.15);opacity:1}100%{transform:translateX(-50%) scale(1) translateY(-30px);opacity:0}}
-/* 콤보 단계별 화면 효과 */
-.yard::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;transition:box-shadow .3s}
-[data-tier="2"] .yard::before{box-shadow:inset 0 0 40px #ff8a1a66}
-[data-tier="3"] .yard::before{box-shadow:inset 0 0 70px #ff2f6d88}
-[data-tier="4"] .yard::before{animation:edge 1.2s linear infinite}
-[data-tier="5"] .yard::before{animation:edge .6s linear infinite}
-@keyframes edge{0%{box-shadow:inset 0 0 90px #ff3b3baa}33%{box-shadow:inset 0 0 90px #ffe11aaa}66%{box-shadow:inset 0 0 90px #2fa8ffaa}100%{box-shadow:inset 0 0 90px #ff3b3baa}}
-[data-tier="2"] .sign{box-shadow:0 6px 0 var(--ink),0 0 18px #ff8a1a}
-[data-tier="3"] .sign{box-shadow:0 6px 0 var(--ink),0 0 28px #ff2f6d;border-color:#ff2f6d}
-[data-tier="4"] .sign,[data-tier="5"] .sign{animation:rbb 1s linear infinite;box-shadow:0 6px 0 var(--ink),0 0 36px #ffe11a}
-[data-tier="5"] .sign{animation-duration:.5s}
-[data-tier="2"] #typing{border-color:#ff8a1a;box-shadow:0 0 0 4px #ff8a1a44}
-[data-tier="3"] #typing{border-color:#ff2f6d;box-shadow:0 0 16px #ff2f6d99}
-[data-tier="4"] #typing,[data-tier="5"] #typing{animation:rbb 1s linear infinite;box-shadow:0 0 22px #ffe11a99}
-[data-tier="5"] #typing{animation-duration:.5s}
 .yard{position:relative;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2) 70%);display:grid;place-items:center;padding:16px}
 .yard::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;background:var(--ground);border-top:4px solid light-dark(#9c8f78,#4a4239)}
 .clouds{position:absolute;inset:0;width:100%;height:100%;opacity:.9;fill:light-dark(#ffffff,#3b5a80)}
@@ -644,7 +626,6 @@ const hud = () => {
   const tier = combo === 0 ? 0 : combo < 5 ? 1 : combo < 10 ? 2 : combo < 15 ? 3 : combo < 20 ? 4 : 5;
   cbd.classList.toggle("zero", combo === 0); cbd.classList.toggle("x15", combo >= 5 && combo < 10); cbd.classList.toggle("x2", combo >= 10);
   for (let i = 1; i <= 5; i++) cbd.classList.toggle("t" + i, tier === i);
-  $("game").dataset.tier = tier; // 콤보 단계: 입력창·단어판·화면 가장자리·불꽃이 함께 화려해진다
   if (combo !== lastCombo) {
     const k = combo > lastCombo ? "bump" : "drop";
     cbd.classList.remove("bump", "drop"); void cbd.offsetWidth; if (lastCombo > 0 || combo > 0) cbd.classList.add(k);
@@ -678,19 +659,6 @@ const paint = v => {
     }
     return `<span class="${k}">${esc(ch)}</span>`;
   }).join("");
-};
-// 정답 불꽃: 콤보 단계가 높을수록 많고 크고, 15콤보부터 무지개색
-const RAINBOW = ["#ff3b3b", "#ff9f1a", "#ffe11a", "#3bd16f", "#2fa8ff", "#a35bff"];
-const burst = t => {
-  const n = [0, 4, 8, 12, 18, 28][t], big = t >= 4;
-  for (let i = 0; i < n; i++) {
-    const e = document.createElement("i"), a = Math.random() * Math.PI * 2, r = 70 + Math.random() * (60 + t * 30);
-    e.className = "spark";
-    e.style.setProperty("--x", Math.cos(a) * r + "px"); e.style.setProperty("--y", Math.sin(a) * r * .7 + "px");
-    e.style.setProperty("--s", (big ? 8 : 6) + Math.random() * (t * 2) + "px");
-    e.style.setProperty("--c", t >= 4 ? RAINBOW[i % RAINBOW.length] : t === 3 ? "#ff2f6d" : t === 2 ? "#ff8a1a" : "#ffc21a");
-    fx.appendChild(e); setTimeout(() => e.remove(), 800);
-  }
 };
 const pop = (text, cls) => {
   const e = document.createElement("span");
@@ -823,9 +791,7 @@ const success = () => {
   hp -= dmg;
  score += Math.round(dmg * 10); jamoTyped += jamo(word).length;
   time = Math.min(c.t, time + gain); // 얻는 시간: 1초에서 시작해 맞힐 때마다 80%로 줄고, 스테이지마다 1초로 돌아간다
-  const tierNow = combo < 5 ? 1 : combo < 10 ? 2 : combo < 15 ? 3 : combo < 20 ? 4 : 5;
-  pop("-" + (Number.isInteger(dmg) ? dmg : dmg.toFixed(1)), "dmg d" + tierNow);
-  burst(tierNow);
+  pop("-" + (Number.isInteger(dmg) ? dmg : dmg.toFixed(1)));
   if (combo >= 20 && combo % 10 === 0) pop(`콤보 피버! ${combo}`, "fever");
   pop(`+${+gain.toFixed(2)}초`, "time");
   gain *= 0.8;
