@@ -43,6 +43,26 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 </header>
 
 <style>
+#fx .spark{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);margin:calc(var(--s) / -2);border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);animation:spark .75s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes spark{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+.pop.dmg.d2{font-size:32px;color:#ffd08a}.pop.dmg.d3{font-size:38px;color:#ff9fb8}.pop.dmg.d4,.pop.dmg.d5{font-size:44px;animation:up .9s ease-out forwards,rb .5s linear infinite}
+.pop.fever{top:34%;font-size:52px;color:#ffe11a;animation:feverUp 1.2s ease-out forwards}
+@keyframes feverUp{0%{transform:translateX(-50%) scale(.4);opacity:0}20%{transform:translateX(-50%) scale(1.15);opacity:1}100%{transform:translateX(-50%) scale(1) translateY(-30px);opacity:0}}
+/* 콤보 단계별 화면 효과 */
+.yard::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;transition:box-shadow .3s}
+[data-tier="2"] .yard::before{box-shadow:inset 0 0 40px #ff8a1a66}
+[data-tier="3"] .yard::before{box-shadow:inset 0 0 70px #ff2f6d88}
+[data-tier="4"] .yard::before{animation:edge 1.2s linear infinite}
+[data-tier="5"] .yard::before{animation:edge .6s linear infinite}
+@keyframes edge{0%{box-shadow:inset 0 0 90px #ff3b3baa}33%{box-shadow:inset 0 0 90px #ffe11aaa}66%{box-shadow:inset 0 0 90px #2fa8ffaa}100%{box-shadow:inset 0 0 90px #ff3b3baa}}
+[data-tier="2"] .sign{box-shadow:0 6px 0 var(--ink),0 0 18px #ff8a1a}
+[data-tier="3"] .sign{box-shadow:0 6px 0 var(--ink),0 0 28px #ff2f6d;border-color:#ff2f6d}
+[data-tier="4"] .sign,[data-tier="5"] .sign{animation:rbb 1s linear infinite;box-shadow:0 6px 0 var(--ink),0 0 36px #ffe11a}
+[data-tier="5"] .sign{animation-duration:.5s}
+[data-tier="2"] #typing{border-color:#ff8a1a;box-shadow:0 0 0 4px #ff8a1a44}
+[data-tier="3"] #typing{border-color:#ff2f6d;box-shadow:0 0 16px #ff2f6d99}
+[data-tier="4"] #typing,[data-tier="5"] #typing{animation:rbb 1s linear infinite;box-shadow:0 0 22px #ffe11a99}
+[data-tier="5"] #typing{animation-duration:.5s}
 .yard{position:relative;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2) 70%);display:grid;place-items:center;padding:16px}
 .yard::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;background:var(--ground);border-top:4px solid light-dark(#9c8f78,#4a4239)}
 .clouds{position:absolute;inset:0;width:100%;height:100%;opacity:.9;fill:light-dark(#ffffff,#3b5a80)}
@@ -52,7 +72,8 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 .modTag[hidden]{display:none}
 .modTag b{color:#ffc21a;margin-right:4px}
 [data-mod~=mirror] .word{display:inline-flex;flex-direction:row-reverse}
-.wallname{font-family:Jua,sans-serif;font-size:18px;color:light-dark(#10304a,#e8f2ff);white-space:nowrap}
+.top .hp{min-width:160px}
+.wallname{overflow:hidden;text-overflow:ellipsis;font-family:Jua,sans-serif;font-size:18px;color:light-dark(#10304a,#e8f2ff);white-space:nowrap}
 .hp{position:relative;flex:1;height:22px;border-radius:11px;background:light-dark(#ffffffb0,#00000066);border:2px solid light-dark(#10304a,#e8f2ff);overflow:hidden}
 .hp i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--bad);transition:width .25s}
 .hp span{position:relative;display:block;text-align:center;font-size:13px;font-weight:700;line-height:18px;color:light-dark(#10304a,#fff)}
@@ -135,6 +156,11 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 <style>
 .desk{background:var(--panel);padding:12px max(16px,3vw) 14px;display:grid;gap:10px;border-top:8px solid;border-image:repeating-linear-gradient(-45deg,var(--accent) 0 14px,#1a1a1a 14px 28px) 8}
 .row{display:flex;gap:12px;align-items:center;width:min(720px,100%);margin:0 auto}
+.tmodRow[hidden]{display:none}
+.tmodRow{justify-content:center}
+.tmod{font:400 18px/1.2 Jua,sans-serif;color:#fff;background:#3a1a5c;border:2px solid #a35bff;border-radius:999px;padding:4px 16px;animation:tmodIn .35s ease-out}
+.tmod.legend{background:#2a2318;border-color:#e6b422;color:#ffe28a}
+@keyframes tmodIn{from{transform:scale(.7);opacity:0}}
 .timer{position:relative;flex:1;height:26px;border-radius:13px;background:var(--line);overflow:hidden}
 .timer i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--good)}
 .timer.low i{background:var(--bad);animation:blink .5s steps(2) infinite}
@@ -148,6 +174,7 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 .hint{margin:0;text-align:center;font-size:13px;color:var(--soft)}
 </style>
 <section class="desk">
+  <div class="row tmodRow" id="tmodRow" hidden><span class="tmod" id="tmod"></span></div>
   <div class="row"><div class="timer" id="tm"><i id="tbar"></i><b id="xbar"></b><span id="ttx">11.3초</span></div></div>
   <div class="row"><input id="typing" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="여기에 단어를 치세요" aria-label="단어 입력" readonly></div>
   <p class="hint"><button id="logBtn" class="tiny">입력 로그</button> 단어와 똑같이 치면 Enter 없이 바로 성공 · 맞히면 시간 보너스(점점 줄어듦) · 노란 바는 추가 시간 · Esc 일시정지</p>
@@ -208,6 +235,19 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 .dex.locked p,.dex.locked b{color:var(--soft)}
 .secret{position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:9;margin:0;padding:10px 18px;border-radius:12px;background:#3a1a5c;color:#fff;border:2px solid #a35bff;font:400 18px/1.2 Jua,sans-serif;box-shadow:0 6px 0 #1a0b2b;white-space:nowrap}
 .secret[hidden]{display:none}
+body.dev .hud{padding-left:140px}
+.devBtn{position:fixed;left:10px;top:16px;max-width:122px;z-index:20;min-height:28px;padding:0 10px;font-size:12px;border-width:1px;border-radius:8px;background:#3a1a5c;color:#fff;border-color:#a35bff;opacity:.85}
+.devBtn[hidden]{display:none}
+.devBtn.on{background:#d4302a;border-color:#ff9f9a}
+#devO{z-index:21}
+.devCard{text-align:left}
+.devRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+.devRow label{font-weight:700}
+.devRow input{font:700 18px/1 "Noto Sans KR",sans-serif;height:44px;padding:0 12px;border:2px solid var(--ink);border-radius:10px;background:var(--panel);color:var(--ink)}
+.devRow .main{grid-column:1/-1}
+#devDexS{color:var(--soft);font-weight:400;margin-left:4px}
+.cheat{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px}
+.cheat[aria-pressed=true]{background:#d4302a;color:#fff;border-color:#d4302a}
 .focusTip{margin:0;font-size:14px;font-weight:700;color:#c98a00}
 .focusTip[hidden]{display:none}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -286,7 +326,22 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
     <button id="logClose">닫기</button>
   </div>
 </div>
-<p class="secret" id="secret" hidden role="status">비밀 코드! 벽 도감을 모두 열었어요</p>
+<p class="secret" id="secret" hidden role="status">비밀 코드! 왼쪽 위에 개발자 창이 생겼어요</p>
+<button class="devBtn" id="devBtn" hidden>개발자</button>
+<div class="overlay" id="devO" hidden>
+  <div class="card devCard">
+    <h2>개발자 창</h2>
+    <p class="muted">치트를 쓰거나 2스테이지 이후에서 시작한 판은 최고 기록에 저장되지 않아요.</p>
+    <button class="cheat" id="cheatHp" aria-pressed="false"><b>모든 벽 체력 1</b><span id="cheatHpS">꺼짐</span></button>
+    <div class="devRow">
+      <label for="devStage">시작 스테이지</label>
+      <input id="devStage" type="number" min="1" max="9999" step="1" value="1" inputmode="numeric">
+      <button class="main" id="devGo">이 스테이지에서 시작</button>
+    </div>
+    <button id="devDex">벽 도감 모두 열기 <span id="devDexS"></span></button>
+    <button id="devClose">닫기</button>
+  </div>
+</div>
 </main>
 
 <script>
@@ -413,16 +468,24 @@ const MODS = [
 ];
 let mods = []; // 지금 벽의 특수 능력(보통 0~1개, 전설의 벽은 2개)
 const has = id => mods.some(m => m.id === id);
+const cnt = id => mods.filter(m => m.id === id).length; // 같은 능력을 몇 개 가졌는지(8개를 넘는 전설의 벽은 겹친다)
+const groups = () => MODS.filter(m => has(m.id)).map(m => ({m, n: cnt(m.id)})); // 이름표용: 능력별 개수
+const label = g => g.m.name + (g.n > 1 ? `×${g.n}` : "");
 const LEGEND = 39; // 전설의 벽 번호(0부터)
 // 전설의 벽 스테이지: 보통은 40스테이지 이후 20스테이지마다(60, 80, …), 하드는 처음부터 20스테이지마다(20, 40, …)
+// 전설의 벽 능력 수: 처음 등장할 때 2개, 다음 전설의 벽부터 하나씩 더(보통 60→2, 80→3, 100→4… / 하드 20→2, 40→3, 60→4…). 최대 8개
+const legendCount = n => 2 + Math.max(0, Math.floor((n - (hard ? 20 : 60)) / 20)); // 8개를 넘으면 능력이 겹친다
 const isLegend = n => n % 20 === 0 && (hard ? n >= 20 : n > 40);
 const modChance = n => { const s0 = hard ? 1 : 41, span = hard ? 39 : 59; return n < s0 ? 0 : Math.min(1, .2 + .8 * (n - s0) / span); }; // 보통: 41스테이지 20% → 100스테이지 100% / 하드: 1스테이지 20% → 40스테이지 100%
-const pickMods = k => { // 서로 다른 능력 k개. 가능하면 직전 벽의 능력은 피한다
+const STACK = ["regen", "armor", "tough", "fire", "thorn", "stubborn"]; // 겹치면 효과가 더 세지는 능력(거울·유령은 겹쳐도 같아서 제외)
+const pickMods = k => { // 능력 k개. 8개까지는 서로 다르게(가능하면 직전 벽의 능력은 피함), 8개를 넘으면 남는 수만큼 겹쳐서 붙인다
   const prev = mods.map(m => m.id);
   let pool = MODS.filter(m => !prev.includes(m.id));
-  if (pool.length < k) pool = [...MODS];
+  if (pool.length < Math.min(k, MODS.length)) pool = [...MODS];
   const out = [];
-  while (out.length < k) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  while (out.length < Math.min(k, MODS.length)) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  const extra = MODS.filter(m => STACK.includes(m.id));
+  while (out.length < k) out.push(extra[Math.floor(Math.random() * extra.length)]);
   return out;
 };
 const EXTRA_ON = true; // 추가 시간(벽을 부술 때 남은 시간 이월). 다시 켜려면 true
@@ -434,13 +497,15 @@ let inp = $("typing");
 const wall = $("wall"), ww = $("ww"), fx = $("fx");
 
 // ---------- 저장 ----------
+let devOn = false, cheatHp1 = false, cheated = false; // 개발자 창(비밀 코드로 열림), 체력 1 치트, 이번 판 치트 사용 여부
 let best = 0, bestHard = 0, hard = false, muted = false, seen = new Set();
 try {
   best = +localStorage.getItem("wallTyping.best") || 0; muted = localStorage.getItem("wallTyping.muted") === "1";
   bestHard = +localStorage.getItem("wallTyping.bestHard") || 0; hard = localStorage.getItem("wallTyping.hard") === "1";
   seen = new Set(JSON.parse(localStorage.getItem("wallTyping.seen") || "[]").filter(Number.isInteger));
+  devOn = localStorage.getItem("wallTyping.dev") === "1";
 } catch (e) {}
-const save = () => { try { localStorage.setItem("wallTyping.best", best); localStorage.setItem("wallTyping.bestHard", bestHard); localStorage.setItem("wallTyping.hard", hard ? "1" : "0"); localStorage.setItem("wallTyping.muted", muted ? "1" : "0"); localStorage.setItem("wallTyping.seen", JSON.stringify([...seen])); } catch (e) {} };
+const save = () => { try { localStorage.setItem("wallTyping.best", best); localStorage.setItem("wallTyping.bestHard", bestHard); localStorage.setItem("wallTyping.hard", hard ? "1" : "0"); localStorage.setItem("wallTyping.dev", devOn ? "1" : "0"); localStorage.setItem("wallTyping.muted", muted ? "1" : "0"); localStorage.setItem("wallTyping.seen", JSON.stringify([...seen])); } catch (e) {} };
 
 // ---------- 소리 ----------
 // 모든 소리는 Web Audio로 그 자리에서 만든다(파일 없음).
@@ -579,6 +644,7 @@ const hud = () => {
   const tier = combo === 0 ? 0 : combo < 5 ? 1 : combo < 10 ? 2 : combo < 15 ? 3 : combo < 20 ? 4 : 5;
   cbd.classList.toggle("zero", combo === 0); cbd.classList.toggle("x15", combo >= 5 && combo < 10); cbd.classList.toggle("x2", combo >= 10);
   for (let i = 1; i <= 5; i++) cbd.classList.toggle("t" + i, tier === i);
+  $("game").dataset.tier = tier; // 콤보 단계: 입력창·단어판·화면 가장자리·불꽃이 함께 화려해진다
   if (combo !== lastCombo) {
     const k = combo > lastCombo ? "bump" : "drop";
     cbd.classList.remove("bump", "drop"); void cbd.offsetWidth; if (lastCombo > 0 || combo > 0) cbd.classList.add(k);
@@ -612,6 +678,19 @@ const paint = v => {
     }
     return `<span class="${k}">${esc(ch)}</span>`;
   }).join("");
+};
+// 정답 불꽃: 콤보 단계가 높을수록 많고 크고, 15콤보부터 무지개색
+const RAINBOW = ["#ff3b3b", "#ff9f1a", "#ffe11a", "#3bd16f", "#2fa8ff", "#a35bff"];
+const burst = t => {
+  const n = [0, 4, 8, 12, 18, 28][t], big = t >= 4;
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement("i"), a = Math.random() * Math.PI * 2, r = 70 + Math.random() * (60 + t * 30);
+    e.className = "spark";
+    e.style.setProperty("--x", Math.cos(a) * r + "px"); e.style.setProperty("--y", Math.sin(a) * r * .7 + "px");
+    e.style.setProperty("--s", (big ? 8 : 6) + Math.random() * (t * 2) + "px");
+    e.style.setProperty("--c", t >= 4 ? RAINBOW[i % RAINBOW.length] : t === 3 ? "#ff2f6d" : t === 2 ? "#ff8a1a" : "#ffc21a");
+    fx.appendChild(e); setTimeout(() => e.remove(), 800);
+  }
 };
 const pop = (text, cls) => {
   const e = document.createElement("span");
@@ -672,27 +751,34 @@ const tidy = cut => { // 조합이 끝났을 때만 입력창에서 남은 글�
 };
 const setupStage = (record = true) => {
   c = cfg(stage); hp = c.hp; time = c.t; wallNo = pickWall(stage); residue = ""; gain = 1;
-  mods = !record ? [] : isLegend(stage) ? pickMods(2) : Math.random() < modChance(stage) ? pickMods(1) : []; // 부팅 때(시작 화면 뒤)는 능력 없음
-  if (has("tough")) { c.hp = Math.round(c.hp * 1.5); hp = c.hp; } // 강인한 벽: 체력 1.5배
+  mods = !record ? [] : isLegend(stage) ? pickMods(legendCount(stage)) : Math.random() < modChance(stage) ? pickMods(1) : []; // 부팅 때(시작 화면 뒤)는 능력 없음
+  if (has("tough")) { c.hp = Math.round(c.hp * 1.5 ** cnt("tough")); hp = c.hp; } // 강인한 벽: 체력 1.5배(겹치면 곱해짐)
+  if (cheatHp1 && record) { c.hp = 1; hp = 1; cheated = true; } // 개발자 치트: 모든 벽 체력 1
   if (record && !seen.has(wallNo)) { seen.add(wallNo); save(); } // 도감에 기록
   buildWall(); applyMod(); drawCracks(); nextWord(); hud(); drawTimer();
 };
 const applyMod = () => {
   wall.style.filter = "";
-  const f = mods.map(m => m.f).join(" ");
+  const G = groups(), f = G.map(g => g.m.f).join(" ");
   if (mods.length) setTimeout(() => { if (mods.length && !breaking) wall.style.filter = f; }, 470); // 등장 애니메이션이 끝난 뒤 씌운다
   ww.dataset.mod = mods.map(m => m.id).join(" ");
-  $("wn").textContent = mods.map(m => m.name + " ").join("") + WALLS[wallNo].name;
+  // 능력이 3종 이상이면 벽 위 이름·설명은 짧게(전체 목록은 시간 위 배지에)
+  $("wn").textContent = G.length > 2 ? `${WALLS[wallNo].name} (능력 ${mods.length}개)` : G.map(g => label(g) + " ").join("") + WALLS[wallNo].name;
   $("wmod").hidden = !mods.length;
+  // 시간 바로 위에 특수 능력 이름
+  $("tmodRow").hidden = !mods.length;
+  $("tmod").textContent = mods.length > 1 ? `전설(능력 ${mods.length}개): ${G.map(label).join(" + ")}` : mods.length ? `특수 능력: ${mods[0].name}` : "";
+  $("tmod").classList.toggle("legend", mods.length > 1);
   if (mods.length) {
-    $("wmodT").textContent = mods.map(m => m.d).join(" / ");
-    pop(mods.length > 1 ? `전설 등장! ${mods.map(m => m.name).join(" + ")}` : `특수 능력: ${mods[0].name}`, "combo");
+    $("wmodT").textContent = G.length > 2 ? "능력이 여러 개예요. 효과는 벽 도감 › 특수 능력에서 볼 수 있어요" : G.map(g => g.m.d + (g.n > 1 ? ` (×${g.n})` : "")).join(" / ");
+    pop(mods.length > 1 ? `전설 등장! 능력 ${mods.length}개` : `특수 능력: ${mods[0].name}`, "combo");
     tone(55, 1.4, "sawtooth", .14, 41); tone(58, 1.4, "sawtooth", .1, 44); arp([64, 63, 62, 61], .12, "square", .05, .25, .2); // 위협적인 등장음
     if (mods.length > 1) { noise(1.2, .4, 500, .1); arp([52, 58, 52, 58, 46], .18, "sawtooth", .08, .35, .5); } // 전설: 더 무거운 등장음
   }
 };
-const start = () => {
-  stage = 1; extra = 0; score = 0; combo = 0; walls = 0; words = 0; clean = 0; jamoTyped = 0; active = 0; breaking = false; used = new Set(); word = "";
+const start = from => { // from: 개발자 창에서 고른 시작 스테이지(버튼 클릭 이벤트가 들어오면 1)
+  const s0 = Number.isInteger(from) && from > 1 ? from : 1;
+  cheated = s0 > 1; stage = s0; extra = 0; score = 0; combo = 0; walls = 0; words = 0; clean = 0; jamoTyped = 0; active = 0; breaking = false; used = new Set(); word = "";
   ["startO", "overO", "pauseO"].forEach(id => $(id).hidden = true);
   log("==== 새 게임 ===="); $("spd").textContent = "0";
   setupStage(); countdown();
@@ -732,12 +818,15 @@ const success = () => {
   combo++;
   const len = [...word].length, m = mult(combo);
   let dmg = len * m + len * 2; // 글자 수 × (콤보 ÷ 2) + 글자 수 × 2
-  if (has("armor") && len === 2) dmg /= 2;
-  if (has("stubborn")) dmg *= .85; // 끈질긴 벽: 받는 피해 15% 감소
+  if (has("armor") && len === 2) dmg *= .5 ** cnt("armor");
+  if (has("stubborn")) dmg *= .85 ** cnt("stubborn"); // 끈질긴 벽: 받는 피해 15% 감소(겹치면 곱해짐)
   hp -= dmg;
  score += Math.round(dmg * 10); jamoTyped += jamo(word).length;
   time = Math.min(c.t, time + gain); // 얻는 시간: 1초에서 시작해 맞힐 때마다 80%로 줄고, 스테이지마다 1초로 돌아간다
-  pop("-" + (Number.isInteger(dmg) ? dmg : dmg.toFixed(1)));
+  const tierNow = combo < 5 ? 1 : combo < 10 ? 2 : combo < 15 ? 3 : combo < 20 ? 4 : 5;
+  pop("-" + (Number.isInteger(dmg) ? dmg : dmg.toFixed(1)), "dmg d" + tierNow);
+  burst(tierNow);
+  if (combo >= 20 && combo % 10 === 0) pop(`콤보 피버! ${combo}`, "fever");
   pop(`+${+gain.toFixed(2)}초`, "time");
   gain *= 0.8;
   if (combo === 5 || combo === 10) pop(`${combo}연속! ×${mult(combo)}`, "combo");
@@ -768,9 +857,9 @@ const check = () => {
   sTypo();
   if (!typoThis) { typoThis = true; combo = 0; hud(); }
   if (has("thorn")) {
-    const cut = .62; // 가시 돋친 벽: 오타 한 번에 0.62초
+    const cut = .62 * cnt("thorn"); // 가시 돋친 벽: 오타 한 번에 0.62초(겹치면 더함)
     if (extra > 0) extra = Math.max(0, extra - cut); else time = Math.max(0, time - cut);
-    pop("가시! -0.62초", "time"); drawTimer();
+    pop(`가시! -${+cut.toFixed(2)}초`, "time"); drawTimer();
   }
   residue = v; clearInput(); paint("");
   typoLock = performance.now() + 300;
@@ -780,9 +869,9 @@ const check = () => {
 const gameOver = () => {
   log("==== 게임 끝 ====", `점수=${score} 스테이지=${stage} 맞힌 단어=${words} 오타 없이=${clean}`);
   state = "over"; inp.readOnly = true; inp.blur(); inp.value = "";
-  const isBest = score > (hard ? bestHard : best);
+  const isBest = !cheated && score > (hard ? bestHard : best);
   if (isBest) { if (hard) bestHard = score; else best = score; save(); }
-  $("overMode").textContent = hard ? "하드 모드" : "보통 모드";
+  $("overMode").textContent = (hard ? "하드 모드" : "보통 모드") + (cheated ? " · 치트 사용(기록 저장 안 함)" : "");
   sOver(); if (isBest && score > 0) sBest();
   $("nb").hidden = !isBest || score === 0;
   $("rScore").textContent = score.toLocaleString("ko-KR");
@@ -803,10 +892,10 @@ const loop = t => {
   const dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t;
   if (state === "play" && !breaking) {
     active += dt;
-    const tdt = has("fire") ? dt * 1.2 : dt; // 불타는 벽: 시간이 1.2배 빨리 흐른다
+    const tdt = dt * 1.2 ** cnt("fire"); // 불타는 벽: 시간이 1.2배 빨리 흐른다(겹치면 곱해짐)
     if (extra > 0) extra = Math.max(0, extra - tdt); // 추가 시간을 먼저 쓴다
     else time = Math.max(0, time - tdt);
-    if (has("regen") && hp < c.hp) { hp = Math.min(c.hp, hp + c.hp * .02 * dt); drawCracks(); hud(); }
+    if (has("regen") && hp < c.hp) { hp = Math.min(c.hp, hp + c.hp * .02 * cnt("regen") * dt); drawCracks(); hud(); }
     if (time <= 0 && extra <= 0) { time = 0; extra = 0; gameOver(); }
     const sec = Math.ceil(time + extra);
     if (state === "play" && sec <= 5 && sec > 0 && sec !== lastTick) sTick(sec);
@@ -854,15 +943,16 @@ $("logCopy").addEventListener("click", async () => {
 // 비밀 코드: 시작 화면(도감 화면 포함)에서 0802를 치면 벽 도감이 모두 열린다
 let code = "";
 document.addEventListener("keydown", e => {
-  if (state !== "start" || !$("logO").hidden || !/^[0-9]$/.test(e.key)) return;
+  if (state !== "start" || !$("logO").hidden || !$("devO").hidden || !/^[0-9]$/.test(e.key)) return;
   code = (code + e.key).slice(-4);
   if (code !== "0802") return;
   code = "";
-  WALLS.forEach((_, i) => seen.add(i)); save(); drawDex();
+  devOn = true; save(); drawDev();
   $("secret").hidden = false; clearTimeout($("secret").t); $("secret").t = setTimeout(() => { $("secret").hidden = true; }, 2500);
   arp([72, 76, 79, 84, 88], .07, "square", .07, .18);
 });
 document.addEventListener("keydown", e => {
+  if (!$("devO").hidden) { if (e.key === "Escape") { e.preventDefault(); openDev(false); } return; } // 개발자 창이 열려 있으면 다른 키는 무시
   if (e.key === "Escape" && !$("logO").hidden) { e.preventDefault(); $("logO").hidden = true; return; }
   if (!$("dexCard").hidden && state === "start") { if (e.key === "Escape") { e.preventDefault(); showDex(false); } return; } // 도감을 보는 중엔 Enter로 시작하지 않는다
   if (e.key === "Escape") { e.preventDefault(); if (state === "play") pause(); else if (state === "pause") resume(); return; }
@@ -874,6 +964,41 @@ document.addEventListener("keydown", e => {
   }
 });
 $("go").addEventListener("click", start);
+// ---------- 개발자 창 ----------
+const drawDev = () => {
+  $("devBtn").hidden = !devOn; document.body.classList.toggle("dev", devOn); // 버튼 자리만큼 제목을 옆으로 민다
+  $("devBtn").classList.toggle("on", cheatHp1);
+  $("devBtn").textContent = cheatHp1 ? "개발자 · 치트 켜짐" : "개발자";
+  $("cheatHp").setAttribute("aria-pressed", cheatHp1); $("cheatHpS").textContent = cheatHp1 ? "켜짐" : "꺼짐";
+  $("devDexS").textContent = `${seen.size} / ${WALLS.length}`;
+};
+const openDev = on => {
+  if (on && state === "play") pause();
+  $("devO").hidden = !on;
+  if (on) $("cheatHp").focus();
+  else if (state === "start") $("go").focus(); else if (state === "over") $("again").focus(); else if (state === "pause") $("resume").focus();
+};
+$("devBtn").addEventListener("click", () => openDev(true));
+$("devClose").addEventListener("click", () => openDev(false));
+const devStart = () => {
+  const n = Math.max(1, Math.min(9999, Math.floor(+$("devStage").value) || 1));
+  $("devStage").value = n;
+  $("devO").hidden = true;
+  if (state === "pause") { $("pauseO").hidden = true; }
+  showDex(false);
+  start(n);
+};
+$("devGo").addEventListener("click", devStart);
+$("devStage").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); devStart(); } });
+$("devDex").addEventListener("click", () => {
+  WALLS.forEach((_, i) => seen.add(i)); save(); drawDex(); drawDev();
+  $("devDex").blur();
+});
+$("cheatHp").addEventListener("click", () => {
+  cheatHp1 = !cheatHp1;
+  if (cheatHp1 && (state === "play" || state === "pause") && !breaking) { hp = Math.min(hp, 1); cheated = true; drawCracks(); hud(); }
+  drawDev();
+});
 const setMode = h => {
   hard = h; save();
   $("mNormal").setAttribute("aria-checked", !h); $("mHard").setAttribute("aria-checked", h);
@@ -900,7 +1025,7 @@ const showMods = on => {
   $("modBtn").textContent = on ? "벽 목록" : "특수 능력";
   if (on) $("modList").innerHTML = MODS.map(m =>
     `<li class="dex mod"><div class="pic" style="filter:${m.f}">${miniWall(0)}</div><b>${esc(m.name)}</b><p>${esc(m.d)}</p></li>`).join("") +
-    `<li class="dex mod"><div class="pic" style="filter:saturate(1.6) drop-shadow(0 0 8px #e6b422)">${miniWall(LEGEND)}</div><b>전설의 벽</b><p>특수 능력을 2개 가져요. 보통 모드는 60·80·100…스테이지, 하드 모드는 20·40·60…스테이지에 나와요.</p></li>`;
+    `<li class="dex mod"><div class="pic" style="filter:saturate(1.6) drop-shadow(0 0 8px #e6b422)">${miniWall(LEGEND)}</div><b>전설의 벽</b><p>처음엔 특수 능력 2개를 가지고, 다음 전설의 벽부터 하나씩 더 가져요. 8개를 넘으면 같은 능력이 겹쳐서 효과가 더 세져요. 보통 모드는 60·80·100…스테이지, 하드 모드는 20·40·60…스테이지에 나와요.</p></li>`;
 };
 $("modBtn").addEventListener("click", () => showMods($("modList").hidden));
 $("dexBtn").addEventListener("click", () => showDex(true));
@@ -914,7 +1039,7 @@ document.querySelector(".yard").addEventListener("pointerdown", () => { if (stat
 
 // ---------- 시작 ----------
 const boot = () => {
-  setMute(); setMusic(); setupStage(false); setMode(hard); hud(); drawTimer(); drawDex();
+  setMute(); setMusic(); setupStage(false); setMode(hard); drawDev(); hud(); drawTimer(); drawDex();
   requestAnimationFrame(loop);
   $("go").focus();
   window.claude?.hot?.snapshot?.(() => ({best, bestHard}));
