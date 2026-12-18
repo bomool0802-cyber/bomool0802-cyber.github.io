@@ -82,7 +82,11 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 .count.go{animation:cdpop .9s ease-out}
 @keyframes cdpop{0%{transform:scale(1.6);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.85}}
 .counting .sign{visibility:hidden}
-.combo{position:absolute;top:14px;right:max(16px,3vw);z-index:2;display:grid;justify-items:center;gap:2px;min-width:96px;padding:8px 14px 10px;border-radius:16px;background:light-dark(#ffffffcc,#0b1a30cc);border:3px solid light-dark(#10304a,#e8f2ff);transition:opacity .2s}
+.side{position:absolute;top:14px;right:max(16px,3vw);z-index:2;display:grid;gap:8px;justify-items:stretch}
+.speed{display:grid;justify-items:center;padding:6px 10px 8px;border-radius:14px;background:light-dark(#ffffffcc,#0b1a30cc);border:3px solid light-dark(#10304a,#e8f2ff)}
+.speed b{font:400 30px/1 Jua,sans-serif;color:light-dark(#10304a,#e8f2ff)}
+.speed span{font:400 14px/1.2 Jua,sans-serif;color:light-dark(#10304a,#e8f2ff)}
+.combo{display:grid;justify-items:center;gap:2px;min-width:96px;padding:8px 14px 10px;border-radius:16px;background:light-dark(#ffffffcc,#0b1a30cc);border:3px solid light-dark(#10304a,#e8f2ff);transition:opacity .2s}
 .combo b{font:400 56px/1 Jua,sans-serif;color:var(--accent);-webkit-text-stroke:2px #3a1a0c;paint-order:stroke}
 .combo span{font:400 18px/1 Jua,sans-serif;color:light-dark(#10304a,#e8f2ff)}
 .combo i{font-style:normal;font-weight:700;font-size:14px;padding:2px 10px;border-radius:999px;background:light-dark(#10304a,#e8f2ff);color:light-dark(#fff,#10304a)}
@@ -99,7 +103,7 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 @keyframes rb{0%{color:#ff3b3b}17%{color:#ff9f1a}33%{color:#ffe11a}50%{color:#3bd16f}67%{color:#2fa8ff}83%{color:#a35bff}100%{color:#ff3b3b}}
 @keyframes rbb{0%{border-color:#ff3b3b}17%{border-color:#ff9f1a}33%{border-color:#ffe11a}50%{border-color:#3bd16f}67%{border-color:#2fa8ff}83%{border-color:#a35bff}100%{border-color:#ff3b3b}}
 @keyframes glow{50%{box-shadow:0 0 40px #ffe11acc,0 0 0 6px #ff3b3b55}}
-@media (max-width:700px){.combo{top:8px;right:8px;min-width:64px;padding:4px 8px 6px}.combo b,.combo.t3 b,.combo.t4 b,.combo.t5 b{font-size:32px}.combo span{font-size:13px}.combo i{font-size:12px}}
+@media (max-width:700px){.side{top:8px;right:8px;gap:6px}.speed{padding:3px 6px 5px}.speed b{font-size:20px}.speed span{font-size:12px}.combo{min-width:64px;padding:4px 8px 6px}.combo b,.combo.t3 b,.combo.t4 b,.combo.t5 b{font-size:32px}.combo span{font-size:13px}.combo i{font-size:12px}}
 </style>
 <section class="yard" aria-label="게임 화면">
   <svg class="clouds" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -109,7 +113,10 @@ h1,h2,.word,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
       <ellipse cx="380" cy="34" rx="50" ry="14"/>
     </g>
   </svg>
+  <div class="side">
   <div class="combo zero" id="cboard" aria-label="콤보"><b id="cbn">0</b><span>콤보</span><i id="cbm">×1</i></div>
+  <div class="speed" aria-label="분당 타자수"><b id="spd">0</b><span>타/분</span></div>
+  </div>
   <div class="wallbox">
     <div class="top">
       <span class="wallname" id="wn">벽돌 벽</span>
@@ -394,11 +401,11 @@ const MODS = [
   {id: "tough", name: "강인한", d: "체력이 1.5배예요", f: "brightness(.5) contrast(1.6) sepia(.35) drop-shadow(0 0 2px #000) drop-shadow(0 0 12px #8b1a1a)"},
   {id: "mirror", name: "거울 속", d: "단어 글자가 거꾸로 보여요. 원래 순서대로 쳐야 해요", f: "invert(1) hue-rotate(180deg)"},
   {id: "fire", name: "불타는", d: "시간이 1.2배 빨리 흘러요", f: "sepia(1) saturate(5) hue-rotate(-25deg) drop-shadow(0 0 10px #ff5a1f)"},
-  {id: "thorn", name: "가시 돋친", d: "오타를 내면 시간이 1초 줄어요", f: "hue-rotate(250deg) saturate(1.8) drop-shadow(0 0 6px #a35bff)"},
+  {id: "thorn", name: "가시 돋친", d: "오타를 내면 시간이 0.62초 줄어요", f: "hue-rotate(250deg) saturate(1.8) drop-shadow(0 0 6px #a35bff)"},
   {id: "ghost", name: "유령 같은", d: "체력이 얼마나 남았는지 보이지 않아요", f: "opacity(.5) brightness(1.4)"},
-  {id: "stubborn", name: "끈질긴", d: "체력이 처음 절반 아래로 떨어지면 25%를 한 번 회복해요", f: "saturate(1.6) drop-shadow(0 0 8px #ffc21a)"}
+  {id: "stubborn", name: "끈질긴", d: "받는 피해가 15% 줄어요", f: "saturate(1.6) drop-shadow(0 0 8px #ffc21a)"}
 ];
-let mod = null, modUsed = false;
+let mod = null;
 const modChance = n => { const s0 = hard ? 1 : 41, span = hard ? 39 : 59; return n < s0 ? 0 : Math.min(1, .2 + .8 * (n - s0) / span); }; // 보통: 41스테이지 20% → 100스테이지 100% / 하드: 1스테이지 20% → 40스테이지 100%
 const pickMod = () => {
   let m;
@@ -652,7 +659,7 @@ const tidy = cut => { // 조합이 끝났을 때만 입력창에서 남은 글�
 };
 const setupStage = (record = true) => {
   c = cfg(stage); hp = c.hp; time = c.t; wallNo = pickWall(stage); residue = ""; gain = 1;
-  mod = record && Math.random() < modChance(stage) ? pickMod() : null; // 부팅 때(시작 화면 뒤)는 능력 없음 modUsed = false;
+  mod = record && Math.random() < modChance(stage) ? pickMod() : null; // 부팅 때(시작 화면 뒤)는 능력 없음
   if (mod?.id === "tough") { c.hp = Math.round(c.hp * 1.5); hp = c.hp; } // 강인한 벽: 체력 1.5배
   if (record && !seen.has(wallNo)) { seen.add(wallNo); save(); } // 도감에 기록
   buildWall(); applyMod(); drawCracks(); nextWord(); hud(); drawTimer();
@@ -671,7 +678,7 @@ const applyMod = () => {
 const start = () => {
   stage = 1; extra = 0; score = 0; combo = 0; walls = 0; words = 0; clean = 0; jamoTyped = 0; active = 0; breaking = false; used = new Set(); word = "";
   ["startO", "overO", "pauseO"].forEach(id => $(id).hidden = true);
-  log("==== 새 게임 ====");
+  log("==== 새 게임 ===="); $("spd").textContent = "0";
   setupStage(); countdown();
 };
 let cdT = [];
@@ -710,11 +717,9 @@ const success = () => {
   const len = [...word].length, m = mult(combo);
   let dmg = len * m + len * 2; // 글자 수 × (콤보 ÷ 2) + 글자 수 × 2
   if (mod?.id === "armor" && len === 2) dmg /= 2;
+  if (mod?.id === "stubborn") dmg *= .85; // 끈질긴 벽: 받는 피해 15% 감소
   hp -= dmg;
-  if (mod?.id === "stubborn" && !modUsed && hp > 0 && hp < c.hp / 2) {
-    modUsed = true; const heal = Math.round(c.hp * .25); hp = Math.min(c.hp, hp + heal);
-    setTimeout(() => pop(`끈질기다! 체력 +${heal}`, "combo"), 250);
-  } score += Math.round(dmg * 10); jamoTyped += jamo(word).length;
+ score += Math.round(dmg * 10); jamoTyped += jamo(word).length;
   time = Math.min(c.t, time + gain); // 얻는 시간: 1초에서 시작해 맞힐 때마다 80%로 줄고, 스테이지마다 1초로 돌아간다
   pop("-" + (Number.isInteger(dmg) ? dmg : dmg.toFixed(1)));
   pop(`+${+gain.toFixed(2)}초`, "time");
@@ -747,8 +752,9 @@ const check = () => {
   sTypo();
   if (!typoThis) { typoThis = true; combo = 0; hud(); }
   if (mod?.id === "thorn") {
-    if (extra > 0) extra = Math.max(0, extra - 1); else time = Math.max(0, time - 1);
-    pop("가시! -1초", "time"); drawTimer();
+    const cut = .62; // 가시 돋친 벽: 오타 한 번에 0.62초
+    if (extra > 0) extra = Math.max(0, extra - cut); else time = Math.max(0, time - cut);
+    pop("가시! -0.62초", "time"); drawTimer();
   }
   residue = v; clearInput(); paint("");
   typoLock = performance.now() + 300;
@@ -774,7 +780,9 @@ const pause = () => { if (state !== "play" || breaking) return; state = "pause";
 const resume = () => { if (state !== "pause") return; state = "play"; $("pauseO").hidden = true; inp.readOnly = false; inp.focus(); };
 
 // ---------- 시간 ----------
-let last = 0, lastTick = 0;
+let last = 0, lastTick = 0, spdAt = 0;
+// 분당 타자수 = 지금까지 맞힌 단어의 자모 수 ÷ 실제로 친 시간(분). 결과 화면의 타/분과 같은 계산.
+const drawSpeed = () => { $("spd").textContent = active > 1 ? Math.round(jamoTyped / (active / 60)) : 0; };
 const loop = t => {
   const dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t;
   if (state === "play" && !breaking) {
@@ -788,6 +796,7 @@ const loop = t => {
     if (state === "play" && sec <= 5 && sec > 0 && sec !== lastTick) sTick(sec);
     lastTick = sec;
     drawTimer();
+    if (t - spdAt > 250) { spdAt = t; drawSpeed(); }
   }
   requestAnimationFrame(loop);
 };
