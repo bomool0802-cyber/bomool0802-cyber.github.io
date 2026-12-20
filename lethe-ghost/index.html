@@ -172,6 +172,19 @@ button{font-family:inherit;cursor:pointer}
 .inv .btn{font-size:12px;padding:3px 8px;border-width:3px}
 #bagClose{position:absolute;right:14px;bottom:14px;font-size:14px;padding:6px 12px}
 
+/* 개발자 창 (0802) */
+#dev{position:absolute;inset:0;background:#07060fd9;display:none;z-index:40}
+#dev.on{display:block}
+#devBox{position:absolute;left:40px;top:28px;width:688px;height:520px;padding:16px 18px;overflow-y:auto;font-size:13px}
+#devBox h3{font-size:18px;margin-bottom:2px}
+#devBox h4{font-size:14px;color:#6a4fb0;margin:12px 0 6px;border-top:2px dashed #c8c4dc;padding-top:8px}
+#devBox .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#devBox .btn{font-size:12px;padding:4px 8px;border-width:3px;border-radius:8px}
+#devBox .btn.on{background:#d9f5df}
+#devBox select,#devBox input{font-family:inherit;font-size:13px;padding:4px 6px;border:3px solid #3a3558;border-radius:8px;background:#fff}
+#devBox .note{color:#8a84a8;font-size:12px}
+#devClose{position:absolute;right:14px;top:12px}
+
 /* 결과 화면 */
 .endTitle{position:absolute;left:0;right:0;top:150px;text-align:center;font-family:'Galmuri14','Galmuri11',monospace;font-size:40px;text-shadow:4px 4px 0 #1a1630}
 .endSub{position:absolute;left:0;right:0;top:220px;text-align:center;color:#c9b6ff;font-size:16px;line-height:1.8;text-shadow:2px 2px 0 #1a1630}
@@ -248,6 +261,8 @@ button{font-family:inherit;cursor:pointer}
   <div id="relicRow" style="display:none"></div>
 
   <div id="bag"><div id="bagBox" class="box"></div></div>
+
+  <div id="dev"><div id="devBox" class="box"></div></div>
 
 </div></div>
 
@@ -788,7 +803,7 @@ const NORMALS = ['slime','wolf','spirit','goblin'];   // 일반 몬스터: 1~2�
 const SOLO_STAGES = 2;   // 1~2스테이지는 몬스터 1마리만
 const randGroup = (c)=>Array.from({length: c<=SOLO_STAGES ? 1 : 1+Math.floor(Math.random()*2)}, ()=>NORMALS[Math.floor(Math.random()*NORMALS.length)]);
 const SHOP_CHANCE = 0.25, TREASURE_CHANCE = 0.15;
-const TEST_HIDDEN_STAGE = 5;   // 테스트용: 이 스테이지의 방은 전부 망각의 기억 (끄려면 0)
+const TEST_HIDDEN_STAGE = 0;   // 테스트용: 숫자를 넣으면 그 스테이지의 방이 전부 망각의 기억 (0 = 끔)
 let MAP = [];
 function genMap(){
   const pick = a=>a[Math.floor(Math.random()*a.length)];
@@ -1096,7 +1111,7 @@ async function battle(keys){
     const d = FOES[k];
     const dup = keys.filter(x=>x===k).length>1;
     const f = { ...d, name: dup ? d.name+' '+'AB'[keys.slice(0,i).filter(x=>x===k).length] : d.name, key:k, maxHp:d.hp, hp:d.hp, def:0, harden:0, weakHarden:0, atkBonus:0, alive:true, slot:slots[i] };
-    if(k==='mirror'){ f.maxHp = f.hp = P.maxHp; f.def = pDef(); }
+    if(k==='mirror'){ f.maxHp = f.hp = P.maxHp; f.def = Math.round(pDef()*.5); }   // 방어력은 플레이어의 50%
     return f;
   });
   // 배경 + 발판
@@ -1375,6 +1390,78 @@ async function victory(foes){
 초절맹호살격난참을 깨달았다!`, 1400);
     if(!has('myeye')){ gainRelic('myeye'); $('.rbar').appendChild(relicIcon('myeye')); flash('myeye'); await say(`망각의 기억이 남긴 유물 익숙한 눈을 얻었다!`, 1000); } }
   P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0;
+}
+
+/* ================= 개발자 창: 아무 화면에서나 0802 입력 ================= */
+let devKeys = '';
+addEventListener('keydown', e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(e.key==='Escape' && $('#dev').classList.contains('on')){ closeDev(); return; }
+  if(!/^[0-9]$/.test(e.key)) return;
+  devKeys = (devKeys + e.key).slice(-4);
+  if(devKeys==='0802'){ devKeys = ''; $('#dev').classList.contains('on') ? closeDev() : openDev(); }
+});
+function closeDev(){ $('#dev').classList.remove('on'); if(P && ($('#map').classList.contains('on') || $('#shop').classList.contains('on'))) hud(); }
+// 레벨을 n으로: 기본 능력치에서 레벨업을 n-1번 다시 계산
+function setLevel(n){
+  const c = CHARS[P.key];
+  P.lvl = 1; P.maxHp = c.hp; P.atk = c.atk; P.def = c.def; P.expNext = 20; P.exp = 0;
+  for(let l=2; l<=n; l++){ P.maxHp += Math.round(P.maxHp*.1); P.atk += 2; P.def += 1; P.lvl = l; P.expNext += l*2; }
+  P.hp = P.maxHp;
+}
+function openDev(){
+  const box = $('#devBox'); box.innerHTML = '';
+  box.appendChild(el('h3','','개발자 창'));
+  box.appendChild(el('div','note','0802를 다시 누르거나 Esc로 닫아요.'));
+  const c = el('button','btn','닫기'); c.id = 'devClose'; c.onclick = closeDev; box.appendChild(c);
+  if(!P){ box.appendChild(el('p','note','<br>캐릭터를 고른 뒤에 쓸 수 있어요.')); $('#dev').classList.add('on'); return; }
+  const inBattle = $('#battle').classList.contains('on');
+
+  // 레벨
+  box.appendChild(el('h4','',`레벨 (지금 Lv.${P.lvl} · 공격력 ${pAtk()} · 방어력 ${pDef()} · HP ${P.hp}/${P.maxHp})`));
+  const lr = el('div','row');
+  const li = el('input'); li.type = 'number'; li.min = 1; li.max = 99; li.value = P.lvl; li.style.width = '70px';
+  const lb = el('button','btn','레벨 설정'); lb.onclick = ()=>{ setLevel(Math.max(1, Math.min(99, +li.value||1))); if(inBattle) upd(P); openDev(); };
+  const hb = el('button','btn','체력·MP 가득'); hb.onclick = ()=>{ P.hp = P.maxHp; P.mp = P.maxMp; if(inBattle) upd(P); openDev(); };
+  const gb = el('button','btn','골드 +100'); gb.onclick = ()=>{ P.gold += 100; openDev(); };
+  lr.append(li, lb, hb, gb); box.appendChild(lr);
+
+  // 유물
+  box.appendChild(el('h4','','유물 (눌러서 얻기 / 다시 눌러 빼기)'));
+  const rr = el('div','row');
+  Object.keys(RELICS).forEach(k=>{
+    const R = RELICS[k], b = el('button','btn'+(has(k)?' on':''), `${has(k)?'✓ ':''}${R.name}`);
+    b.title = R.desc;
+    b.onclick = ()=>{
+      if(has(k)) P.relics = P.relics.filter(x=>x!==k);
+      else { gainRelic(k); if(k==='scroll' && scrollOptions().length && !inBattle){ closeDev(); pickSkill(showMap, true); return; } }
+      if(inBattle){ const bar = $('.rbar'); if(bar){ bar.innerHTML = ''; P.relics.forEach(x=>bar.appendChild(relicIcon(x))); } }
+      openDev();
+    };
+    rr.appendChild(b);
+  });
+  box.appendChild(rr);
+
+  // 전투
+  box.appendChild(el('h4','','원하는 적과 전투'));
+  const br = el('div','row');
+  const all = Object.keys(FOES), solo = k=>FOES[k].boss || FOES[k].hidden;
+  const s1 = el('select'), s2 = el('select');
+  all.forEach(k=>s1.appendChild(new Option(FOES[k].name + (FOES[k].boss?' (보스)':FOES[k].hidden?' (히든)':''), k)));
+  const fill2 = ()=>{ s2.innerHTML = ''; s2.appendChild(new Option('(없음)', '')); if(!solo(s1.value)) NORMALS.forEach(k=>s2.appendChild(new Option(FOES[k].name, k))); };
+  s1.onchange = fill2; fill2();
+  const fb = el('button','btn','전투 시작');
+  fb.disabled = inBattle;
+  fb.onclick = async ()=>{
+    const keys = [s1.value, s2.value].filter(Boolean);
+    closeDev();
+    const r = await battle(keys);
+    if(r==='lose') gameOver(); else showMap();
+  };
+  br.append(s1, el('span','','+'), s2, fb);
+  box.appendChild(br);
+  if(inBattle) box.appendChild(el('div','note','전투 중에는 새 전투를 시작할 수 없어요.'));
+  $('#dev').classList.add('on');
 }
 
 /* ================= 끝 ================= */
