@@ -120,6 +120,15 @@ a{color:inherit}
 const REPO = "https://github.com/bomool0802-cyber/bomool0802-cyber.github.io/tree/main/";
 const PROJECTS = [
   {
+    title: "레테의 망령",
+    href: "lethe-ghost/",
+    code: REPO + "lethe-ghost",
+    desc: "기억을 잃고 망각의 강 레테에서 깨어난 주인공이 수정 동굴을 내려가는 도트 턴제 로그라이크 RPG예요. 지도는 판마다 새로 만들어져요.",
+    feat: ["캐릭터 2명, 시작 스킬 3개 중 1개 선택", "무작위 6스테이지 지도와 상점·보물방", "속성 6종과 상태 이상, 유물 10종", "보스 수정골렘과 히든 보스"],
+    tags: ["HTML", "JavaScript", "도트"],
+    shot: "lethe"
+  },
+  {
     title: "타자로 벽 부수기",
     href: "typing-wall-game/",
     code: REPO + "typing-wall-game",
@@ -164,6 +173,22 @@ const SHOTS = {
       <text x="48" y="50" text-anchor="middle" font-family="Jua, sans-serif" font-size="40" fill="#ff8a1a" stroke="#3a1a0c" stroke-width="1.5">7</text>
       <text x="48" y="74" text-anchor="middle" font-family="Jua, sans-serif" font-size="15" fill="#10304a">콤보</text></g>
     <rect x="120" y="320" width="400" height="16" rx="8" fill="#e4e2de"/><rect x="120" y="320" width="290" height="16" rx="8" fill="#178a4a"/><rect x="120" y="320" width="90" height="5" fill="#ffc21a"/>
+  </svg>`,
+  lethe: `<svg viewBox="0 0 640 360" aria-hidden="true">
+    <defs><linearGradient id="cv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120c2a"/><stop offset=".6" stop-color="#241a52"/><stop offset="1" stop-color="#0e2240"/></linearGradient></defs>
+    <rect width="640" height="360" fill="url(#cv)"/><rect y="250" width="640" height="110" fill="#160f34"/>
+    <g fill="#7bd6ff" opacity=".85"><path d="M40 250l14-60 14 60z"/><path d="M590 250l10-44 10 44z"/><path d="M300 250l8-34 8 34z"/></g>
+    <g fill="#b48cff" opacity=".85"><path d="M70 250l9-38 9 38z"/><path d="M560 250l12-52 12 52z"/></g>
+    <ellipse cx="160" cy="300" rx="80" ry="14" fill="#5a4c9a"/><ellipse cx="470" cy="290" rx="100" ry="16" fill="#5a4c9a"/>
+    <image href="lethe-ghost/lot.png" x="100" y="150" width="125" height="150" style="image-rendering:pixelated"/>
+    <image href="lethe-ghost/golem.png" x="385" y="98" width="170" height="192" style="image-rendering:pixelated"/>
+    <g font-family="Galmuri11, monospace" font-size="15">
+      <rect x="16" y="16" width="200" height="48" rx="8" fill="#f8f8f0" stroke="#3a3558" stroke-width="3"/><text x="28" y="36" fill="#2a2440">로트</text>
+      <rect x="28" y="46" width="176" height="8" rx="4" fill="#4a4568"/><rect x="28" y="46" width="140" height="8" rx="4" fill="#48d870"/>
+      <rect x="424" y="16" width="200" height="48" rx="8" fill="#f8f8f0" stroke="#3a3558" stroke-width="3"/><text x="436" y="36" fill="#2a2440">수정골렘 · BOSS</text>
+      <rect x="436" y="46" width="176" height="8" rx="4" fill="#4a4568"/><rect x="436" y="46" width="70" height="8" rx="4" fill="#f0c838"/>
+      <rect x="16" y="312" width="608" height="38" rx="8" fill="#f8f8f0" stroke="#3a3558" stroke-width="3"/><text x="32" y="337" fill="#2a2440">치명타! 수정골렘에게 22의 피해!</text>
+    </g>
   </svg>`,
   tray: `<svg viewBox="0 0 640 360" aria-hidden="true">
     <rect width="640" height="360" fill="#f3efe8"/>
