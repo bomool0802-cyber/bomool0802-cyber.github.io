@@ -80,8 +80,8 @@ button{font-family:inherit;cursor:pointer}
 .stg{position:absolute;top:0;transform:translateX(-50%);font-size:12px;color:#8a7fc0;text-shadow:1px 1px 0 #000}
 #mapArea svg{position:absolute;inset:0}
 .node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:default}
-.node .ic{width:64px;height:64px;overflow:hidden;border-radius:50%;background:#1d1640;border:4px solid #4a3f7a;display:flex;align-items:center;justify-content:center}
-.node .lb{font-size:12px;color:#c9b6ff;text-shadow:1px 1px 0 #000;white-space:nowrap}
+.node .ic{width:56px;height:56px;overflow:hidden;border-radius:50%;background:#1d1640;border:4px solid #4a3f7a;display:flex;align-items:center;justify-content:center}
+.node .lb{font-size:11px;color:#c9b6ff;text-shadow:1px 1px 0 #000;white-space:nowrap}
 .node.done .ic{background:#2b2450;border-color:#6b5fa0;opacity:.6}
 .node.here .ic{border-color:#fff27a;box-shadow:0 0 14px #fff27a}
 .node.open{cursor:pointer}
@@ -261,7 +261,7 @@ const PAL = {
   f:'#8d8fb0', F:'#62648a', r:'#ff5a6a',                // 늑대
   m:'#6b6a8a', M:'#4a4866', x:'#b9f3ff', X:'#7bd6ff', y:'#fff27a', // 골렘
   p:'#5a3f8a', P:'#3d2a63', q:'#120f22',                // 상인
-  t:'#ffd84a', L:'#7ccf4a', l:'#4a8f30', n:'#8a5a3a', N:'#5e3a24', u:'#9a9aa8', U:'#6a6a78'
+  t:'#ffd84a', L:'#7ccf4a', l:'#4a8f30', n:'#8a5a3a', N:'#5e3a24', u:'#9a9aa8', U:'#6a6a78', Y:'#e8d8a8'
 };
 const SPR = {
 lot:[
@@ -442,6 +442,24 @@ goblin:[
 "......kLk.kLk.......",
 ".....kLLk.kLLk......",
 ".....kkkk.kkkk......"],
+i_bleed:[
+"...k....",
+"..krk...",
+"..krk...",
+".krrrk..",
+"krrrrrk.",
+"krrwrrk.",
+".krrrk..",
+"..kkk..."],
+i_up:[
+"...kk...",
+"..kttk..",
+".kttttk.",
+"kttttttk",
+"..kttk..",
+"..kttk..",
+"..kttk..",
+"..kkkk.."],
 i_shield:[
 ".kkkkkk.",
 "kaakaaak",
@@ -564,6 +582,32 @@ r_scale:[
 ".kHHHHk.",
 "..kHHk..",
 "...kk..."],
+r_myeye:[
+"........",
+"..kkkk..",
+".krrrrk.",
+"krrkkrrk",
+"krrkkrrk",
+".krrrrk.",
+"..kkkk.."],
+r_cloak:[
+"..kkkk..",
+".kwwwwk.",
+"kwwkkwwk",
+"kwwwwwwk",
+"kwwwwwwk",
+"kwwwwwwk",
+"kwkwwkwk",
+"kk.kk.kk"],
+r_scroll:[
+"kkkkkkkk",
+"knYYYYnk",
+".kYkkYk.",
+".kYYYYk.",
+".kYkkYk.",
+".kYYYYk.",
+"knYYYYnk",
+"kkkkkkkk"],
 chest:[
 "........",
 ".kkkkkk.",
@@ -651,8 +695,8 @@ document.querySelectorAll('.bg').forEach((c,i)=>drawCave(c, 11+i*7));
 
 /* ================= 데이터 (PRD 기준) ================= */
 const CHARS = {
-  lot:{ key:'lot', name:'로트', hp:100, atk:15, def:7, spd:8, mp:22, crit:.33, resist:0, trait:'시작 유물: 사냥꾼의 눈 (치명타 확률 33%)' },
-  sora:{ key:'sora', name:'소라', hp:140, atk:10, def:9, spd:4, mp:14, crit:0, resist:2, trait:'시작 유물: 용의 비늘 (빛·어둠 외 속성 피해 2 감소)' }
+  lot:{ key:'lot', name:'로트', hp:100, atk:15, def:7, spd:8, mp:22, crit:.33, resist:0, trait:'시작 유물: 사냥꾼의 눈 (치명타 확률 33%)<br>전용 스킬: 데드아이' },
+  sora:{ key:'sora', name:'소라', hp:140, atk:13, def:9, spd:4, mp:14, crit:0, resist:2, trait:'시작 유물: 용의 비늘 (빛·어둠 외 속성 피해 2 감소)<br>전용 스킬: 꼬리치기' }
 };
 // 속성: 불·물·땅·바람·빛·어둠 (속성 없는 공격은 무속성)
 const ELEM = {
@@ -660,27 +704,36 @@ const ELEM = {
   '바람':{ c:'#7dffb0' }, '빛':{ c:'#fff27a' }, '어둠':{ c:'#b48cff' }
 };
 const FOES = {
-  slime:{ name:'슬라임', hp:50, spd:3, exp:5, gold:5, moves:[{n:'내려찍기',p:5,el:'물'},{n:'들러붙기',p:3,fx:'atkDown',el:'물'}] },
-  wolf:{ name:'늑대', hp:40, spd:6, exp:5, gold:5, moves:[{n:'물어뜯기',p:7,fx:'defDown'},{n:'몸통 박치기',p:8}] },
-  spirit:{ name:'작은 수정 정령', hp:45, spd:6, exp:5, gold:5, weak:{'물':1.5},
+  slime:{ name:'슬라임', hp:50, spd:3, weak:{'불':1.5}, exp:10, gold:5, moves:[{n:'내려찍기',p:5,el:'물'},{n:'들러붙기',p:3,fx:'atkDown',el:'물'}] },
+  wolf:{ name:'늑대', hp:40, spd:6, exp:10, gold:5, moves:[{n:'물어뜯기',p:7,fx:'defDown'},{n:'몸통 박치기',p:8}] },
+  spirit:{ name:'작은 수정 정령', hp:45, spd:6, exp:10, gold:5, weak:{'물':1.5},
            moves:[{n:'태클',p:5,el:'땅'},{n:'약한 수정화',fx:'weakHarden'},{n:'수정 빔',p:6,el:'땅',fx:'defDown'}] },
-  goblin:{ name:'고블린', hp:55, spd:7, exp:5, gold:5, moves:[{n:'내려치기',p:6},{n:'돌던지기',p:5,spd:1,el:'땅'}] },
+  goblin:{ name:'고블린', hp:55, spd:7, exp:10, gold:5, moves:[{n:'내려치기',p:6},{n:'돌던지기',p:5,spd:1,el:'땅'}] },
   // 히든: HP·방어력은 플레이어를 따라감
-  mirror:{ name:'망각의 기억', hp:1, spd:6, exp:40, gold:40, hidden:true,
+  mirror:{ name:'망각의 기억', hp:1, spd:6, exp:80, gold:40, hidden:true,
            moves:[{n:'따라하기',fx:'copy'},{n:'망령의 일격',p:20,el:'어둠',fx:'seal'}] },
-  golem:{ name:'수정골렘', hp:140, spd:2, exp:15, gold:15, boss:true, drop:'heart',
+  golem:{ name:'수정골렘', hp:140, spd:2, exp:30, gold:15, boss:true, drop:'heart',
           moves:[{n:'내려치기',p:15},{n:'태클',p:20},{n:'수정파 발산',p:15,all:true,el:'땅'},{n:'수정화',fx:'harden'}] }
 };
 // start:true = 시작할 때 4개 중 3개가 뜨고 하나를 고르는 공용 스킬
 const SKILLS = [
-  { key:'water', name:'워터 슛', mp:4, mul:1.2, el:'물', cd:2, start:true, desc:'물을 발사해 피해를 입힙니다' },
+  { key:'water', name:'워터 슛', mp:4, mul:1.2, el:'물', cd:2, wet:1, start:true, desc:'물을 발사해 피해를 입힙니다' },
   { key:'sling', name:'슬링 숏', mp:4, mul:1.2, el:'땅', cd:2, start:true, desc:'돌을 던져 피해를 입힙니다' },
   { key:'flame', name:'불꽃 투척', mp:4, mul:1.1, el:'불', cd:2, burn:1, start:true, desc:'불을 던져 화상을 유발합니다' },
   { key:'wind', name:'바람 가르기', mp:4, mul:1.2, el:'바람', cd:2, start:true, desc:'바람을 갈라 적에게 피해를 줍니다' },
-  { key:'cut', name:'내려베기', mp:6, mul:3, fire:.5, req:'레벨 10', ok:p=>p.lvl>=10, desc:'피해의 50%가 불 속성' },
+  // 마법 스크롤로 강화한 스킬 (from = 원래 스킬)
+  { key:'splash', name:'워터 스플레쉬', mp:4, mul:1.5, el:'물', cd:2, wet:2, from:'water', desc:'물을 터트려 강한 피해를 준다' },
+  { key:'spike', name:'바위 가시', mp:4, mul:1.5, el:'땅', cd:2, disarm:1, from:'sling', desc:'땅에서 가시를 솟아나게 해 피해를 줍니다' },
+  { key:'blaze', name:'화염 방사', mp:4, mul:1.5, el:'불', cd:2, burn:2, from:'flame', desc:'불을 뿜어내 불태운다' },
+  { key:'windblade', name:'바람의 검', mp:4, mul:1.5, el:'바람', cd:2, bleed:2, from:'wind', desc:'바람의 검을 만들어내 베어낸다' },
+  // 캐릭터 전용 (처음부터 가지고 시작)
+  { key:'deadeye', name:'데드아이', mp:6, mul:2, cd:3, critBonus:.33, deathEye:true, only:'lot', desc:'로트가 남은 기억으로 짜낸 기술' },
+  { key:'tail', name:'꼬리치기', mp:6, mul:2.2, cd:4, strength:2, only:'sora', desc:'소라가 남은 기억으로 짜낸 기술' },
+  { key:'cut', name:'내려베기', mp:6, mul:3, req:'레벨 10', ok:p=>p.lvl>=10, desc:'공격력 ×3의 무속성 피해' },
   { key:'tiger', name:'초절맹호살격난참', mp:10, mul:12, fire:.5, burn:12, req:'히든보스 처치', ok:p=>p.hiddenBoss, desc:'피해의 50%가 불 속성, [화상] 12' }
 ];
-SKILLS.forEach(sk=>{ if(sk.start){ sk.req = '시작 스킬'; sk.ok = p=>p.skills.includes(sk.key); } });
+SKILLS.forEach(sk=>{ if(sk.start || sk.from || sk.only){ sk.req = sk.start ? '시작 스킬' : sk.only ? '캐릭터 전용' : '마법 스크롤 강화'; sk.ok = p=>p.skills.includes(sk.key); } });
+const upgradeOf = k=>SKILLS.find(sk=>sk.from===k);
 const shown = p=>SKILLS.filter(sk=>sk.ok(p));   // 해금된 스킬만 보여 줌
 /* 유물: 가지고만 있으면 저절로 효과 (유물 PRD 기준) */
 const RELICS = {
@@ -695,16 +748,22 @@ const RELICS = {
   shard:{ name:'푸른 수정 조각', grade:'일반', ico:'crystal', desc:'전투 시작 시 MP +3', flavor:'쥐고 있으면 마력이 차오르는 수정 조각' },
   ember:{ name:'불씨 주머니', grade:'희귀', ico:'r_ember', desc:'기본 공격 시 25% 확률로 [화상] 2', flavor:'꺼지지 않는 불씨가 담긴 주머니' },
   glass:{ name:'망각의 모래시계', grade:'희귀', ico:'r_glass', desc:'스킬 쿨타임 1턴 감소', flavor:'기다림마저 잊게 만드는 모래시계' },
-  feather:{ name:'날쌘 깃털', grade:'희귀', ico:'r_feather', desc:'속도 +2', flavor:'몸이 가벼워지는 하얀 깃털' }
+  feather:{ name:'날쌘 깃털', grade:'희귀', ico:'r_feather', desc:'속도 +2', flavor:'몸이 가벼워지는 하얀 깃털' },
+  myeye:{ name:'익숙한 눈', grade:'특수', ico:'r_myeye', desc:'속도 +1, 공격력 20% 증가', flavor:'빨간색, 내 눈이다' },
+  cloak:{ name:'음전자 망토', grade:'희귀', ico:'r_cloak', desc:'빛·어둠을 제외한 속성 공격의 피해 30% 감소 (전투당 3번)', flavor:'어딘가에서 넘어온 망토. 마법을 막는다' },
+  scroll:{ name:'마법 스크롤', grade:'일반', ico:'r_scroll', desc:'얻을 때 시작 스킬을 하나 더 배움 (다시 살 수 있음)', flavor:'마법이 새겨진 스크롤', again:true }
 };
 const GRADE_C = { '일반':'#8a84a8', '희귀':'#3b6fd6', '특수':'#9a5fe0' };
 const has = k=>P && P.relics.includes(k);
-const relicPool = ()=>Object.keys(RELICS).filter(k=>RELICS[k].grade!=='특수' && !has(k));   // 같은 유물은 두 번 안 나옴
+const unlearned = ()=>SKILLS.filter(sk=>sk.start && !P.skills.includes(sk.key) && !P.skills.includes(upgradeOf(sk.key).key));
+const upgradable = ()=>SKILLS.filter(sk=>sk.start && P.skills.includes(sk.key));
+const scrollOptions = ()=>[...unlearned().map(sk=>({sk})), ...upgradable().map(sk=>({sk:upgradeOf(sk.key), up:sk}))];
+const relicPool = ()=>Object.keys(RELICS).filter(k=>RELICS[k].grade!=='특수' && (RELICS[k].again ? scrollOptions().length>0 : !has(k)));   // 같은 유물은 두 번 안 나옴
 const relicPrice = k=>RELICS[k].grade==='희귀' ? 40+Math.floor(Math.random()*41) : 30+Math.floor(Math.random()*31);
 // 유물을 반영한 능력치
-const pAtk = ()=>has('sword') ? Math.round(P.atk*1.05) : P.atk;
+const pAtk = ()=>Math.round(P.atk*(1 + (has('sword')?.05:0) + (has('myeye')?.2:0)));
 const pDef = ()=>P.def + (has('shield')?2:0);
-const pSpd = ()=>P.spd + (has('feather')?2:0);
+const pSpd = ()=>P.spd + (has('feather')?2:0) + (has('myeye')?1:0);
 const pCrit = ()=>has('eye') ? .33 : 0;
 const pRes = ()=>has('scale') ? 2 : 0;
 function relicIcon(k){
@@ -716,21 +775,25 @@ function relicIcon(k){
 }
 function flash(k){ document.querySelectorAll(`[data-r="${k}"]`).forEach(e=>anim(e,'flash')); }
 function gainRelic(k){ if(!has(k)) P.relics.push(k); }
+// 마법 스크롤: 얻으면 시작 스킬 하나 더 고르기, 그다음 next로
+function afterGain(k, next){ if(k==='scroll' && scrollOptions().length) pickSkill(next, true); else next(); }
 
 const ITEMS = {
   red:{ name:'R.E.D 포션', price:15, desc:'최대 체력 10%를 3턴에 나눠서 회복' },
   blue:{ name:'B.L.U.E 포션', price:20, desc:'MP 4 회복' }
 };
-/* 로그라이크 지도: 스테이지 6개 (가로), 1~5는 무작위 방, 6은 보스 고정, 상점 최소 1개 */
-const STAGES = 6;
+/* 로그라이크 지도: 스테이지 7~9개 (가로), 마지막은 보스 고정, 상점 최소 1개 */
+let STAGES = 8;   // 층마다 7~9 사이로 새로 정함 (마지막은 보스)
 const NORMALS = ['slime','wolf','spirit','goblin'];   // 일반 몬스터: 1~2마리 무작위
-const randGroup = ()=>Array.from({length:1+Math.floor(Math.random()*2)}, ()=>NORMALS[Math.floor(Math.random()*NORMALS.length)]);
+const SOLO_STAGES = 2;   // 1~2스테이지는 몬스터 1마리만
+const randGroup = (c)=>Array.from({length: c<=SOLO_STAGES ? 1 : 1+Math.floor(Math.random()*2)}, ()=>NORMALS[Math.floor(Math.random()*NORMALS.length)]);
 const SHOP_CHANCE = 0.25, TREASURE_CHANCE = 0.15;
 const TEST_HIDDEN_STAGE = 5;   // 테스트용: 이 스테이지의 방은 전부 망각의 기억 (끄려면 0)
 let MAP = [];
 function genMap(){
   const pick = a=>a[Math.floor(Math.random()*a.length)];
   const cols = [[{ id:'start', col:0, idx:0, n:1, type:'start', label:'레테의 끝', next:[] }]];
+  STAGES = 7 + Math.floor(Math.random()*3);
   for(let c=1; c<=STAGES; c++){
     const n = c===STAGES ? 1 : 2 + Math.floor(Math.random()*2);   // 2~3개
     cols.push(Array.from({length:n}, (_,i)=>{
@@ -739,15 +802,15 @@ function genMap(){
       if(c===TEST_HIDDEN_STAGE) return { id, col:c, idx:i, n, type:'battle', label:'???', foes:['mirror'], next:[] };
       const roll = c>1 ? Math.random() : 1;                       // 첫 방은 항상 전투
       if(roll < SHOP_CHANCE + TREASURE_CHANCE && roll >= SHOP_CHANCE) return { id, col:c, idx:i, n, type:'treasure', label:'보물', next:[] };
-      return roll < SHOP_CHANCE ? { id, col:c, idx:i, n, type:'shop', label:'레테의 균열', next:[] }
-                  : { id, col:c, idx:i, n, type:'battle', label:'전투', foes:randGroup(), next:[] };
+      return roll < SHOP_CHANCE ? { id, col:c, idx:i, n, type:'shop', label:'상점', next:[] }
+                  : { id, col:c, idx:i, n, type:'battle', label:'전투', foes:randGroup(c), next:[] };
     }));
   }
   // 상점이 하나도 없으면 2~5번째 스테이지 중 한 칸을 상점으로
   if(!cols.flat().some(n=>n.type==='shop')){
-    const okCols = [2,3,4,5].filter(c=>c!==TEST_HIDDEN_STAGE && c<STAGES);
+    const okCols = Array.from({length:STAGES-2}, (_,i)=>i+2).filter(c=>c!==TEST_HIDDEN_STAGE);
     const c = pick(okCols), n = pick(cols[c]);
-    Object.assign(n, { type:'shop', label:'레테의 균열' }); delete n.foes;
+    Object.assign(n, { type:'shop', label:'상점' }); delete n.foes;
   }
   // 길 잇기: 각 칸은 다음 스테이지의 가까운 1~2칸과 연결, 모든 칸은 들어오는 길이 1개 이상
   for(let c=0; c<STAGES; c++){
@@ -779,7 +842,7 @@ addEventListener('resize', fit); fit();
 let P = null, pos = 'start', visited = [], battleRooms = 0, metHidden = false;
 function newPlayer(c){
   return { ...c, maxHp:c.hp, hp:c.hp, maxMp:c.mp, mp:c.mp, lvl:1, exp:0, expNext:20, gold:START_GOLD,
-           items:{ red:0, blue:0 }, relics:[c.key==='lot'?'eye':'scale'], seedWins:0, regen:[], atkDown:0, hiddenBoss:false, skills:[], cdn:{} };
+           items:{ red:0, blue:0 }, relics:[c.key==='lot'?'eye':'scale'], seedWins:0, regen:[], skills:[c.key==='lot'?'deadeye':'tail'], atkDown:0, hiddenBoss:false, cdn:{} };
 }
 
 /* ================= 타이틀 / 선택 ================= */
@@ -800,17 +863,26 @@ function buildSelect(){
   });
 }
 
-function pickSkill(){
+function skillEffects(sk){
+  const fx = [];
+  if(sk.burn) fx.push(`[화상] ${sk.burn}`); if(sk.wet) fx.push(`[젖음] ${sk.wet}`);
+  if(sk.bleed) fx.push(`[출혈] ${sk.bleed}`); if(sk.disarm) fx.push(`[무장 해제]`);
+  return fx.join(', ');
+}
+// scroll=true: 마법 스크롤 — 안 배운 시작 스킬 배우기 또는 가진 시작 스킬 강화
+function pickSkill(after, scroll){
+  after = after || showMap;
   show('skillpick');
+  $('#skillpick .sph').textContent = scroll ? '마법 스크롤이 빛난다… 새 기술을 배우거나 기술을 강화하세요' : '흐릿한 기억 속에서 기술 하나가 떠오른다…';
   const box = $('#skillCards'); box.innerHTML = '';
-  const pool = SKILLS.filter(sk=>sk.start).sort(()=>Math.random()-.5).slice(0,3);   // 4개 중 3개
-  pool.forEach(sk=>{
-    const c = el('div','card box scard');
-    c.innerHTML = `<div class="el" style="background:${ELEM[sk.el].c}">${sk.el}</div><h3>${sk.name}</h3>
-      <p class="d">${sk.desc}</p>
+  const opts = (scroll ? scrollOptions() : unlearned().map(sk=>({sk}))).sort(()=>Math.random()-.5).slice(0,3);
+  opts.forEach(({sk, up})=>{
+    const c = el('div','card box scard'), fx = skillEffects(sk);
+    c.innerHTML = `<div class="el" style="background:${ELEM[sk.el].c}">${sk.el}</div>${up?` <div class="el" style="background:#fff27a">강화</div>`:''}<h3>${sk.name}</h3>
+      <p class="d">${up?`${up.name} → ${sk.name}<br>`:''}${sk.desc}</p>
       <table><tr><td>소모 MP</td><td>${sk.mp}</td></tr><tr><td>피해</td><td>공격력 × ${sk.mul}</td></tr>
-      <tr><td>대상</td><td>적 한 명</td></tr><tr><td>쿨타임</td><td>${sk.cd}턴</td></tr>${sk.burn?`<tr><td>추가 효과</td><td>[화상] ${sk.burn}</td></tr>`:''}</table>`;
-    c.onclick = ()=>{ P.skills = [sk.key]; showMap(); };
+      <tr><td>대상</td><td>적 한 명</td></tr><tr><td>쿨타임</td><td>${sk.cd}턴</td></tr>${fx?`<tr><td>추가 효과</td><td>${fx}</td></tr>`:''}</table>`;
+    c.onclick = ()=>{ if(up) P.skills[P.skills.indexOf(up.key)] = sk.key; else P.skills.push(sk.key); after(); };
     box.appendChild(c);
   });
 }
@@ -857,7 +929,7 @@ function showMap(){
   const area = $('#mapArea'); area.innerHTML = '';
   const W = 720, H = 420;
   const at = n=>({ x: 44 + n.col*((W-88)/STAGES), y: 30 + (H-30)*(n.idx+1)/(n.n+1) });
-  for(let c=1; c<=STAGES; c++){ const t = el('div','stg', c===STAGES ? '보스' : c+'스테이지'); t.style.left = (44 + c*((W-88)/STAGES))+'px'; area.appendChild(t); }
+  for(let c=1; c<=STAGES; c++){ const t = el('div','stg', c===STAGES ? '보스' : c); t.style.left = (44 + c*((W-88)/STAGES))+'px'; area.appendChild(t); }
   const here = MAP.find(n=>n.id===pos);
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('width',W); svg.setAttribute('height',H);
@@ -905,7 +977,7 @@ async function enter(n){
 /* ================= 보물 ================= */
 function openTreasure(){
   show('treasure');
-  const box = $('#tCard'), pool = relicPool();
+  const box = $('#tCard'), pool = relicPool(); box.dataset.k = '';
   if(!pool.length){
     P.gold += 30;
     box.innerHTML = `<div class="pic"></div><h3>💠 30G</h3><p>더 찾을 유물이 없다. 대신 골드를 주웠다.</p>`;
@@ -914,9 +986,9 @@ function openTreasure(){
     const k = pool[Math.floor(Math.random()*pool.length)], R = RELICS[k];
     box.innerHTML = `<div class="pic"></div><h3>${R.name}</h3><small style="color:${GRADE_C[R.grade]}">[${R.grade} 유물]</small><p>${R.desc}</p>${R.flavor?`<i>${R.flavor}</i>`:''}`;
     box.querySelector('.pic').appendChild(sprite(R.ico, 10));
-    gainRelic(k);
+    gainRelic(k); box.dataset.k = k;
   }
-  const b = el('button','btn','가져가기'); b.onclick = ()=>showMap(); box.appendChild(b);
+  const b = el('button','btn','가져가기'); b.onclick = ()=>afterGain(box.dataset.k, showMap); box.appendChild(b);
 }
 
 /* ================= 상점 ================= */
@@ -926,7 +998,9 @@ function openShop(n){
   if(!n.stock){ const pool = relicPool().sort(()=>Math.random()-.5).slice(0,2); n.stock = pool.map(k=>({ k, price:relicPrice(k), sold:false })); }
   show('shop');
   $('#shopNpc').innerHTML = ''; $('#shopNpc').appendChild(sprite('npc', 14));
-  $('#shopTalk').innerHTML = '…망각을 거스르는 자여.<br>균열 너머에서 건져 올린 것들이다. 필요한 걸 골라라.';
+  const heal = Math.min(15, P.maxHp - P.hp); P.hp += heal; hud();   // 상점에 들어오면 체력 15 회복
+  $('#shopTalk').innerHTML = '…망각을 거스르는 자여.<br>균열 너머에서 건져 올린 것들이다. 필요한 걸 골라라.'
+    + (heal ? `<br><span style="color:#2f9a4f">균열의 따뜻한 빛에 체력이 ${heal} 회복됐다.</span>` : '');
   renderShop();
 }
 function renderShop(){
@@ -946,7 +1020,7 @@ function renderShop(){
       const ic = relicIcon(it.k); w.appendChild(ic);
       w.appendChild(el('div','info',`<b>${R.name}</b> <span style="font-size:13px;color:${GRADE_C[R.grade]}">[${R.grade}]</span> <span style="font-size:13px">· ${it.price}G</span><div>${R.desc}</div>`));
       const b = el('button','btn', it.sold ? '판매됨' : '구매'); b.disabled = it.sold || P.gold < it.price;
-      b.onclick = ()=>{ P.gold -= it.price; it.sold = true; gainRelic(it.k); $('#shopTalk').innerHTML = `${R.name}… 그것이 너를 지켜 줄 것이다.`; renderShop(); hud(); };
+      b.onclick = ()=>{ P.gold -= it.price; it.sold = true; gainRelic(it.k); $('#shopTalk').innerHTML = `${R.name}… 그것이 너를 지켜 줄 것이다.`; afterGain(it.k, ()=>{ show('shop'); renderShop(); hud(); }); };
       w.appendChild(b); p.appendChild(w);
     });
   }
@@ -987,7 +1061,11 @@ function upd(u){
   if(u.harden) st.push({ ico:'crystal', name:'수정화', desc:`방어력 +12<br>남은 턴: ${u.harden}` });
   if(u.atkDown) st.push({ ico:'i_slime', name:'점액', n:u.atkDown, desc:`끈적한 점액이 들러붙어 공격력 -${u.atkDown}<br>전투가 끝나면 사라짐` });
   if(u.regen && u.regen.length) st.push({ ico:'i_heal', name:'회복', desc:`R.E.D 포션 효과<br>턴이 끝날 때 체력 ${u.regen.reduce((a,g)=>a+g.amt,0)} 회복<br>남은 턴: ${Math.max(...u.regen.map(g=>g.left))}` });
-  if(u.burn) st.push({ ico:'i_fire', name:'화상', n:u.burn, desc:`턴이 끝날 때 불 속성 피해 ${u.burn}<br>2턴마다 수치가 절반으로 줄어듦` });
+  if(u.burn) st.push({ ico:'i_fire', name:'화상', n:u.burn, desc:`턴이 끝날 때 불 속성 피해 ${u.burn}` });
+  if(u.wet) st.push({ ico:'r_drop', name:'젖음', n:u.wet, desc:`3이 쌓이면 물 속성 피해 10<br>지금 ${u.wet}/3` });
+  if(u.deathEye) st.push({ ico:'r_eye', name:'죽음의 눈', desc:'받는 치명타 피해가 2배 (보통 1.5배)' });
+  if(u.strength) st.push({ ico:'i_up', name:'근력 강화', n:u.strength, desc:`주는 피해 33% 증가<br>남은 턴: ${u.strength}` });
+  if(u.bleed) st.push({ ico:'i_bleed', name:'출혈', n:u.bleed, desc:`턴이 끝날 때 무속성 피해 ${u.bleed}` });
   if(u.weakHarden) st.push({ ico:'crystal', name:'약화된 수정화', desc:`방어력 +4<br>남은 턴: ${u.weakHarden}` });
   if(u.defDown) st.push({ ico:'i_shield', name:'무장 해제', n:u.defDown, desc:`방어력 -${u.defDown}<br>전투가 끝나면 사라짐` });
   if(u.sealed && u.sealed.length) st.push({ ico:'i_lock', name:'봉인', desc:`${u.sealed.map(k=>SKILLS.find(s=>s.key===k).name).join(', ')} 사용 불가<br>전투가 끝나면 사라짐` });
@@ -1036,7 +1114,7 @@ async function battle(keys){
   const bx = foes.length===2 ? [290,526] : [526];
   foes.forEach((f,i)=>{ f.box = makeBox(bx[i], 14, false); upd(f); });
   P.box = makeBox(14, 14, true); upd(P);
-  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.heartUsed = false;
+  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.heartUsed = false; P.cloakUses = 0; P.strength = 0;
   const rb = el('div','rbar'); P.relics.forEach(k=>rb.appendChild(relicIcon(k))); $('#field').appendChild(rb);
 
   const names = foes.map(f=>f.name).join(', ');
@@ -1115,6 +1193,7 @@ function clearTargets(){ document.querySelectorAll('.spr.target').forEach(n=>n.c
 function rect(u){ return { x: parseFloat(u.node.style.left) + u.node.offsetWidth/2 - 16, y: parseFloat(u.node.style.top) + 10 }; }
 
 async function playerTurn(act, foes){
+  const strong = (P.strength||0) > 0; if(strong){ P.strength--; upd(P); }
   if(act.type==='rest'){
     const g = Math.min(3, P.maxMp-P.mp); P.mp += g; upd(P);
     const r = rect(P); floatNum(r.x, r.y, '+'+g+' MP', 'mp');
@@ -1136,22 +1215,29 @@ async function playerTurn(act, foes){
   anim(P.node,'lungeR');
   const sk = act.type==='skill' ? act.s : null;
   await say(sk ? `${P.name+'의'} ${label}!${sk.el?` [${sk.el} 속성]`:sk.fire?' [불 속성 50%]':''}` : `${P.name+'의'} 공격!`, 250);
-  const crit = Math.random() < pCrit();
+  const crit = Math.random() < pCrit() + (sk && sk.critBonus || 0);
   if(crit) flash('eye');
   const atk = Math.max(1, pAtk() - P.atkDown);
-  let dmg = Math.round(atk*mul) - (t.def + (t.harden?12:0) + (t.weakHarden?4:0));
+  let dmg = Math.round(atk*mul) - (t.def - (t.defDown||0) + (t.harden?12:0) + (t.weakHarden?4:0));
   dmg = Math.max(1, dmg);
   // 속성 약점 (기본 공격은 무속성)
   const weakTo = e=>(t.weak && t.weak[e]) || 1;
   let weakHit = false;
   if(sk && sk.el && weakTo(sk.el)>1){ dmg = Math.round(dmg*weakTo(sk.el)); weakHit = true; }
   if(sk && sk.fire){ const fp = Math.round(dmg*sk.fire); if(weakTo('불')>1){ dmg = dmg - fp + Math.round(fp*weakTo('불')); weakHit = true; } }
-  if(crit) dmg = Math.round(dmg*1.5);
+  if(strong) dmg = Math.round(dmg*1.33);
+  if(crit) dmg = Math.round(dmg*(t.deathEye ? 2 : 1.5));   // [죽음의 눈]: 치명타 피해 2배
   t.hp -= dmg; anim(t.node,'hit'); upd(t);
   const r = rect(t); floatNum(r.x, r.y, dmg, crit?'crit':'', sk && sk.el && ELEM[sk.el].c);
   await say(`${crit?'치명타! ':''}${weakHit?'약점을 찔렀다! ':''}${t.name+'에게'} ${dmg}의 피해!`);
   if(!sk && has('ember') && t.hp>0 && Math.random()<.25){ t.burn = (t.burn||0)+2; upd(t); flash('ember'); await say(`불씨가 옮겨붙었다! [화상] ${t.burn}`, 500); }
   if(sk && sk.burn && t.hp>0){ t.burn = (t.burn||0)+sk.burn; upd(t); await say(`${josa(t.name,'은','는')} 화상을 입었다! [화상] ${t.burn}`, 500); }
+  if(sk && sk.disarm && t.hp>0){ t.defDown = (t.defDown||0)+sk.disarm; upd(t); await say(`${t.name+'의'} 방어가 흐트러졌다! [무장 해제]`, 500); }
+  if(sk && sk.bleed && t.hp>0){ t.bleed = (t.bleed||0)+sk.bleed; upd(t); await say(`${josa(t.name,'이','가')} 피를 흘린다! [출혈] ${t.bleed}`, 500); }
+  if(sk && sk.wet && t.hp>0) await addWet(t, sk.wet);
+  if(sk && sk.deathEye && t.hp>0 && !t.deathEye){ t.deathEye = true; upd(t); await say(`${t.name+'의'} 급소가 훤히 보인다! [죽음의 눈]`, 500); }
+  if(sk && sk.strength){ P.strength = sk.strength; upd(P); await say(`${P.name+'의'} 힘이 차오른다! [근력 강화] 2턴`, 500); }
+  if(t.hp<=0 && t.alive){ await defeat(t); return; }
   if(t.hp<=0) await defeat(t);
 }
 // "의/에게" 는 받침과 상관없으므로 그대로 붙임
@@ -1191,6 +1277,7 @@ async function foeTurn(f){
   const def = Math.max(0, pDef() - (P.defDown||0)) + (P.harden?12:0);
   let dmg = power - Math.floor(def/2);
   let resisted = false;
+  if(mel && mel!=='빛' && mel!=='어둠' && has('cloak') && (P.cloakUses||0) < 3){ P.cloakUses = (P.cloakUses||0)+1; dmg = Math.round(dmg*.7); flash('cloak'); }
   if(mel && mel!=='빛' && mel!=='어둠' && pRes()){ dmg -= pRes(); resisted = true; flash('scale'); }
   dmg = Math.max(1, dmg);
   P.hp -= dmg; anim(P.node,'hit'); upd(P);
@@ -1202,9 +1289,11 @@ async function foeTurn(f){
   if(mv.fx==='atkDown'){ P.atkDown++; upd(P); await say(`끈적한 점액이 들러붙었다! [점액]\n${P.name+'의'} 공격력이 1 내려갔다.`); }
   if(mv.fx==='defDown'){ P.defDown++; upd(P); await say(`${P.name+'의'} 방어가 흐트러졌다! [무장 해제]\n방어력이 1 내려갔다.`); }
   if(mv.fx==='seal'){
-    const can = SKILLS.filter(s=>s.ok(P) && !P.sealed.includes(s.key));
-    if(can.length){ const s = can[Math.floor(Math.random()*can.length)]; P.sealed.push(s.key); upd(P);
-      await say(`${s.name}이(가) 봉인되었다! [봉인]`); }
+    // [봉인] 무작위 스킬 하나의 쿨타임 +1턴 (쿨타임이 없던 스킬은 다음 턴에 못 씀)
+    const can = SKILLS.filter(s=>s.ok(P));
+    if(can.length){ const s = can[Math.floor(Math.random()*can.length)];
+      P.cdn[s.key] = (P.cdn[s.key]||0) > 0 ? P.cdn[s.key] + 1 : 2; upd(P);
+      await say(`[봉인] ${s.name}의 쿨타임이 1턴 늘어났다!`); }
     else await say(`봉인할 스킬이 없다.`, 500);
   }
 }
@@ -1218,8 +1307,24 @@ async function tickBurn(u){
   u.hp -= d; anim(u.node,'hit'); upd(u);
   const r = rect(u); floatNum(r.x, r.y, d, '', ELEM['불'].c);
   await say(`${josa(u.name,'은','는')} 화상으로 ${d}의 피해를 입었다!`, 450);
-  u.burnAge = (u.burnAge||0) + 1;
-  if(u.burnAge % 2 === 0){ u.burn = Math.floor(u.burn/2); upd(u); }
+}
+// [젖음] 3이 쌓일 때마다 물 속성 피해 10
+async function addWet(u, n){
+  u.wet = (u.wet||0) + n; upd(u);
+  await say(`${josa(u.name,'이','가')} 흠뻑 젖었다! [젖음] ${u.wet}`, 450);
+  while(u.wet >= 3 && u.hp > 0){
+    u.wet -= 3;
+    let d = 10; if(u.weak && u.weak['물']) d = Math.round(d*u.weak['물']);
+    u.hp -= d; anim(u.node,'hit'); upd(u);
+    const r = rect(u); floatNum(r.x, r.y, d, '', ELEM['물'].c);
+    await say(`물이 터져 나왔다! ${u.name+'에게'} 물 속성 ${d}의 피해!`, 600);
+  }
+}
+// [출혈] 턴이 끝날 때 수치만큼 무속성 피해
+async function tickBleed(u){
+  const d = u.bleed; u.hp -= d; anim(u.node,'hit'); upd(u);
+  const r = rect(u); floatNum(r.x, r.y, d, '', '#ff5a6a');
+  await say(`${josa(u.name,'은','는')} 출혈로 ${d}의 피해를 입었다!`, 450);
 }
 async function tryRevive(){
   if(P.hp>0 || !has('heart') || P.heartUsed) return;
@@ -1238,6 +1343,7 @@ async function endOfRound(foes){
   for(const f of foes){
     if(!f.alive) continue;
     if(f.burn){ await tickBurn(f); if(f.hp<=0){ await defeat(f); continue; } }
+    if(f.bleed){ await tickBleed(f); if(f.hp<=0){ await defeat(f); continue; } }
     if(f.harden){ f.harden--; upd(f); if(!f.harden){ f.node.classList.remove('hard'); upd(f); await say(`${f.name}의 수정 껍질이 부서졌다.`, 450); } }
     if(f.weakHarden){ f.weakHarden--; upd(f); if(!f.weakHarden) await say(`${f.name}의 얇은 수정이 떨어져 나갔다.`, 450); }
     if(f.key==='mirror' && f.alive && !f.ghost && f.hp <= f.maxHp/2){
@@ -1266,7 +1372,8 @@ async function victory(foes){
   if(has('seed')){ P.seedWins++; flash('seed');
     if(P.seedWins>=3){ P.relics[P.relics.indexOf('seed')] = 'sprout'; await say(`땅의 씨앗이 싹을 틔웠다!\n[발아한 새싹]을 얻었다.`, 1200); } }
   if(foes.some(f=>f.key==='mirror')){ P.hiddenBoss = true; await say(`잃어버린 기억 한 조각이 돌아왔다…
-초절맹호살격난참을 깨달았다!`, 1400); }
+초절맹호살격난참을 깨달았다!`, 1400);
+    if(!has('myeye')){ gainRelic('myeye'); $('.rbar').appendChild(relicIcon('myeye')); flash('myeye'); await say(`망각의 기억이 남긴 유물 익숙한 눈을 얻었다!`, 1000); } }
   P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0;
 }
 
