@@ -685,6 +685,7 @@ flag:[
 };
 // 사용자가 준 그림 (가로 칸 수 w 기준으로 크기 맞춤)
 const IMG = { lot:{ src:'lot.png', w:20*282/340, h:20 }, sora:{ src:'sora.png', w:20*253/340, h:20 }, npc:{ src:'npc.png', w:20*243/340, h:20 },
+  biggolem:{ src:'biggolem.png', w:24*351/340, h:24 },
   thumb:{ src:'thumb.png', w:21*227/340, h:21 },
   goblin:{ src:'goblin.png', w:20*294/300, h:20 }, spirit:{ src:'spirit.png', w:17*232/300, h:17 },
   wolf:{ src:'wolf.png', w:22, h:22*215/320 }, golem:{ src:'golem.png', w:22, h:22*338/300 } };
@@ -778,8 +779,13 @@ const FOES = {
           moves:[] },
   mirror:{ name:'망각의 기억', hp:1, spd:6, exp:80, gold:40, hidden:true,
            moves:[{n:'따라하기',fx:'copy'},{n:'망령의 일격',p:20,el:'어둠',fx:'seal'}] },
-  golem:{ name:'수정골렘', hp:140, spd:2, exp:30, gold:15, boss:true, drop:'heart',
-          moves:[{n:'내려치기',p:15},{n:'태클',p:20},{n:'수정파 발산',p:15,all:true,el:'땅'},{n:'수정화',fx:'harden'}] }
+  // 엘리트 (능력치 그대로, 이기면 보물방 보상)
+  golem:{ name:'수정골렘', hp:140, spd:2, exp:30, gold:15, elite:true,
+          moves:[{n:'내려치기',p:15},{n:'태클',p:20},{n:'수정파 발산',p:15,all:true,el:'땅'},{n:'수정화',fx:'harden'}] },
+  // 하류 보스: 거대 수정골렘 (땅·불 0.6배, 물 1.5배)
+  biggolem:{ name:'거대 수정골렘', hp:250, def:5, spd:3, exp:40, gold:40, boss:true, drop:'heart', weak:{'땅':.6,'불':.6,'물':1.5},
+          intro:'태산과도 같은 골렘이 당신의 앞을 막아선다',
+          moves:[{n:'펀치',p:24,el:'땅'},{n:'수정화',fx:'harden'},{n:'수정 레이저',p:20,el:'땅',disarm:2},{n:'수정 충격파',p:20,el:'땅',all:true,fx:'embed'}] }
 };
 // start:true = 시작할 때 4개 중 3개가 뜨고 하나를 고르는 공용 스킬
 const SKILLS = [
@@ -866,7 +872,7 @@ function genMap(){
     const n = c===STAGES ? 1 : c===1 ? 2 : 2 + Math.floor(Math.random()*2);   // 2~3개 (1스테이지는 2개: 시작점이 둘 다와 이어지도록)
     cols.push(Array.from({length:n}, (_,i)=>{
       const id = `s${c}_${i}`;
-      if(c===STAGES) return { id, col:c, idx:i, n, type:'boss', label:'수정골렘', foes:['golem'], next:[] };
+      if(c===STAGES) return { id, col:c, idx:i, n, type:'boss', label:'거대 수정골렘', foes:['biggolem'], next:[] };
       if(c===TEST_HIDDEN_STAGE) return { id, col:c, idx:i, n, type:'battle', label:'???', foes:['mirror'], next:[] };
       const roll = c>1 ? Math.random() : 1;                       // 첫 방은 항상 전투
       if(roll < SHOP_CHANCE + TREASURE_CHANCE && roll >= SHOP_CHANCE) return { id, col:c, idx:i, n, type:'treasure', label:'보물', next:[] };
@@ -884,11 +890,19 @@ function genMap(){
   // 6~8스테이지(보스 전까지) 중 상점 하나는 꼭
   const late = cols.slice(6, Math.min(8, STAGES-1)+1).flat();
   let lateShop = late.find(n=>n.type==='shop');
-  if(!lateShop && late.length){ lateShop = pick(late); Object.assign(lateShop, { type:'shop', label:'상점' }); delete lateShop.foes; }
+  if(!lateShop && late.length){ const notElite = late.filter(n=>n.type!=='elite'); lateShop = pick(notElite.length ? notElite : late); Object.assign(lateShop, { type:'shop', label:'상점' }); delete lateShop.foes; }
   const shops = cols.flat().filter(n=>n.type==='shop' && n!==lateShop).sort(()=>Math.random()-.5);
   if(lateShop) shops.unshift(lateShop);   // 늦은 상점은 남기고
   shops.slice(MAX_SHOPS).forEach(n=>Object.assign(n, { type:'battle', label:'전투', foes:randGroup(n.col) }));
   // 길 잇기: 각 칸은 다음 스테이지의 가까운 1~2칸과 연결, 모든 칸은 들어오는 길이 1개 이상
+  // 엘리트: 5스테이지부터 보스 전까지 최소 1개 (그 밖의 전투방도 15% 확률로 엘리트)
+  const lateNodes = cols.slice(5, STAGES).flat();
+  lateNodes.filter(n=>n.type==='battle').forEach(n=>{ if(Math.random() < .15) Object.assign(n, { type:'elite', label:'엘리트', foes:['golem'] }); });
+  if(!lateNodes.some(n=>n.type==='elite')){
+    const pool = lateNodes.filter(n=>n.type==='battle').length ? lateNodes.filter(n=>n.type==='battle') : lateNodes.filter(n=>n!==lateShop && n.type!=='elite');
+    if(pool.length) Object.assign(pick(pool), { type:'elite', label:'엘리트', foes:['golem'] });
+  }
+  lateNodes.filter(n=>n.type==='elite').slice(2).forEach(n=>Object.assign(n, { type:'battle', label:'전투', foes:randGroup(n.col) }));   // 엘리트는 최대 2개
   // 길 잇기: 서로 엇갈리는(X자) 길이 생기지 않게
   for(let c=0; c<STAGES; c++){
     const A = cols[c], B = cols[c+1];
@@ -1038,7 +1052,7 @@ function showMap(){
     d.style.left = p.x+'px'; d.style.top = p.y+'px';
     const ic = el('div','ic');
     const f0 = n.foes && n.foes[0];
-    const spr = { start:['flag',4], battle:f0==='mirror' ? [P.key,2.4] : f0 ? [f0, 50/Math.max(dims(f0).w, dims(f0).h)] : null, shop:['npc',2.6], treasure:['chest',5], boss:['golem',2.2] }[n.type];
+    const spr = { start:['flag',4], battle:f0==='mirror' ? [P.key,2.4] : f0 ? [f0, 50/Math.max(dims(f0).w, dims(f0).h)] : null, shop:['npc',2.6], treasure:['chest',5], elite:['golem',2.2], boss:['biggolem',2.1] }[n.type];
     const im = sprite(spr[0], spr[1], f0==='mirror'); if(f0==='mirror') im.classList.add('ghostly');
     ic.appendChild(im);
     d.appendChild(ic); d.appendChild(el('div','lb', n.label));
@@ -1062,12 +1076,14 @@ async function enter(n){
   const result = await battle(foes);
   if(result==='lose'){ gameOver(); return; }
   if(n.type==='boss'){ floor < LAST_FLOOR ? floorClear() : clearGame(); return; }
+  if(n.type==='elite'){ openTreasure('엘리트를 쓰러뜨리고 전리품을 챙겼다…'); return; }
   showMap();
 }
 
 /* ================= 보물 ================= */
-function openTreasure(){
+function openTreasure(title){
   show('treasure');
+  $('#treasure .sph').textContent = title || '강바닥에 반쯤 묻힌 상자를 열었다…';
   const box = $('#tCard'), pool = relicPool(); box.dataset.k = '';
   if(!pool.length){
     P.gold += 30;
@@ -1176,6 +1192,29 @@ function fxStream(a, b, cols, ms=520){
   return fxRun(ms, (t,g)=>ps.forEach(p=>{ const tt = (t - p.d)*2; if(tt<0 || tt>1) return;
     px(g, a.x + (b.x-a.x)*tt, a.y + (b.y-a.y)*tt + p.j*tt - Math.sin(tt*Math.PI)*20, p.s*(1+tt*.6), p.c, 1-tt*.5); }));
 }
+// 선 하나가 빠르게 그어짐 (총알 궤적, 빔)
+function fxLine(a, b, col, w=6, ms=220){
+  return fxRun(ms, (t,g)=>{ const head = Math.min(1, t*1.6), tail = Math.max(0, t*1.6-.6);
+    for(let k=tail; k<=head; k+=.02) px(g, a.x+(b.x-a.x)*k, a.y+(b.y-a.y)*k, w, col, 1-t*.5); });
+}
+// 둥글게 퍼지는 충격파
+function fxRing(b, col, r0=10, r1=90, ms=320){
+  return fxRun(ms, (t,g)=>{ const r = r0 + (r1-r0)*t;
+    for(let i=0; i<40; i++){ const an = i/40*Math.PI*2; px(g, b.x+Math.cos(an)*r, b.y+Math.sin(an)*r*.6, 8, col, 1-t); } });
+}
+// 화면을 뒤덮는 초절맹호살격난참
+function fxScreen(){
+  const ls = Array.from({length:12}, (_,i)=>({ y: rnd(30,400), ang: rnd(-.5,.5), d: i*.05, col: i%3 ? '#ffd84a' : '#ffffff' }));
+  const fire = Array.from({length:160}, ()=>({ x: rnd(0,768), y: rnd(60,440), v: rnd(60,200), s: [8,12,16][Math.floor(rnd(0,3))], c: ['#ff7a4a','#ffd84a','#ff5a6a'][Math.floor(rnd(0,3))], d: rnd(.2,.5) }));
+  return fxRun(1300, (t,g)=>{
+    const fl = t<.12 ? t/.12 : Math.max(0, 1-(t-.12)/.3);          // 하얀 섬광
+    g.globalAlpha = fl*.85; g.fillStyle = '#fff6d0'; g.fillRect(0,0,768,432); g.globalAlpha = 1;
+    g.globalAlpha = Math.min(.45, t*2)*(1-Math.max(0,t-.8)/.2); g.fillStyle = '#3a0a00'; g.fillRect(0,0,768,432); g.globalAlpha = 1;
+    ls.forEach(l=>{ const tt = (t - l.d)/.35; if(tt<0 || tt>1.6) return; const draw = Math.min(1, tt), fade = tt<1 ? 1 : 1-(tt-1)/.6;
+      for(let x=-40; x<=draw*848-40; x+=8){ const y = l.y + (x-384)*Math.tan(l.ang); px(g, x, y, 12, l.col, fade); px(g, x, y-8, 4, '#ffffff', fade); } });
+    fire.forEach(f=>{ const tt = (t - f.d)/.5; if(tt<0 || tt>1) return; px(g, f.x, f.y - f.v*tt, f.s*(1-tt*.5), f.c, 1-tt); });
+  });
+}
 async function playFx(key, from, to){
   const a = center(from), b = center(to);
   const WATER = ['#5ab8ff','#9fdcff','#ffffff'], ROCK = ['#9a9aa8','#6a6a78','#c8a060'], FIRE = ['#ff7a4a','#ffd84a','#ff5a6a'], WIND = ['#7dffb0','#d8fff0','#ffffff'];
@@ -1191,7 +1230,27 @@ async function playFx(key, from, to){
     case 'deadeye': await fxAim(b); await fxBurst(b, ['#ff5a6a','#ffffff'], 12, 40, 260, 0); break;
     case 'tail': await fxSlash(b, '#7fd3ff', 1, 230, 420); await fxBurst(b, ['#7fd3ff','#c9b6ff'], 16, 60, 300); break;
     case 'cut': await fxSlash(b, '#ffffff', 1, 220, 360); break;
-    case 'tiger': await fxSlash(b, '#ffd84a', 4, 220, 420); await fxBurst(b, FIRE, 40, 120, 520, -60); break;
+    case 'tiger': await fxScreen(); break;
+    // 기본 공격: 로트는 총, 소라는 할퀴기
+    case 'shot': { const m = { x: a.x + 50, y: a.y - 14 }; await fxBurst(m, ['#fff27a','#ffffff'], 8, 18, 120, 0); await fxLine(m, b, '#fff27a', 4, 160); await fxBurst(b, ['#fff27a','#ff7a4a'], 10, 36, 220, 0); break; }
+    case 'claw': await fxSlash(b, '#c9e6ff', 3, 120, 300); break;
+    // 적 공격
+    case 'impact': await fxRing(b, '#ffffff', 10, 70, 260); await fxBurst(b, ['#ffffff','#c8c4dc'], 12, 50, 260, 0); break;
+    case 'slam': await fxRing(b, '#ffd84a', 10, 120, 360); await fxBurst(b, ROCK, 24, 90, 360, 80); break;
+    case 'goo': await fxBurst(b, ['#5fd8c8','#36a89c','#ffffff'], 22, 60, 380, 100); break;
+    case 'drop': await fxBurst(b, WATER, 18, 60, 320, 120); break;
+    case 'bite': await fxSlash(b, '#ff5a6a', 2, 110, 260); break;
+    case 'rock': await fxShot(a, b, ROCK, 14, 70); await fxBurst(b, ROCK, 12, 40); break;
+    case 'beam': await fxLine(a, b, '#7bd6ff', 12, 320); await fxBurst(b, ['#7bd6ff','#b9f3ff'], 14, 50, 260, 0); break;
+    case 'club': await fxSlash(b, '#c8a060', 1, 160, 300); await fxRing(b, '#c8a060', 10, 60, 220); break;
+    case 'crystalwave': await fxRing(a, '#7bd6ff', 20, 600, 520); await fxBurst(b, ['#7bd6ff','#c9b6ff','#ffffff'], 30, 90, 360, 0); break;
+    case 'ghost': await fxSlash(b, '#b48cff', 2, 200, 380); await fxBurst(b, ['#6a4fb0','#b48cff','#1a1630'], 26, 80, 380, 0); break;
+    case 'tri': await fxSlash(b, '#ff7a4a', 3, 170, 360); await fxBurst(b, FIRE, 16, 50, 260, -60); break;
+    case 'blast': await fxSlash(b, '#ffd84a', 1, 240, 300); await fxRing(b, '#ff7a4a', 10, 130, 320); await fxBurst(b, FIRE, 34, 110, 420, -60); break;
+    case 'flurry': await fxSlash(b, '#ff7a4a', 6, 220, 420); await fxBurst(b, FIRE, 30, 100, 380, -60); break;
+    case 'buff': await fxRing(a, '#fff27a', 10, 80, 380); break;
+    case 'crystal': await fxBurst(a, ['#7bd6ff','#b9f3ff','#ffffff'], 20, 70, 380, -40); break;
+    case 'load': await fxBurst({ x:a.x, y:a.y+20 }, ['#ffd84a','#ff7a4a'], 10, 30, 260, -40); break;
   }
 }
 
@@ -1230,10 +1289,10 @@ function makeBox(x, y, isPlayer){
 function upd(u){
   const b = u.box, r = Math.max(0,u.hp)/u.maxHp, f = b.querySelector('.fill.hp');
   b.querySelector('.nm').textContent = u.name;
-  b.querySelector('.lv').textContent = (u.boss ? 'BOSS' : u.hidden ? '히든' : 'Lv.'+(u.lvl||1)) + '  HP ' + Math.max(0,u.hp) + '/' + u.maxHp;
+  b.querySelector('.lv').textContent = (u.boss ? 'BOSS' : u.elite ? 'ELITE' : u.hidden ? '히든' : 'Lv.'+(u.lvl||1)) + '  HP ' + Math.max(0,u.hp) + '/' + u.maxHp;
   f.style.width = (r*100)+'%'; f.className = 'fill hp '+hpClass(r);
   const st = [];
-  if(u.harden) st.push({ ico:'crystal', name:'수정화', desc:`방어력 +12<br>남은 턴: ${u.harden}` });
+  if(u.harden) st.push({ ico:'crystal', name:'수정화', desc:`방어력 +12<br>${u.permHarden ? '상시 유지' : '남은 턴: '+u.harden}` });
   if(u.atkDown) st.push({ ico:'i_slime', name:'점액', n:u.atkDown, desc:`끈적한 점액이 들러붙어 공격력 -${u.atkDown}<br>전투가 끝나면 사라짐` });
   if(u.regen && u.regen.length) st.push({ ico:'i_heal', name:'회복', desc:`R.E.D 포션 효과<br>턴이 끝날 때 체력 ${u.regen.reduce((a,g)=>a+g.amt,0)} 회복<br>남은 턴: ${Math.max(...u.regen.map(g=>g.left))}` });
   if(u.burn) st.push({ ico:'i_fire', name:'화상', n:u.burn, desc:`턴이 끝날 때 불 속성 피해 ${u.burn}<br>2턴마다 수치가 절반으로 줄어듦` });
@@ -1242,6 +1301,7 @@ function upd(u){
   if(u.bigAmmo) st.push({ ico:'i_bigammo', name:'맹호표탄', n:u.bigAmmo, desc:'공격할 때 1발 소모: 피해 +3, [화상] 2' });
   if(u.star) st.push({ ico:'i_up', name:'신-천퇴성', desc:'방어력 +20, 피해량 +33%, 속도 +2' });
   if(u.thumbOpen) st.push({ ico:'r_cigar', name:'엄지 카포 콰트르 뇌횡', desc:'탄환이 없으면 피해량 -33%<br>맞을 때마다 탄환 1개 감소' });
+  if(u.embed) st.push({ ico:'crystal', name:'박힌 수정', n:u.embed, desc:`공격력 -${u.embed}, 방어력 -${u.embed}<br>전투가 끝나면 사라짐` });
   if(u.deathEye) st.push({ ico:'r_eye', name:'죽음의 눈', desc:'받는 치명타 피해가 2배 (보통 1.5배)' });
   if(u.strength) st.push({ ico:'i_up', name:'근력 강화', n:u.strength, desc:`주는 피해 33% 증가<br>남은 턴: ${u.strength}` });
   if(u.bleed) st.push({ ico:'i_bleed', name:'출혈', n:u.bleed, desc:`턴이 끝날 때 무속성 피해 ${u.bleed}` });
@@ -1264,7 +1324,7 @@ function upd(u){
 async function battle(keys){
   show('battle');
   $('#field').innerHTML = ''; $('#cmd').className = ''; $('#cmd').innerHTML = '';
-  const boss = keys.length===1 && FOES[keys[0]].boss;
+  const boss = keys.length===1 && (FOES[keys[0]].boss || FOES[keys[0]].elite);
   const hidden = !!FOES[keys[0]].hidden;
   const look = k=>k==='mirror' ? P.key : k;          // 망각의 기억은 플레이어 모습
   // b = 발이 닿는 높이 (아래로 내림)
@@ -1293,11 +1353,11 @@ async function battle(keys){
   const bx = foes.length===2 ? [290,526] : [526];
   foes.forEach((f,i)=>{ f.box = makeBox(bx[i], 14, false); upd(f); });
   P.box = makeBox(14, 14, true); upd(P);
-  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.heartUsed = false; P.cloakUses = 0; P.strength = 0;
+  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.heartUsed = false; P.cloakUses = 0; P.strength = 0; P.embed = 0;
   const rb = el('div','rbar'); P.relics.forEach(k=>rb.appendChild(relicIcon(k))); $('#field').appendChild(rb);
 
   const names = foes.map(f=>f.name).join(', ');
-  const sayStart = keys[0]==='thumb' ? `시가 연기 사이로 붉은 코트의 사내가 걸어 나온다…\n${josa(names,'이','가')} 나타났다!` : hidden ? `어둠 속에서 또 하나의 내가 걸어 나온다…\n${josa(names,'이','가')} 나타났다!` : boss ? `강물 속에서 거대한 그림자가 일어선다…\n${josa(names,'이','가')} 길을 막았다!` : `앗! ${josa(names,'이','가')} 나타났다!`;
+  const sayStart = FOES[keys[0]].intro ? `${FOES[keys[0]].intro}…\n${josa(names,'이','가')} 나타났다!` : keys[0]==='thumb' ? `시가 연기 사이로 붉은 코트의 사내가 걸어 나온다…\n${josa(names,'이','가')} 나타났다!` : hidden ? `어둠 속에서 또 하나의 내가 걸어 나온다…\n${josa(names,'이','가')} 나타났다!` : boss ? `강물 속에서 거대한 그림자가 일어선다…\n${josa(names,'이','가')} 길을 막았다!` : `앗! ${josa(names,'이','가')} 나타났다!`;
   await say(sayStart);
   if(has('shard')){ const g = Math.min(3, P.maxMp-P.mp); P.mp += g; upd(P); flash('shard'); if(g) await say(`푸른 수정 조각이 빛난다! MP +${g}`, 600); }
 
@@ -1394,10 +1454,10 @@ async function playerTurn(act, foes){
   const sk = act.type==='skill' ? act.s : null;
   if(!(sk && RANGED.includes(sk.key))) anim(P.node,'lungeR');   // 원거리 스킬은 제자리에서
   await say(sk ? `${P.name+'의'} ${label}!${sk.el?` [${sk.el} 속성]`:sk.fire?' [불 속성 50%]':''}` : `${P.name+'의'} 공격!`, 250);
-  if(sk) await playFx(sk.key, P, t);
+  await playFx(sk ? sk.key : (P.key==='lot' ? 'shot' : 'claw'), P, t);
   const crit = Math.random() < pCrit() + (sk && sk.critBonus || 0);
   if(crit) flash('eye');
-  const atk = Math.max(1, pAtk() - P.atkDown);
+  const atk = Math.max(1, pAtk() - P.atkDown - (P.embed||0));
   let dmg = Math.round(atk*mul) - (t.def - (t.defDown||0) + (t.harden?12:0) + (t.weakHarden?4:0));
   dmg = Math.max(1, dmg);
   // 속성 약점 (기본 공격은 무속성)
@@ -1429,6 +1489,12 @@ function josa2(w,p){ return w+p; }
 function pickMove(f){
   const rnd = a=>a[Math.floor(Math.random()*a.length)];
   if(f.key==='golem') return rnd(f.harden ? f.moves.filter(m=>m.fx!=='harden') : f.moves);
+  if(f.key==='biggolem'){
+    if(!f.rage && f.hp <= f.maxHp*.5){ f.rage = true; f.permHarden = true; return { n:'수정화 + 수정 충격파', combo:[f.moves[1], f.moves[3]] }; }
+    // 수정 충격파는 체력 50% 이하일 때만
+    const pool = f.moves.filter(m=>(m.fx!=='harden' || !f.harden) && (m.fx!=='embed' || f.hp <= f.maxHp*.5));
+    return rnd(pool);
+  }
   if(f.key==='thumb') return thumbMove(f);
   if(f.key==='mirror'){
     const usable = SKILLS.filter(s=>s.ok(P) && !P.sealed.includes(s.key));
@@ -1447,6 +1513,16 @@ function thumbMove(f){
   const cyc = [M.tri, M.blast, M.slash, M.tri, M.blast, M.slash, M.load];           // 80% 이하
   f.j = f.j||0; return cyc[(f.j++) % cyc.length];
 }
+// 적 기술마다 어떤 이펙트를 쓸지
+function foeFx(f, mv){
+  const byName = { '펀치':'slam', '수정 레이저':'beam', '수정 충격파':'crystalwave', '내려찍기':'goo', '들러붙기':'goo', '물어뜯기':'bite', '몸통 박치기':'impact', '태클':'impact', '수정 빔':'beam',
+    '돌던지기':'rock', '수정파 발산':'crystalwave', '망령의 일격':'ghost', '삼연격':'tri', '폭쇄참':'blast', '쾌도난마':'flurry', '초절맹호살격난참':'tiger' };
+  if(mv.n==='내려치기') return f.key==='golem' ? 'slam' : 'club';
+  if(mv.fx==='harden' || mv.fx==='weakHarden') return 'crystal';
+  if(mv.fx==='star') return 'buff';
+  if(mv.fx==='load' || mv.fx==='mload') return 'load';
+  return byName[mv.n] || (mv.p ? 'impact' : null);
+}
 async function defeat(t){
   t.alive = false; t.node.classList.add('faint'); t.box.style.opacity = .35; t.box.sb.style.opacity = .35;
   await say(`${josa(t.name,'은','는')} 쓰러졌다!`);
@@ -1459,14 +1535,15 @@ async function foeTurn(f){
 async function foeMove(f, mv, inCombo){
   anim(f.node,'lungeL');
   const title = mv.copy ? `${f.name+'의'} 따라하기! ${mv.copy.name}!` : `${f.name+'의'} ${mv.n}!${mv.el?` [${mv.el} 속성]`:''}`;
-  if(!inCombo || !mv.fx) await say(title, 350);
+  if(!inCombo || !mv.fx || mv.p) await say(title, 350);
+  await playFx(mv.copy ? mv.copy.key : foeFx(f, mv), f, P);
   if(mv.fx==='star'){ f.star = true; f.def += 20; f.spd += 2; upd(f); await say(`${f.name+'의'} 기세가 하늘을 찌른다! [신-천퇴성]\n방어력 +20, 피해량 +33%, 속도 +2`, 900); return; }
   if(mv.fx==='load'){ f.ammo = 6; upd(f); await say(`${josa(f.name,'은','는')} 호표탄 6발을 장전했다! [호표탄]`, 700); return; }
   if(mv.fx==='mload'){ f.bigAmmo = 6; f.ammo = 0; upd(f); await say(`${josa(f.name,'은','는')} 맹호표탄 6발을 장전했다! [맹호표탄]`, 700); return; }
   if(mv.fx==='thumbOpen'){ f.thumbOpen = true; upd(f); await say(`[엄지 카포 콰트르 뇌횡]\n탄환이 없으면 피해량 -33%, 맞을 때마다 탄환 1개 감소`, 1000); return; }
   if(mv.fx==='harden'){
     f.harden = 2; f.node.classList.add('hard'); upd(f);
-    await say(`${f.name}의 몸이 수정으로 뒤덮였다!\n방어력이 12 올랐다. (2턴)`); return;
+    await say(`${f.name}의 몸이 수정으로 뒤덮였다!\n방어력이 12 올랐다. (${f.permHarden ? '상시' : '2턴'})`); return;
   }
   if(mv.fx==='weakHarden'){
     f.weakHarden = 3; upd(f);
@@ -1484,7 +1561,7 @@ async function foeMove(f, mv, inCombo){
   }
   const mel = mv.copy ? mv.copy.el : mv.el;
   power += f.atkBonus||0;
-  const def = Math.max(0, pDef() - (P.defDown||0)) + (P.harden?12:0);
+  const def = Math.max(0, pDef() - (P.defDown||0) - (P.embed||0)) + (P.harden?12:0);
   let dmg = power - Math.floor(def/2);
   let resisted = false;
   if(mel && mel!=='빛' && mel!=='어둠' && has('cloak') && (P.cloakUses||0) < 3){ P.cloakUses = (P.cloakUses||0)+1; dmg = Math.round(dmg*.7); flash('cloak'); }
@@ -1497,6 +1574,7 @@ async function foeMove(f, mv, inCombo){
   if(P.hp<=0) return;
   if(mv.copy && mv.copy.burn){ P.burn = (P.burn||0)+mv.copy.burn; upd(P); await say(`${josa(P.name,'은','는')} 화상을 입었다! [화상]`); }
   if((mv.burn||0) + ammoBurn){ P.burn = (P.burn||0) + (mv.burn||0) + ammoBurn; upd(P); await say(`${josa(P.name,'은','는')} 불길에 휩싸였다! [화상] ${P.burn}`, 500); }
+  if(mv.fx==='embed'){ P.embed = (P.embed||0) + 1; upd(P); await say(`수정 조각이 몸에 박혔다! [박힌 수정]\n공격력 -1, 방어력 -1`, 600); }
   if(mv.disarm){ P.defDown = (P.defDown||0) + mv.disarm; upd(P); await say(`${P.name+'의'} 방어가 흐트러졌다! [무장 해제] 방어력 -${mv.disarm}`, 500); }
   if(mv.fx==='atkDown'){ P.atkDown++; upd(P); await say(`끈적한 점액이 들러붙었다! [점액]\n${P.name+'의'} 공격력이 1 내려갔다.`); }
   if(mv.fx==='defDown'){ P.defDown++; upd(P); await say(`${P.name+'의'} 방어가 흐트러졌다! [무장 해제]\n방어력이 1 내려갔다.`); }
@@ -1564,7 +1642,7 @@ async function endOfRound(foes){
     if(!f.alive) continue;
     if(f.burn){ await tickBurn(f); if(f.hp<=0){ await defeat(f); continue; } }
     if(f.bleed){ await tickBleed(f); if(f.hp<=0){ await defeat(f); continue; } }
-    if(f.harden){ f.harden--; upd(f); if(!f.harden){ f.node.classList.remove('hard'); upd(f); await say(`${f.name}의 수정 껍질이 부서졌다.`, 450); } }
+    if(f.harden && !f.permHarden){ f.harden--; upd(f); if(!f.harden){ f.node.classList.remove('hard'); upd(f); await say(`${f.name}의 수정 껍질이 부서졌다.`, 450); } }
     if(f.weakHarden){ f.weakHarden--; upd(f); if(!f.weakHarden) await say(`${f.name}의 얇은 수정이 떨어져 나갔다.`, 450); }
     if(f.key==='mirror' && f.alive && !f.ghost && f.hp <= f.maxHp/2){
       f.ghost = true; f.atkBonus = 20; f.spd += 2; f.node.classList.add('wraith'); upd(f);
@@ -1596,7 +1674,7 @@ async function victory(foes){
   if(foes.some(f=>f.key==='mirror')){ P.hiddenBoss = true; await say(`잃어버린 기억 한 조각이 돌아왔다…
 초절맹호살격난참을 깨달았다!`, 1400);
     if(!has('myeye')){ gainRelic('myeye'); $('.rbar').appendChild(relicIcon('myeye')); flash('myeye'); await say(`망각의 기억이 남긴 유물 익숙한 눈을 얻었다!`, 1000); } }
-  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0;
+  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.embed = 0;
 }
 
 /* ================= 설정 / 재시도 (ESC) ================= */
@@ -1720,7 +1798,7 @@ function gameOver(){
 // 층을 깨면 다음 층으로: 새 지도
 function floorClear(){
   $('#clearTitle').textContent = `레테의 하류 ${floor}층 돌파!`;
-  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} 수정골렘을 쓰러뜨리고 강을 따라 더 깊이 내려간다…<br>Lv.${P.lvl} · HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#ff9aa8">${floor+1}층의 몬스터는 체력 ×${FLOOR_MUL[floor+1].hp}, 공격력 ×${FLOOR_MUL[floor+1].atk}</span>`;
+  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} 거대 수정골렘을 쓰러뜨리고 강을 따라 더 깊이 내려간다…<br>Lv.${P.lvl} · HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#ff9aa8">${floor+1}층의 몬스터는 체력 ×${FLOOR_MUL[floor+1].hp}, 공격력 ×${FLOOR_MUL[floor+1].atk}</span>`;
   $('#clearBtn').textContent = `${floor+1}층으로 내려가기`;
   $('#clearBtn').onclick = ()=>{ floor++; MAP = genMap(); pos = 'start'; visited = ['start']; showMap(); };
   show('clear');
@@ -1728,7 +1806,7 @@ function floorClear(){
 function clearGame(){
   $('#clearTitle').textContent = '레테의 하류 돌파!';
   $('#clearBtn').textContent = '처음부터 다시'; $('#clearBtn').onclick = ()=>show('title');
-  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} 수정골렘을 쓰러뜨리고 강의 더 깊은 곳으로 향한다…<br>Lv.${P.lvl} · 남은 HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G${P.relics.length?'<br>유물: '+P.relics.map(k=>RELICS[k].name).join(', '):''}<br><br>— 1차 버전은 여기까지! —`;
+  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} 거대 수정골렘을 쓰러뜨리고 강의 더 깊은 곳으로 향한다…<br>Lv.${P.lvl} · 남은 HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G${P.relics.length?'<br>유물: '+P.relics.map(k=>RELICS[k].name).join(', '):''}<br><br>— 1차 버전은 여기까지! —`;
   show('clear');
 }
 $('#overBtn').onclick = ()=>show('title');
