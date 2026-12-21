@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bomool0802 · 작은 웹 작업실</title>
 <meta name="theme-color" content="#121417">
-<meta name="description" content="직접 만든 웹 게임과 3D 페이지를 모아 둔 포트폴리오예요. 타자로 벽 부수기, 3D 급식판.">
+<meta name="description" content="직접 만든 웹 게임을 모아 둔 포트폴리오예요. 레테의 망령, 타자로 벽 부수기.">
 <meta property="og:title" content="bomool0802 · 작은 웹 작업실">
 <meta property="og:description" content="직접 만든 웹 게임과 3D 페이지를 모아 둔 포트폴리오예요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#17181a,#f2f2f2);--soft:light-dark(#5d6168,#a9adb4);--line:light-dark(#e4e2de,#2b2e33);--brick:#e8613f;--sky:light-dark(#5fb8f0,#3a8fd0);--tray:light-dark(#2f8f6b,#4cc08f);--card:light-dark(#f6f5f2,#1b1e22)}
+:root{color-scheme:dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#17181a,#f2f2f2);--soft:light-dark(#5d6168,#a9adb4);--line:light-dark(#e4e2de,#2b2e33);--brick:#e8613f;--sky:light-dark(#5fb8f0,#3a8fd0);--card:light-dark(#f6f5f2,#1b1e22)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -136,15 +136,6 @@ const PROJECTS = [
     feat: ["벽 40종과 벽 도감", "41스테이지부터 특수 능력 벽 8종, 하드 모드", "한글 조합 입력을 자모 단위로 판정", "효과음과 배경 음악을 코드로 직접 생성"],
     tags: ["HTML", "JavaScript", "Web Audio"],
     shot: "wall"
-  },
-  {
-    title: "3D 급식판",
-    href: "lunch-tray/",
-    code: REPO + "lunch-tray",
-    desc: "그날 급식 메뉴를 3D 급식판 위에 올려서 보여 주는 페이지예요. 급식판을 돌려 보고 확대할 수 있어요.",
-    feat: ["중식·석식 탭", "메뉴마다 이름표", "알레르기 주의 메뉴는 빨간 표시"],
-    tags: ["HTML", "three.js", "3D"],
-    shot: "tray"
   }
 ];
 
@@ -189,26 +180,8 @@ const SHOTS = {
       <rect x="436" y="46" width="176" height="8" rx="4" fill="#4a4568"/><rect x="436" y="46" width="70" height="8" rx="4" fill="#f0c838"/>
       <rect x="16" y="312" width="608" height="38" rx="8" fill="#f8f8f0" stroke="#3a3558" stroke-width="3"/><text x="32" y="337" fill="#2a2440">치명타! 수정골렘에게 22의 피해!</text>
     </g>
-  </svg>`,
-  tray: `<svg viewBox="0 0 640 360" aria-hidden="true">
-    <rect width="640" height="360" fill="#f3efe8"/>
-    <g transform="translate(320 196) rotate(-8) scale(1.25) translate(-150 -100)">
-      <rect x="6" y="14" width="288" height="180" rx="22" fill="#00000018"/>
-      <rect x="6" y="10" width="288" height="180" rx="22" fill="#b9c2c9" stroke="#8d969d" stroke-width="3"/>
-      <rect x="22" y="24" width="120" height="70" rx="12" fill="#e9eef1"/><circle cx="62" cy="58" r="22" fill="#a8552f"/><circle cx="96" cy="62" r="18" fill="#c56a3a"/><circle cx="80" cy="48" r="8" fill="#f5e7c9"/>
-      <rect x="152" y="24" width="60" height="70" rx="12" fill="#e9eef1"/><path d="M162 72q20-34 40 0z" fill="#7cbf5a"/>
-      <rect x="222" y="24" width="58" height="70" rx="12" fill="#e9eef1"/><circle cx="251" cy="60" r="18" fill="#f3d36b"/>
-      <rect x="22" y="104" width="126" height="74" rx="14" fill="#e9eef1"/><ellipse cx="85" cy="141" rx="46" ry="24" fill="#fff" stroke="#e1dbcf" stroke-width="3"/>
-      <rect x="158" y="104" width="122" height="74" rx="14" fill="#e9eef1"/><ellipse cx="219" cy="141" rx="44" ry="24" fill="#c8553d"/><ellipse cx="208" cy="134" rx="10" ry="6" fill="#e7876e"/>
-    </g>
-    <g font-family="Noto Sans KR, sans-serif" font-size="15" font-weight="700">
-      <rect x="140" y="58" width="110" height="30" rx="8" fill="#fff"/><text x="195" y="79" text-anchor="middle" fill="#2d2722">메인 반찬</text>
-      <rect x="400" y="70" width="104" height="44" rx="8" fill="#fff1f0" stroke="#f04438" stroke-width="2"/><text x="452" y="88" text-anchor="middle" fill="#d92d20" font-size="12">⚠ 알레르기</text><text x="452" y="106" text-anchor="middle" fill="#b42318">나물 반찬</text>
-    </g>
-    <g transform="translate(250 312)"><rect width="140" height="34" rx="17" fill="#fff"/><rect x="4" y="4" width="66" height="26" rx="13" fill="#3a332c"/>
-      <text x="37" y="22" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="13" font-weight="700" fill="#fff">중식</text>
-      <text x="104" y="22" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="13" font-weight="700" fill="#7a6f64">석식</text></g>
   </svg>`
+
 };
 const esc = s => String(s).replace(/[&<>"']/g, m => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[m]);
 document.getElementById("grid").innerHTML = PROJECTS.map(p => `
