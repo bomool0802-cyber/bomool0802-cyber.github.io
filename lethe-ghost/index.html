@@ -207,33 +207,33 @@ button{font-family:inherit;cursor:pointer}
 <div id="wrap"><div id="stage">
 
   <section id="title" class="screen on">
-    <canvas class="bg px" width="256" height="192"></canvas>
+    <canvas class="bg px" width="768" height="576"></canvas>
     <div class="logo">레테의 망령</div>
     <div class="sub">끝없는 동굴을 내려가는 한 용사의 이야기</div>
     <button class="btn go blink" id="startBtn">▶ 시작하기</button>
   </section>
 
   <section id="select" class="screen">
-    <canvas class="bg px" width="256" height="192"></canvas>
+    <canvas class="bg px" width="768" height="576"></canvas>
     <h2>기억을 잃은 채, 레테에서 깨어난 것은…</h2>
     <div class="cards" id="cards"></div>
   </section>
 
   <section id="skillpick" class="screen">
-    <canvas class="bg px" width="256" height="192"></canvas>
+    <canvas class="bg px" width="768" height="576"></canvas>
     <h2 class="sph">흐릿한 기억 속에서 기술 하나가 떠오른다…</h2>
     <div class="sps">하나를 골라 가져가세요</div>
     <div class="cards" id="skillCards"></div>
   </section>
 
   <section id="map" class="screen">
-    <canvas class="bg px" width="256" height="192"></canvas>
+    <canvas class="bg px" width="768" height="576"></canvas>
     <div id="mapTitle">레테의 하류 · 1층</div>
     <div id="mapArea"></div>
   </section>
 
   <section id="battle" class="screen">
-    <canvas id="bbg" class="px" width="256" height="144"></canvas>
+    <canvas id="bbg" class="px" width="768" height="432"></canvas>
     <div id="field"></div>
     <canvas id="fx" width="768" height="432"></canvas>
     <div id="textbox">
@@ -243,7 +243,7 @@ button{font-family:inherit;cursor:pointer}
   </section>
 
   <section id="shop" class="screen">
-    <canvas class="bg px" width="256" height="192"></canvas>
+    <canvas class="bg px" width="768" height="576"></canvas>
     <div id="shopPanel" class="box"></div>
     <div id="shopTalk" class="box"></div>
     <div id="shopNpc"></div>
@@ -251,20 +251,20 @@ button{font-family:inherit;cursor:pointer}
   </section>
 
   <section id="treasure" class="screen">
-    <canvas class="bg px" width="256" height="192"></canvas>
+    <canvas class="bg px" width="768" height="576"></canvas>
     <h2 class="sph">강바닥에 반쯤 묻힌 상자를 열었다…</h2>
     <div id="tCard" class="box"></div>
   </section>
 
   <section id="over" class="screen">
-    <canvas class="bg px" width="256" height="192"></canvas>
+    <canvas class="bg px" width="768" height="576"></canvas>
     <div class="endTitle" style="color:#ff9aa8">망각에 삼켜졌다…</div>
     <div class="endSub" id="overSub"></div>
     <button class="btn endBtn" id="overBtn">처음부터 다시</button>
   </section>
 
   <section id="clear" class="screen">
-    <canvas class="bg px" width="256" height="192"></canvas>
+    <canvas class="bg px" width="768" height="576"></canvas>
     <div class="endTitle" id="clearTitle" style="color:#b9f3ff">레테의 하류 돌파!</div>
     <div class="endSub" id="clearSub"></div>
     <button class="btn endBtn" id="clearBtn">처음부터 다시</button>
@@ -751,7 +751,26 @@ function crystal(g,x,y,s,purple){
   g.fillStyle = a; g.beginPath(); g.moveTo(x-s/2,y); g.lineTo(x,y-s*2); g.lineTo(x,y); g.fill();
   g.fillStyle = b; g.fillRect(x-1,(y-s*1.5)|0,1,Math.max(1,s/2|0));
 }
-document.querySelectorAll('.bg').forEach((c,i)=>drawCave(c, 11+i*7));
+// 배경 그림 (사용자가 준 동굴 그림): 화면을 꽉 채우게 가운데 기준으로 잘라 그림
+const BG = new Image(); BG.src = 'bg.jpg';
+function drawBg(cv, platforms, dim=0){
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, k = W/256;
+  const paint = ()=>{
+    g.imageSmoothingEnabled = false;
+    if(BG.complete && BG.naturalWidth){
+      const sc = Math.max(W/BG.naturalWidth, H/BG.naturalHeight), w = BG.naturalWidth*sc, h = BG.naturalHeight*sc;
+      g.drawImage(BG, (W-w)/2, H-h, w, h);   // 아래(강)를 기준으로 맞춤
+    } else { g.fillStyle = '#120c2a'; g.fillRect(0,0,W,H); }
+    if(dim){ g.fillStyle = `rgba(8,6,20,${dim})`; g.fillRect(0,0,W,H); }   // 지도·메뉴 화면은 살짝 어둡게
+    (platforms||[]).forEach(p=>{
+      g.fillStyle = 'rgba(26,18,52,.75)'; ellipse(g,p.x*k,p.y*k,p.rx*k,p.ry*k);
+      g.fillStyle = 'rgba(90,76,154,.55)'; ellipse(g,p.x*k,(p.y-1)*k,(p.rx-3)*k,(p.ry-2)*k);
+      g.fillStyle = 'rgba(180,140,255,.25)'; ellipse(g,p.x*k,(p.y-1)*k,(p.rx-8)*k,(p.ry-4)*k);
+    });
+  };
+  paint(); if(!BG.complete) BG.addEventListener('load', paint, { once:true });
+}
+document.querySelectorAll('.bg').forEach(c=>drawBg(c, null, c.closest('#title') ? .15 : .45));
 
 /* ================= 데이터 (PRD 기준) ================= */
 const CHARS = {
@@ -1328,7 +1347,7 @@ async function battle(keys){
   const hidden = !!FOES[keys[0]].hidden;
   const look = k=>k==='mirror' ? P.key : k;          // 망각의 기억은 플레이어 모습
   // b = 발이 닿는 높이 (아래로 내림)
-  const slots = boss ? [{x:500,b:398,s:9}] : hidden ? [{x:530,b:392,s:8}] : keys.length===2 ? [{x:380,b:400,s:7},{x:590,b:360,s:7}] : [{x:480,b:392,s:10}];
+  const slots = keys[0]==='biggolem' ? [{x:450,b:404,s:11.5}] : boss ? [{x:500,b:398,s:9}] : hidden ? [{x:530,b:392,s:8}] : keys.length===2 ? [{x:380,b:400,s:7},{x:590,b:360,s:7}] : [{x:480,b:392,s:10}];
   slots.forEach((sl,i)=>{ const d = dims(look(keys[i])); sl.y = sl.b - d.h*sl.s; });
   // 적 만들기
   const foes = keys.map((k,i)=>{
@@ -1343,7 +1362,7 @@ async function battle(keys){
     return { x:(f.slot.x+w/2)/3, y:(f.slot.y+h-6)/3, rx:w/3*0.7, ry:7 }; });
   const pd = dims(P.key), pw = pd.w*8, ph = pd.h*8, ptop = 384-ph;
   plats.push({ x:(90+pw/2)/3, y:(384-6)/3, rx:30, ry:8 });
-  drawCave($('#bbg'), 99+keys.length*13+(boss?50:0), plats);
+  drawBg($('#bbg'), plats);
   // 스프라이트
   foes.forEach(f=>{ let s = sprite(look(f.key), f.slot.s, f.key==='mirror');
     if(f.key==='mirror'){ const w = el('div','ghostly'); w.appendChild(s); s = w; }   // 뒤집힌 그림이 흔들려도 방향 유지
