@@ -226,6 +226,17 @@ button{font-family:inherit;cursor:pointer}
 /* 결과 화면 */
 .endTitle{position:absolute;left:0;right:0;top:150px;text-align:center;font-family:'Galmuri14','Galmuri11',monospace;font-size:40px;text-shadow:4px 4px 0 #1a1630}
 .endSub{position:absolute;left:0;right:0;top:220px;text-align:center;color:#c9b6ff;font-size:16px;line-height:1.8;text-shadow:2px 2px 0 #1a1630}
+/* 히든 보스 등장 이벤트: 실루엣 */
+#hiddenEv{background:#06040e}
+#hiddenEv .bg{opacity:.25}
+#hiddenEv .hvSil{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);opacity:0;animation:silIn 2.2s ease-out .3s forwards}
+#hiddenEv .hvSil > *{filter:brightness(0) drop-shadow(0 0 10px #b48cff) drop-shadow(0 0 26px #6a4fb0)}
+#hiddenEv .hvSil.red > *{filter:brightness(0) drop-shadow(0 0 10px #ff5a6a) drop-shadow(0 0 26px #8a1a2a)}
+#hiddenEv .hvTop{position:absolute;top:40px;left:0;right:0;text-align:center;color:#b48cff;font-size:14px;letter-spacing:6px;opacity:0;animation:fadeIn 1s .2s forwards}
+#hiddenEv .hvTxt{position:absolute;top:70px;left:0;right:0;text-align:center;color:#e8f7ff;font-size:20px;line-height:1.7;text-shadow:3px 3px 0 #000;opacity:0;animation:fadeIn 1.2s 1.4s forwards}
+#hiddenEv .endBtn{top:470px;opacity:0;animation:fadeIn .8s 2.6s forwards}
+@keyframes silIn{0%{opacity:0;transform:translateX(-50%) scale(.92)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
+@keyframes fadeIn{to{opacity:1}}
 .endBtn{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;top:380px}
 </style>
 </head>
@@ -280,6 +291,14 @@ button{font-family:inherit;cursor:pointer}
     <canvas class="bg px" width="768" height="576"></canvas>
     <h2 class="sph">강바닥에 반쯤 묻힌 상자를 열었다…</h2>
     <div id="tCard" class="box"></div>
+  </section>
+
+  <section id="hiddenEv" class="screen">
+    <canvas class="bg px" width="768" height="576"></canvas>
+    <div class="hvTop">— 특수 이벤트 —</div>
+    <div class="hvTxt"></div>
+    <div class="hvSil"></div>
+    <button class="btn endBtn" id="hvBtn">맞서 싸운다</button>
   </section>
 
   <section id="over" class="screen">
@@ -726,6 +745,33 @@ chest:[
 "knnnnnnk",
 "knnnnnnk",
 "kkkkkkkk"],
+swords:[
+"w...........w",
+"aw.........wa",
+".aw.......wa.",
+"..aw.....wa..",
+"...aw...wa...",
+"....aw.wa....",
+".....awa.....",
+".y...waw...y.",
+"..y.wa.aw.y..",
+"...y.....y...",
+"..b.y...y.b..",
+".b...y.y...b.",
+"y...........y"],
+skull:[
+"y..........y",
+"yy........yy",
+".yy.kkkk.yy.",
+"..ykwwwwky..",
+"..kwwwwwwk..",
+".kwwwwwwwwk.",
+".kwkkwwkkwk.",
+".kwkrwwrkwk.",
+".kwwwkkwwwk.",
+"..kwwwwwwk..",
+"...kwkwkwk..",
+"....kkkkk..."],
 flag:[
 "..kkkkk.",
 "..kttttk",
@@ -1171,6 +1217,7 @@ addEventListener('resize', fit); fit();
 
 /* ================= 게임 상태 ================= */
 let P = null, pos = 'start', visited = [], battleRooms = 0, metHidden = {}, floor = 1;
+const TEST_HIDDEN_RATE = 0;   // 테스트용: 히든 보스 확률 고정 (0 = 원래대로: 첫 전투방 1%, 방마다 +1%)
 const HIDDENS = ['mirror','thumb'];   // 히든 몬스터: 전투방마다 1%, 방마다 +1% (한 판에 각각 한 번)
 // 층별 몬스터 강화 (망각의 기억은 플레이어를 따라가므로 제외)
 const LAST_FLOOR = 2;
@@ -1284,14 +1331,32 @@ function showMap(){
     d.style.left = p.x+'px'; d.style.top = p.y+'px';
     const ic = el('div','ic');
     const f0 = n.foes && n.foes[0];
-    const spr = { start:['flag',4], battle:f0==='mirror' ? [P.key,2.4] : f0 ? [f0, 50/Math.max(dims(f0).w, dims(f0).h)] : null, shop:['npc',2.6], treasure:['chest',5], elite:['golem',2.2], boss:['biggolem',2.1] }[n.type];
-    const im = sprite(spr[0], spr[1], f0==='mirror'); if(f0==='mirror') im.classList.add('ghostly');
+    const spr = { start:['flag',4], battle:['swords',3.2], shop:['npc',2.6], treasure:['chest',5], elite:['skull',3.6], boss:['biggolem',2.1] }[n.type];
+    const im = sprite(spr[0], spr[1]);
     ic.appendChild(im);
     d.appendChild(ic); d.appendChild(el('div','lb', n.label));
     if(n.id===pos) d.classList.add('here');
     else if(visited.includes(n.id)) d.classList.add('done');
     if(here.next.includes(n.id)){ d.classList.add('open'); d.onclick = ()=>enter(n); }
     area.appendChild(d);
+  });
+}
+// 히든 보스가 걸리면: 실루엣과 함께 특수 이벤트
+const HIDDEN_EV = {
+  mirror:{ txt:'강물 위에 낯익은 그림자가 비친다…<br>그것은 당신과 똑같은 모습을 하고 서 있다.', cls:'' },
+  thumb:{ txt:'짙은 시가 연기가 동굴을 메운다…<br>붉은 코트 자락이 어둠 속에서 천천히 흔들린다.', cls:'red' },
+};
+function hiddenEvent(k){
+  return new Promise(res=>{
+    BGM.play(null);
+    const ev = HIDDEN_EV[k], box = $('#hiddenEv .hvSil');
+    $('#hiddenEv .hvTxt').innerHTML = ev.txt;
+    box.className = 'hvSil ' + ev.cls; box.innerHTML = '';
+    box.appendChild(k==='mirror' ? sprite(P.key, 13, true) : sprite('thumb', 13));
+    // 애니메이션을 처음부터 다시
+    ['.hvTop','.hvTxt','.hvSil','#hvBtn'].forEach(q=>{ const e = $('#hiddenEv '+q); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; });
+    show('hiddenEv'); BGM.sfx('ghost');
+    $('#hvBtn').onclick = ()=>res();
   });
 }
 async function enter(n){
@@ -1303,7 +1368,8 @@ async function enter(n){
     battleRooms++;                                   // 첫 전투방 1%, 이후 방마다 +1%
     const left = HIDDENS.filter(k=>!metHidden[k]);
     if(HIDDENS.includes(n.foes[0])) metHidden[n.foes[0]] = true;
-    else if(left.length && Math.random() < battleRooms/100){ const k = left[Math.floor(Math.random()*left.length)]; foes = [k]; metHidden[k] = true; }
+    else if(left.length && Math.random() < (TEST_HIDDEN_RATE || battleRooms/100)){ const k = left[Math.floor(Math.random()*left.length)]; foes = [k]; metHidden[k] = true; }
+    if(HIDDENS.includes(foes[0])) await hiddenEvent(foes[0]);
   }
   const result = await battle(foes);
   if(result==='lose'){ gameOver(); return; }
