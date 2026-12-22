@@ -1432,6 +1432,12 @@ const TEST_HIDDEN_RATE = 0;   // 테스트용: 히든 보스 확률 고정 (0 = 
 const HIDDENS = ['mirror','thumb'];   // 히든 몬스터: 전투방마다 1%, 방마다 +1% (한 판에 각각 한 번)
 // 층별 몬스터 강화 (망각의 기억은 플레이어를 따라가므로 제외)
 const LAST_FLOOR = 3;
+// 몬스터 배율: 히든 보스·수정 둥지 몬스터는 2층까지 배율 없음, 3층부터는 2층 배율
+// (수정 둥지 안에서는 '들어오기 전 층 + 1'을 기준으로 봄: 2층에서 들어간 둥지 = 3층 기준)
+function mulOf(d){
+  if(d.hidden || d.nest){ const at = nestMap ? (P.nestFrom||floor)+1 : floor; return at >= 3 ? FLOOR_MUL[2] : { hp:1, atk:1 }; }
+  return FLOOR_MUL[floor];
+}
 const FLOOR_MUL = { 1:{ hp:1, atk:1 }, 2:{ hp:1.5, atk:2 }, 3:{ hp:2, atk:2.5 } };   // 3층: 체력 ×2, 공격력 ×2.5
 function newPlayer(c){
   return { ...c, maxHp:c.hp, hp:c.hp, maxMp:c.mp, mp:c.mp, lvl:1, exp:0, expNext:20, gold:START_GOLD,
@@ -1621,7 +1627,7 @@ const EVENTS = {
           const r = await battle(['ferry']); if(r==='lose') return 'lose';
           await evSay('뱃사공이 쓰러진 자리에 젖은 스크롤이 남았다.\n마법 스크롤을 얻었다!'); return 'scroll'; } },
     ] },
-  nest:{ name:'수정 둥지', floors:[1], img:'ev_nest.jpg', weight:4,
+  nest:{ name:'수정 둥지', floors:[1,2], img:'ev_nest.jpg', weight:4,
     text:'당신은 레테의 벽에서 반짝이는 구멍을 발견합니다…\n아마도 보스를 처치하면 들어가 볼 수 있을 것 같습니다.',
     choices:[
       { t:'나중에 들어간다', sub:'보스를 쓰러뜨린 뒤 수정 둥지로',
@@ -2191,7 +2197,7 @@ async function battle(keys){
   const foes = keys.map((k,i)=>{
     const d = FOES[k];
     const dup = keys.filter(x=>x===k).length>1;
-    const f = { ...d, name: dup ? d.name+' '+'AB'[keys.slice(0,i).filter(x=>x===k).length] : d.name, key:k, maxHp:Math.round(d.hp*(d.hidden||d.nest?1:FLOOR_MUL[floor].hp)), hp:Math.round(d.hp*(d.hidden||d.nest?1:FLOOR_MUL[floor].hp)), def:d.def||0, harden:0, weakHarden:0, atkBonus:0, alive:true, slot:slots[i] };
+    const f = { ...d, name: dup ? d.name+' '+'AB'[keys.slice(0,i).filter(x=>x===k).length] : d.name, key:k, maxHp:Math.round(d.hp*mulOf(d).hp), hp:Math.round(d.hp*mulOf(d).hp), def:d.def||0, harden:0, weakHarden:0, atkBonus:0, alive:true, slot:slots[i] };
     if(k==='mirror'){ f.maxHp = f.hp = P.maxHp; f.def = Math.round(pDef()*.5); }   // 방어력은 플레이어의 50%
     if(HALF_NEXT) f.hp = Math.ceil(f.hp/2);   // 이벤트(다친 고블린): 체력 절반으로 시작
     return f;
@@ -2492,7 +2498,7 @@ async function foeMove(f, mv, inCombo){
     await say(`${f.name}에게 얇은 수정이 돋아났다! [약화된 수정화]\n방어력이 4 올랐다. (3턴)`); return;
   }
   // 피해 계산: 기술 피해 + 공격력 보너스(망령화) − 방어력÷2
-  let power = mv.copy ? Math.round(pAtk()*mv.copy.mul) : Math.round(mv.p * (f.hidden||f.nest ? 1 : FLOOR_MUL[floor].atk));
+  let power = mv.copy ? Math.round(pAtk()*mv.copy.mul) : Math.round(mv.p * mulOf(f).atk);
   let ammoBurn = 0;
   if(f.key==='thumb'){
     if(f.bigAmmo){ f.bigAmmo--; power += 3; ammoBurn = 2; }          // [맹호표탄]
@@ -2546,7 +2552,7 @@ async function summonFoe(k){
   const si = SUMMON_SPOTS.findIndex((_,i)=>!used.includes(i)); if(si<0) return;
   const sp = SUMMON_SPOTS[si], d = FOES[k], dm = dims(k);
   const no = foes.filter(x=>x.key===k).length + 1;
-  const f = { ...d, name:`${d.name} ${no}`, key:k, maxHp:d.hp, hp:d.hp, def:d.def||0, harden:0, weakHarden:0, atkBonus:0, alive:true, spot:si,
+  const f = { ...d, name:`${d.name} ${no}`, key:k, maxHp:Math.round(d.hp*mulOf(d).hp), hp:Math.round(d.hp*mulOf(d).hp), def:d.def||0, harden:0, weakHarden:0, atkBonus:0, alive:true, spot:si,
               slot:{ x:sp.x, b:sp.b, s:sp.s, y:sp.b - dm.h*sp.s } };
   const s = sprite(k, sp.s); s.classList.add('spr'); s.style.left = f.slot.x+'px'; s.style.top = f.slot.y+'px'; $('#field').appendChild(s); f.node = s;
   anim(s, 'hit');
