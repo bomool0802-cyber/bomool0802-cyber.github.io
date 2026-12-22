@@ -30,6 +30,21 @@ button{font-family:inherit;cursor:pointer}
 #title .logo{position:absolute;left:0;right:0;top:150px;text-align:center;color:#e8f7ff;font-family:'Galmuri14','Galmuri11',monospace;font-size:56px;letter-spacing:4px;text-shadow:0 0 12px #7bd6ff,0 0 28px #b48cff,4px 4px 0 #1a1630}
 #title .sub{position:absolute;left:0;right:0;top:240px;text-align:center;color:#c9b6ff;font-size:16px;text-shadow:2px 2px 0 #1a1630}
 #title .go{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;top:360px}
+#title .help{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;top:430px;font-size:15px;padding:7px 16px}
+/* 화면 설명 */
+#help{position:absolute;inset:0;background:#07060fcc;display:none;z-index:36}
+#help.on{display:block}
+#helpBox{position:absolute;left:34px;top:24px;width:700px;height:528px;padding:16px 20px 14px;display:flex;flex-direction:column}
+#helpBox h2{margin:0 0 8px;font-size:22px;text-align:center}
+#helpBox .tabs{display:flex;gap:6px;justify-content:center;margin-bottom:10px}
+#helpBox .tabs .btn{font-size:14px;padding:5px 12px}
+#helpBox .tabs .btn.on{background:#ffd84a}
+#helpBox .pg{flex:1;overflow-y:auto;font-size:15px;line-height:1.55;padding-right:6px}
+#helpBox .it{display:flex;gap:12px;align-items:center;margin:7px 0}
+#helpBox .it .ic{width:58px;min-width:58px;display:flex;justify-content:center}
+#helpBox .it b{color:#6a4fb0}
+#helpBox .close{align-self:center;margin-top:10px}
+#helpBox .key{display:inline-block;border:2px solid #1a1630;border-radius:5px;padding:0 6px;font-size:13px;background:#fff}
 #title .blink{animation:blink 1.2s steps(2) infinite}
 @keyframes blink{50%{opacity:.35}}
 
@@ -266,6 +281,7 @@ button{font-family:inherit;cursor:pointer}
     <div class="logo">레테의 망령</div>
     <div class="sub">끝없는 동굴을 내려가는 한 용사의 이야기</div>
     <button class="btn go blink" id="startBtn">▶ 시작하기</button>
+    <button class="btn help" id="helpBtn">? 화면 설명</button>
   </section>
 
   <section id="select" class="screen">
@@ -352,6 +368,7 @@ button{font-family:inherit;cursor:pointer}
   <div id="dev"><div id="devBox" class="box"></div></div>
 
   <div id="pause"><div id="pauseBox" class="box"></div></div>
+  <div id="help"><div id="helpBox" class="box"></div></div>
 
 </div></div>
 
@@ -1421,6 +1438,53 @@ function newPlayer(c){
 
 /* ================= 타이틀 / 선택 ================= */
 $('#startBtn').onclick = ()=>{ buildSelect(); show('select'); };
+/* ===== 화면 설명 (시작 화면의 '? 화면 설명') ===== */
+const HELP = {
+  '지도':[
+    ['swords',3,'일반 전투','몬스터와 싸워요. 처음 두 스테이지는 한 마리만 나와요. 아주 드물게 히든 보스가 나타나요.'],
+    ['skull',3,'엘리트','강한 몬스터. 이기면 유물을 얻어요. 한 층에 2개.'],
+    ['quest',3,'? 이벤트','대화와 선택지가 나와요. 고른 것에 따라 보상이나 전투가 생겨요.'],
+    ['chest',4,'보물','상자를 열어 유물이나 골드를 얻어요.'],
+    ['npc',2.4,'상점','들어가면 체력 15 회복. 포션·유물·마법 스크롤을 사요.'],
+    ['biggolem',1.8,'보스','층의 마지막 칸. 쓰러뜨리면 다음 층으로 내려가요.'],
+    [null,0,'길','지금 갈 수 있는 길은 하늘색 점선이에요. 한 번 지나간 칸으로는 돌아갈 수 없어요.'],
+  ],
+  '전투':[
+    [null,0,'위쪽 상자','왼쪽 위가 내 캐릭터(HP · MP · EXP), 오른쪽이 적이에요. 동료가 있으면 내 상자 아래에 동료 상자가 나와요.'],
+    [null,0,'공격','기본 공격. 적이 여럿이면 누구를 칠지 골라요.'],
+    [null,0,'스킬','MP를 써서 강한 기술을 써요. 쿨타임이 남은 스킬은 쓸 수 없어요. 속성이 적의 약점이면 피해가 커져요.'],
+    [null,0,'아이템','R.E.D 포션(체력 회복) · B.L.U.E 포션(MP 회복)을 써요.'],
+    [null,0,'휴식','한 턴 쉬며 MP를 조금 회복해요.'],
+    [null,0,'동료','동료가 있으면 리더 → 동료1 → 동료2 순서로 행동을 고르고, 모두의 속도 순서대로 움직여요. 리더가 쓰러지면 패배예요.'],
+    [null,0,'속성','불 · 물 · 땅 · 바람 · 빛 · 어둠. 몬스터마다 약한 속성(피해 ↑)과 강한 속성(피해 ↓)이 있어요.'],
+  ],
+  '상태·유물':[
+    ['i_fire',3,'상태 칸','HP 상자 아래(동료는 오른쪽)의 작은 아이콘이 상태 변화예요. 숫자는 쌓인 수치예요.'],
+    [null,0,'마우스 올리기','상태 아이콘이나 유물 아이콘 위에 마우스를 올리면 자세한 효과가 보여요.'],
+    ['r_eye',3,'유물','전투 화면 왼쪽 아래에 가진 유물이 보여요. 효과가 발동하면 반짝여요.'],
+    ['r_cigar',3,'[신-…]','특별한 강화 상태. 캐릭터에 노란 후광이 생겨요.'],
+    [null,0,'가방','지도 화면에서 가방을 열면 능력치 · 스킬 · 유물 · 아이템을 볼 수 있어요.'],
+  ],
+  '조작':[
+    [null,0,'<span class="key">클릭</span>','버튼 · 지도 칸 · 대상 고르기는 모두 클릭으로 해요.'],
+    [null,0,'<span class="key">클릭</span> (메시지)','전투 메시지가 나올 때 클릭하면 빨리 넘어가요.'],
+    [null,0,'<span class="key">ESC</span>','설정 창: 이어하기 · 다시 시작 · 처음 화면 · 글자 속도 · 배경음 · 효과음.'],
+    [null,0,'소리','처음 화면을 한 번 클릭하면 배경음이 시작돼요.'],
+  ],
+};
+function openHelp(tab){
+  tab = tab || '지도';
+  const box = $('#helpBox'); box.innerHTML = '<h2>화면 설명</h2>';
+  const tabs = el('div','tabs'); Object.keys(HELP).forEach(k=>{ const b = el('button','btn'+(k===tab?' on':''), k); b.onclick = ()=>openHelp(k); tabs.appendChild(b); });
+  box.appendChild(tabs);
+  const pg = el('div','pg');
+  HELP[tab].forEach(([ico,sc,title,desc])=>{ const it = el('div','it'); const ic = el('div','ic'); if(ico) ic.appendChild(sprite(ico, sc)); it.appendChild(ic);
+    it.appendChild(el('div','', `<b>${title}</b><br>${desc}`)); pg.appendChild(it); });
+  box.appendChild(pg);
+  const c = el('button','btn close','닫기'); c.onclick = ()=>$('#help').classList.remove('on'); box.appendChild(c);
+  $('#help').classList.add('on');
+}
+$('#helpBtn').onclick = ()=>openHelp();
 function buildSelect(){
   const box = $('#cards'); box.innerHTML = '';
   Object.values(CHARS).filter(c=>!c.locked || chrisUnlocked()).forEach(c=>{
