@@ -856,6 +856,19 @@ swords:[
 "..b.y...y.b..",
 ".b...y.y...b.",
 "y...........y"],
+fire:[
+"......y.....",
+".....yt.....",
+"....ytt..y..",
+"...ytrty.ty.",
+"...trrrt.tt.",
+"..ytrrrrttt.",
+"..trryrrrrt.",
+"..trryyrrrt.",
+"...trryyrt..",
+"..knNNNNnnk.",
+".knnNkkNnnNk",
+"..kkk..kkk.."],
 skull:[
 "y..........y",
 "yy........yy",
@@ -1222,7 +1235,7 @@ function genMap(){
 function genMap1(evN){
   const pick = a=>a[Math.floor(Math.random()*a.length)];
   const cols = [[{ id:'start', col:0, idx:0, n:1, type:'start', label:'레테의 끝', next:[] }]];
-  STAGES = 7 + Math.floor(Math.random()*3);
+  STAGES = 8 + Math.floor(Math.random()*3);   // 마지막 앞 스테이지는 휴식이라 하나 더 길게 (내용 스테이지는 전처럼 6~8개)
   for(let c=1; c<=STAGES; c++){
     const n = c===STAGES ? 1 : c===1 ? 2 : 2 + Math.floor(Math.random()*2);   // 2~3개 (1스테이지는 2개: 시작점이 둘 다와 이어지도록)
     cols.push(Array.from({length:n}, (_,i)=>{
@@ -1237,15 +1250,17 @@ function genMap1(evN){
                   : { id, col:c, idx:i, n, type:'battle', label:'전투', foes:randGroup(c), next:[] };
     }));
   }
-  // 상점이 하나도 없으면 2~5번째 스테이지 중 한 칸을 상점으로
+  // 보스 바로 앞 스테이지는 모두 휴식 칸
+  cols[STAGES-1].forEach(n=>{ Object.assign(n, { type:'rest', label:'휴식' }); delete n.foes; });
+  // 상점이 하나도 없으면 2~(보스 두 칸 앞) 스테이지 중 한 칸을 상점으로
   if(!cols.flat().some(n=>n.type==='shop')){
-    const okCols = Array.from({length:STAGES-2}, (_,i)=>i+2).filter(c=>c!==TEST_HIDDEN_STAGE);
+    const okCols = Array.from({length:STAGES-3}, (_,i)=>i+2).filter(c=>c!==TEST_HIDDEN_STAGE);
     const c = pick(okCols), n = pick(cols[c]);
     Object.assign(n, { type:'shop', label:'상점' }); delete n.foes;
   }
   // 상점은 최대 2개: 3개 이상이면 남는 상점은 전투방으로
   // 6~8스테이지(보스 전까지) 중 상점 하나는 꼭
-  const late = cols.slice(6, Math.min(8, STAGES-1)+1).flat();
+  const late = cols.slice(Math.min(6, STAGES-2), STAGES-1).flat();   // 휴식 칸 앞까지
   let lateShop = late.find(n=>n.type==='shop');
   if(!lateShop && late.length){ const notElite = late.filter(n=>n.type!=='elite'); lateShop = pick(notElite.length ? notElite : late); Object.assign(lateShop, { type:'shop', label:'상점' }); delete lateShop.foes; }
   const shops = cols.flat().filter(n=>n.type==='shop' && n!==lateShop).sort(()=>Math.random()-.5);
@@ -1253,7 +1268,7 @@ function genMap1(evN){
   shops.slice(MAX_SHOPS).forEach(n=>Object.assign(n, { type:'battle', label:'전투', foes:randGroup(n.col) }));
   // 길 잇기: 각 칸은 다음 스테이지의 가까운 1~2칸과 연결, 모든 칸은 들어오는 길이 1개 이상
   // 엘리트: 5스테이지부터 보스 전까지 딱 2개 (되도록 서로 다른 스테이지에)
-  const lateNodes = cols.slice(5, STAGES).flat();
+  const lateNodes = cols.slice(Math.min(5, STAGES-3), STAGES-1).flat();   // 휴식 칸 제외
   let eliteKinds = inNest() ? ['sguard','golem'] : isMid() ? ['obsid','boat','pscorp'] : ['golem','ferry','scorp'];
   if(has('brood')) eliteKinds = eliteKinds.filter(k=>!SCORPS.includes(k));   // 크리스티나: 수정 전갈 엘리트 없음
   const ELITES = 2;
@@ -1266,7 +1281,7 @@ function genMap1(evN){
   pool.forEach(n=>{ if(chosen.length < ELITES && !chosen.includes(n)) chosen.push(n); });
   chosen.forEach(mkElite);
   // 이벤트 '?' 칸: 한 층에 4~6개, 일반 전투방 중에서 (첫 스테이지는 늘 전투)
-  const evPool = cols.slice(2, STAGES).flat().filter(n=>n.type==='battle').sort(()=>Math.random()-.5);
+  const evPool = cols.slice(2, STAGES-1).flat().filter(n=>n.type==='battle').sort(()=>Math.random()-.5);
   evPool.slice(0, evN).forEach(n=>{ Object.assign(n, { type:'event', label:'?' }); delete n.foes; });
   // 길 잇기: 서로 엇갈리는(X자) 길이 생기지 않게
   for(let c=0; c<STAGES; c++){
@@ -1496,6 +1511,7 @@ const HELP = {
     ['quest',3,'? 이벤트','대화와 선택지가 나와요. 고른 것에 따라 보상이나 전투가 생겨요.'],
     ['chest',4,'보물','상자를 열어 유물이나 골드를 얻어요.'],
     ['npc',2.4,'상점','들어가면 체력 15 회복. 포션·유물·마법 스크롤을 사요.'],
+    ['fire',3,'휴식','보스 바로 앞 칸. 들어가면 리더와 동료 모두 체력 33%, MP 50% 회복.'],
     ['biggolem',1.8,'보스','층의 마지막 칸. 쓰러뜨리면 다음 층으로 내려가요.'],
     [null,0,'길','지금 갈 수 있는 길은 하늘색 점선이에요. 한 번 지나간 칸으로는 돌아갈 수 없어요.'],
   ],
@@ -1642,7 +1658,7 @@ function showMap(){
     d.style.left = p.x+'px'; d.style.top = p.y+'px';
     const ic = el('div','ic');
     const f0 = n.foes && n.foes[0];
-    const spr = { start:['flag',4], battle:['swords',3.2], shop:['npc',2.6], treasure:['chest',5], elite:['skull',3.6], event:['quest',3.4], boss: n.foes && n.foes[0]==='mother' ? ['sguard',2.1] : [n.foes ? n.foes[0] : 'biggolem',2.1] }[n.type];
+    const spr = { rest:['fire',4], start:['flag',4], battle:['swords',3.2], shop:['npc',2.6], treasure:['chest',5], elite:['skull',3.6], event:['quest',3.4], boss: n.foes && n.foes[0]==='mother' ? ['sguard',2.1] : [n.foes ? n.foes[0] : 'biggolem',2.1] }[n.type];
     const im = sprite(spr[0], spr[1]);
     ic.appendChild(im);
     d.appendChild(ic); d.appendChild(el('div','lb', n.label));
@@ -1866,6 +1882,21 @@ function evSay(text){
     const b = el('button','btn','계속'); b.style.minWidth = '160px'; b.style.textAlign = 'center'; b.onclick = ()=>res(); box.appendChild(b);
   });
 }
+// 휴식 칸: 리더·동료 모두 체력 33%, MP 50% 회복
+async function openRest(){
+  $('#event .evImg').classList.remove('on');
+  const cb = $('#event .evChar'); cb.innerHTML = ''; const fs = sprite('fire', 14); fs.style.marginLeft = '30px'; fs.style.marginTop = '60px'; cb.appendChild(fs);
+  drawBg($('#event canvas.bg'), null, .45);
+  show('event'); $('#event .evTitle').textContent = '휴식';
+  const lines = [P, ...(P.party||[])].map(u=>{
+    const h0 = Math.max(0,u.hp), m0 = u.mp;
+    u.hp = Math.min(u.maxHp, h0 + Math.round(u.maxHp*.33)); u.mp = Math.min(u.maxMp, m0 + Math.round(u.maxMp*.5));
+    return `${u.name}  HP +${u.hp-h0} (${u.hp}/${u.maxHp}) · MP +${u.mp-m0} (${u.mp}/${u.maxMp})`;
+  });
+  BGM.sfx && BGM.sfx('heal');
+  await evSay('강가에 작은 모닥불을 피우고 잠시 숨을 돌린다.\n저 앞에서 무언가 거대한 기척이 느껴진다…\n\n' + lines.join('\n'));
+  showMap();
+}
 async function openEvent(force){
   // 정해진 이벤트(1층 수정 둥지)가 있으면 그것을, 아니면 무작위
   const ok = force && EVENTS[force] && !(force==='nest' && (P.nest || nestMap || P.nestFrom)) && (!EVENTS[force].cond || EVENTS[force].cond());
@@ -1909,6 +1940,7 @@ async function enter(n){
   pos = n.id; visited.push(n.id);
   if(n.type==='shop'){ openShop(n); return; }
   if(n.type==='treasure'){ openTreasure(null, true); return; }
+  if(n.type==='rest'){ openRest(); return; }
   if(n.type==='event'){ openEvent(n.ev); return; }
   let foes = n.foes;
   if(n.type==='battle'){
@@ -2533,6 +2565,12 @@ async function allyDown(a){
 async function defeat(t){
   t.alive = false; BGM.sfx('down'); t.node.classList.add('faint'); t.box.style.opacity = .35; t.box.sb.style.opacity = .35;
   await say(`${josa(t.name,'은','는')} 쓰러졌다!`);
+  // 수정 전갈(어미)가 쓰러지면 남은 적(새끼 전갈)은 달아나고 전투 승리
+  if(t.key==='mother'){
+    const rest = (lastFoes||[]).filter(f=>f!==t && f.alive);
+    if(rest.length){ rest.forEach(f=>{ f.alive = false; f.fled = true; f.node.classList.add('faint'); f.box.style.opacity = .35; if(f.box.sb) f.box.sb.style.opacity = .35; });
+      await say('어미가 쓰러지자 남은 전갈들이 흩어져 달아났다!', 700); }
+  }
 }
 async function foeTurn(f){
   const mv = f.next || pickMove(f);
@@ -2762,7 +2800,8 @@ async function unitTick(){
 }
 
 async function victory(foes){
-  const exp = foes.reduce((a,f)=>a+f.exp,0), gold = foes.reduce((a,f)=>a+f.gold,0);
+  const won = foes.filter(f=>!f.fled);   // 달아난 적은 보상 없음
+  const exp = won.reduce((a,f)=>a+f.exp,0), gold = won.reduce((a,f)=>a+f.gold,0);
   P.gold += gold; P.exp += exp; upd(P);
   await say(`승리했다! 경험치 ${exp}, 💠 ${gold}G를 얻었다.`);
   // 동료: 전투가 끝나면 최대 체력의 20% 회복 (쓰러졌던 동료도 일어남)
