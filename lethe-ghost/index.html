@@ -136,6 +136,9 @@ button{font-family:inherit;cursor:pointer}
 .float.mp{color:#7bd6ff}
 @keyframes fl{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-46px);opacity:0}}
 
+.hpbox.ally{width:214px !important;padding:4px 10px 5px;font-size:12px}
+.hpbox.ally .nm{font-size:13px}
+.hpbox.ally .top{margin-bottom:2px}
 .hpbox{position:absolute;width:228px;padding:8px 12px 8px 14px;font-size:15px;transition:opacity .4s}
 .hpbox .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:5px}
 .hpbox .nm{font-size:17px;white-space:nowrap}
@@ -961,7 +964,18 @@ const CHARS = {
 const START_RELIC = { lot:'eye', sora:'scale', chris:'brood' }, START_SKILLS = { lot:['deadeye'], sora:['tail'], chris:['sting','pinch'] };
 const chrisUnlocked = ()=>{ try{ return localStorage.getItem('lethe-chris')==='1'; }catch(e){ return false; } };
 const unlockChris = ()=>{ try{ localStorage.setItem('lethe-chris','1'); }catch(e){} };
-const SCORPS = ['scorp','scorpN','sguard'];   // 크리스티나와 싸우지 않는 수정 전갈들 (어미 제외)
+const SCORPS = ['scorp','scorpN','sguard'];
+/* ===== 파티 (최대 3 대 3): P = 리더(직접 조종), P.party = 동료 최대 2명 (자동으로 싸움) ===== */
+const PARTY_MAX = 2;
+// 동료 만들기: 캐릭터 기본 능력치 + 리더 레벨만큼 성장
+function makeAlly(key){
+  const c = CHARS[key], a = { key, name:c.name, isAlly:true, lvl:1, maxHp:c.hp, atk:c.atk, def:c.def, spd:c.spd, maxMp:c.mp, mp:c.mp,
+    skills:START_SKILLS[key].filter(k=>{ const s = SKILLS.find(x=>x.key===k); return s && s.mul && !s.shells; }), cdn:{} };
+  for(let l=2; l<=P.lvl; l++){ a.maxHp += Math.round(a.maxHp*.1); a.atk += 2; a.def += 1; }
+  a.lvl = P.lvl; a.hp = a.maxHp; return a;
+}
+function addAlly(key){ P.party = P.party||[]; if(P.party.length >= PARTY_MAX || key===P.key || P.party.some(a=>a.key===key)) return false; P.party.push(makeAlly(key)); return true; }
+const allies = ()=>(P.party||[]).filter(a=>a.hp>0);   // 크리스티나와 싸우지 않는 수정 전갈들 (어미 제외)
 // 속성: 불·물·땅·바람·빛·어둠 (속성 없는 공격은 무속성)
 const ELEM = {
   '불':{ c:'#ff7a4a' }, '물':{ c:'#5ab8ff' }, '땅':{ c:'#c8a060' },
@@ -2087,7 +2101,7 @@ async function battle(keys){
   const hidden = !!FOES[keys[0]].hidden;
   const look = k=>k==='mirror' ? P.key : k;          // 망각의 기억은 플레이어 모습
   // b = 발이 닿는 높이 (아래로 내림)
-  const slots = keys[0]==='mother' ? [{x:448,b:406,s:11}] : keys[0]==='biggolem' ? [{x:450,b:404,s:11.5}] : boss ? [{x:500,b:398,s:9}] : hidden ? [{x:530,b:392,s:8}] : keys.length===2 ? [{x:380,b:400,s:7},{x:590,b:360,s:7}] : [{x:480,b:392,s:10}];
+  const slots = keys[0]==='mother' ? [{x:448,b:406,s:11}] : keys[0]==='biggolem' ? [{x:450,b:404,s:11.5}] : boss ? [{x:500,b:398,s:9}] : hidden ? [{x:530,b:392,s:8}] : keys.length===3 ? [{x:520,b:360,s:6},{x:600,b:432,s:6.5},{x:380,b:420,s:6.5}] : keys.length===2 ? [{x:380,b:400,s:7},{x:590,b:360,s:7}] : [{x:480,b:392,s:10}];
   slots.forEach((sl,i)=>{ const d = dims(look(keys[i])); sl.y = sl.b - d.h*sl.s; });
   // 적 만들기
   const foes = keys.map((k,i)=>{
@@ -2102,17 +2116,22 @@ async function battle(keys){
   // 배경 + 발판
   const plats = foes.map(f=>{ const d = dims(look(f.key)), w = d.w*f.slot.s, h = d.h*f.slot.s;
     return { x:(f.slot.x+w/2)/3, y:(f.slot.y+h-6)/3, rx:w/3*0.7, ry:7 }; });
-  const pd = dims(P.key), pw = pd.w*8, ph = pd.h*8, ptop = 384-ph;
-  plats.push({ x:(90+pw/2)/3, y:(384-6)/3, rx:30, ry:8 });
+  const party = allies(), px = party.length ? 20 : 90, PS = party.length ? 7 : 8, pb = party.length ? 404 : 384;   // 동료가 있으면 리더는 왼쪽·조금 작게
+  const pd = dims(P.key), pw = pd.w*PS, ph = pd.h*PS, ptop = pb-ph;
+  const ASLOT = [{x:160,b:352,s:5.5},{x:215,b:430,s:6.5}];
+  plats.push({ x:(px+pw/2)/3, y:(pb-6)/3, rx:30, ry:8 });
+  party.forEach((a,i)=>{ const sl = ASLOT[i], d = dims(a.key); a.slot = sl; plats.push({ x:(sl.x+d.w*sl.s/2)/3, y:(sl.b-6)/3, rx:22, ry:6 }); });
   drawBg($('#bbg'), plats);
   // 스프라이트
   foes.forEach(f=>{ let s = sprite(look(f.key), f.slot.s, f.key==='mirror');
     if(f.key==='mirror'){ const w = el('div','ghostly'); w.appendChild(s); s = w; }   // 뒤집힌 그림이 흔들려도 방향 유지
     s.classList.add('spr'); s.style.left = f.slot.x+'px'; s.style.top = f.slot.y+'px'; $('#field').appendChild(s); f.node = s; });
-  const ps = sprite(P.key, 8); ps.classList.add('spr'); ps.style.left = '90px'; ps.style.top = ptop+'px'; $('#field').appendChild(ps); P.node = ps;
+  const ps = sprite(P.key, PS); ps.classList.add('spr'); ps.style.left = px+'px'; ps.style.top = ptop+'px'; $('#field').appendChild(ps); P.node = ps;
+  party.forEach((a,i)=>{ const d = dims(a.key), s = sprite(a.key, a.slot.s); s.classList.add('spr'); s.style.left = a.slot.x+'px'; s.style.top = (a.slot.b - d.h*a.slot.s)+'px'; $('#field').appendChild(s); a.node = s;
+    a.box = makeBox(14, 168 + i*48, false); a.box.classList.add('ally'); a.box.dataset.wide = 1; a.alive = true; a.cdn = {}; upd(a); });
   // HP 박스
-  const bx = foes.length===2 ? [290,526] : [526];
-  foes.forEach((f,i)=>{ f.box = makeBox(bx[i], 14, false); upd(f); });
+  const bx = foes.length===3 ? [[526,14],[526,104],[256,14]] : foes.length===2 ? [[290,14],[526,14]] : [[526,14]];
+  foes.forEach((f,i)=>{ f.box = makeBox(bx[i][0], bx[i][1], false); upd(f); });
   P.box = makeBox(14, 14, true); upd(P);
   P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.weakHarden = 0; P.poison = 0; P.thorns = 0; P.wet = 0; P.bleed = 0; P.heartUsed = false; P.cloakUses = 0; P.strength = 0; P.embed = 0; P.cigarUsed = false; P.god = false; P.bigAmmo = 0; P.ammo = 0; P.shells = has('eye') ? 6 : 0;
   if(has('brood')){ P.weakHarden = 3; P.thorns = 2; }   // 종족-수정 전갈 어미
@@ -2127,11 +2146,12 @@ async function battle(keys){
   while(true){
     const act = await chooseAction(foes);
     foes.forEach(f=>{ if(f.alive) f.next = pickMove(f); });
-    const order = [{u:P, spd:pSpd()}, ...foes.filter(f=>f.alive).map(f=>({u:f, spd:f.spd + (f.next.spd||0)}))]
-                  .sort((a,b)=>b.spd-a.spd || (a.u===P?-1:1));
+    const order = [{u:P, spd:pSpd()}, ...allies().map(a=>({u:a, spd:a.spd})), ...foes.filter(f=>f.alive).map(f=>({u:f, spd:f.spd + (f.next.spd||0)}))]
+                  .sort((a,b)=>b.spd-a.spd || (a.u===P?-1:b.u===P?1:a.u.isAlly?-1:1));
     for(const o of order){
       if(P.hp<=0 || foes.every(f=>!f.alive)) break;
       if(o.u===P) await playerTurn(act, foes);
+      else if(o.u.isAlly){ if(o.u.hp>0) await allyTurn(o.u, foes); }
       else if(o.u.alive) await foeTurn(o.u);
     }
     if(P.hp<=0){ P.node.classList.add('faint'); await say(`${josa(P.name,'은','는')} 망각의 물결에 쓰러졌다…`, 1200); return 'lose'; }
@@ -2334,12 +2354,48 @@ function foeFx(f, mv){
   if(mv.fx==='load' || mv.fx==='mload') return 'load';
   return byName[mv.n] || (mv.p ? 'impact' : null);
 }
+// 동료가 맞음: 피해만 (상태 변화는 리더에게만)
+async function allyHit(f, mv, a, quiet){
+  if(!quiet){ await say(`${f.name+'의'} ${mv.n}!${mv.el?` [${mv.el} 속성]`:''}`, 300); anim(f.node,'lungeL'); await playFx(foeFx(f, mv), f, a); }
+  let power = Math.round(mv.p * (f.hidden||f.nest ? 1 : FLOOR_MUL[floor].atk)) + (f.atkBonus||0) - (f.atkDown||0) - (f.embed||0);
+  const dmg = Math.max(1, power - Math.floor(a.def/2));
+  a.hp -= dmg; anim(a.node,'hit'); upd(a); BGM.sfx('hit');
+  const r = rect(a); floatNum(r.x, r.y, dmg, '', mv.el && ELEM[mv.el].c);
+  await say(`${josa(a.name,'은','는')} ${dmg}의 피해를 입었다!`, 450);
+  if(a.hp<=0){ a.hp = 0; a.alive = false; a.node.classList.add('faint'); a.box.style.opacity = .35; upd(a); await say(`${josa(a.name,'이','가')} 쓰러졌다!`, 700); }
+}
+// 동료 차례: 쓸 수 있는 전용 스킬이 있으면 쓰고, 아니면 기본 공격 (가장 약한 적을 노림)
+async function allyTurn(a, foes){
+  const live = foes.filter(f=>f.alive); if(!live.length) return;
+  const t = live.reduce((m,f)=>f.hp < m.hp ? f : m);
+  const sk = a.skills.map(k=>SKILLS.find(s=>s.key===k)).find(s=>s && a.mp >= s.mp && !(a.cdn[s.key]>0));
+  for(const k in a.cdn) if(a.cdn[k]>0) a.cdn[k]--;
+  if(sk){ a.mp -= sk.mp; a.cdn[sk.key] = (sk.cd||0); }
+  await say(`${a.name+'의'} ${sk ? sk.name : '공격'}!`, 300);
+  anim(a.node,'lungeR'); await playFx(sk ? sk.key : (a.key==='lot' ? 'shot' : 'claw'), a, t);
+  let dmg = Math.round(a.atk * (sk ? sk.mul : 1)) - Math.floor((t.def||0)/2) - (t.harden?6:0);
+  if(sk && sk.el && t.weak && t.weak[sk.el]) dmg = Math.round(dmg * t.weak[sk.el]);
+  dmg = Math.max(1, dmg);
+  t.hp -= dmg; anim(t.node,'hit'); upd(t); BGM.sfx('hit');
+  const r = rect(t); floatNum(r.x, r.y, dmg, '', sk && sk.el && ELEM[sk.el].c);
+  await say(`${josa(t.name,'은','는')} ${dmg}의 피해를 입었다!`, 450);
+  if(sk && sk.poison && t.hp>0){ t.poison = (t.poison||0)+sk.poison; upd(t); }
+  if(sk && sk.disarm && t.hp>0){ t.defDown = (t.defDown||0)+sk.disarm; upd(t); }
+  if(t.hp<=0 && t.alive) await defeat(t);
+}
 async function defeat(t){
   t.alive = false; BGM.sfx('down'); t.node.classList.add('faint'); t.box.style.opacity = .35; t.box.sb.style.opacity = .35;
   await say(`${josa(t.name,'은','는')} 쓰러졌다!`);
 }
 async function foeTurn(f){
   const mv = f.next || pickMove(f);
+  // 동료가 있으면 공격 대상은 리더·동료 중 무작위 (전체 공격은 모두)
+  const mates = allies();
+  if(mates.length && mv.p && !mv.combo){
+    if(mv.all){ await foeMove(f, mv); for(const a of allies()) await allyHit(f, mv, a, true); return; }
+    const t = [P, ...mates][Math.floor(Math.random()*(mates.length+1))];
+    if(t!==P){ await allyHit(f, mv, t); return; }
+  }
   if(mv.combo){ await say(`${f.name+'의'} ${mv.n}!`, 350); for(const m of mv.combo){ if(P.hp<=0) return; await foeMove(f, m, true); } return; }
   await foeMove(f, mv);
   if(f.key==='mother' && f.alive && P.hp>0 && f.hp <= f.maxHp*.5 && Math.random() < .5){
@@ -2540,9 +2596,12 @@ async function victory(foes){
   const exp = foes.reduce((a,f)=>a+f.exp,0), gold = foes.reduce((a,f)=>a+f.gold,0);
   P.gold += gold; P.exp += exp; upd(P);
   await say(`승리했다! 경험치 ${exp}, 💠 ${gold}G를 얻었다.`);
+  // 동료: 전투가 끝나면 최대 체력의 20% 회복 (쓰러졌던 동료도 일어남)
+  (P.party||[]).forEach(a=>{ a.hp = Math.min(a.maxHp, Math.max(0,a.hp) + Math.round(a.maxHp*.2)); a.mp = a.maxMp; a.alive = true; });
   while(P.exp >= P.expNext){
     P.exp -= P.expNext; P.lvl++; P.expNext += P.lvl*2;
     const up = Math.round(P.maxHp*.1); P.maxHp += up; P.hp += up; P.atk += 2; P.def += 1; upd(P);
+    (P.party||[]).forEach(a=>{ const u = Math.round(a.maxHp*.1); a.maxHp += u; a.hp += u; a.atk += 2; a.def += 1; a.lvl = P.lvl; });   // 동료도 함께 성장
     BGM.sfx('lvup'); await say(`레벨 업! ${josa(P.name,'은','는')} Lv.${P.lvl}이 되었다!\n최대 HP +${up} · 공격력 +2 · 방어력 +1`, 1100);
   }
   for(const f of foes) if(f.drop && !has(f.drop) && !(f.drop==='egg' && (has('brood') || P.eggDone))){ gainRelic(f.drop); const R = RELICS[f.drop]; P.box && P.box.parentNode && $('.rbar').appendChild(relicIcon(f.drop)); await say(`${josa(f.name,'이','가')} 남긴 유물 ${josa(R.name,'을','를')} 얻었다!`, 1000); }
@@ -2647,6 +2706,15 @@ function openDev(){
   nb.onclick = ()=>{ closeDev(); enterNest(); }; fr.appendChild(nb);
   const cb = el('button','btn'+(chrisUnlocked()?' on':''), chrisUnlocked() ? '크리스티나 해금됨' : '크리스티나 해금');
   cb.onclick = ()=>{ unlockChris(); openDev(); }; fr.appendChild(cb);
+  // 동료 (최대 2명, 3대3 전투 시험용)
+  box.appendChild(el('h4','',`동료 (${(P.party||[]).map(a=>a.name).join(', ') || '없음'})`));
+  const pr = el('div','row');
+  Object.keys(CHARS).filter(k=>k!==P.key).forEach(k=>{ const on = (P.party||[]).some(a=>a.key===k);
+    const b = el('button','btn'+(on?' on':''), (on?'✓ ':'+ ')+CHARS[k].name); b.disabled = inBattle;
+    b.onclick = ()=>{ if(on) P.party = P.party.filter(a=>a.key!==k); else addAlly(k); openDev(); }; pr.appendChild(b); });
+  const f3 = el('button','btn','적 3마리와 전투'); f3.disabled = inBattle;
+  f3.onclick = ()=>{ closeDev(); const pool = nestMap ? NEST_NORMALS : NORMALS; battle([0,1,2].map(()=>pool[Math.floor(Math.random()*pool.length)])).then(r=>r==='lose' ? gameOver() : showMap()); };
+  pr.appendChild(f3); box.appendChild(pr);
   box.appendChild(fr);
 
   // 유물
