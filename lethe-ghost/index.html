@@ -1174,6 +1174,8 @@ function genMap(){
     });
   }
   STAGES = Math.max(...best.map(n=>n.col));
+  // 1층: 이벤트 칸 하나는 무조건 수정 둥지
+  if(floor===1 && !nestMap){ const evs = best.filter(n=>n.type==='event'); if(evs.length) evs[Math.floor(Math.random()*evs.length)].ev = 'nest'; }
   return best;
 }
 function genMap1(evN){
@@ -1798,8 +1800,11 @@ function evSay(text){
     const b = el('button','btn','계속'); b.style.minWidth = '160px'; b.style.textAlign = 'center'; b.onclick = ()=>res(); box.appendChild(b);
   });
 }
-async function openEvent(){
-  const E = EVENTS[pickEvent()];
+async function openEvent(force){
+  // 정해진 이벤트(1층 수정 둥지)가 있으면 그것을, 아니면 무작위
+  const ok = force && EVENTS[force] && !(force==='nest' && (P.nest || nestMap || P.nestFrom));
+  const key = ok ? force : pickEvent(); if(ok){ P.seenEv = P.seenEv||[]; P.seenEv.push(key); }
+  const E = EVENTS[key];
   const im = $('#event .evImg'); if(E.img){ im.src = E.img; im.classList.add('on'); } else im.classList.remove('on');   // 이벤트 그림 (없으면 동굴 배경)
   show('event'); $('#event .evTitle').textContent = E.name; $('#event .evGold').textContent = `💠 ${P.gold}G`;
   $('#event .evText').textContent = E.text;
@@ -1836,7 +1841,7 @@ async function enter(n){
   pos = n.id; visited.push(n.id);
   if(n.type==='shop'){ openShop(n); return; }
   if(n.type==='treasure'){ openTreasure(null, true); return; }
-  if(n.type==='event'){ openEvent(); return; }
+  if(n.type==='event'){ openEvent(n.ev); return; }
   let foes = n.foes;
   if(n.type==='battle'){
     battleRooms++;                                   // 첫 전투방 1%, 이후 방마다 +1%
