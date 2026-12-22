@@ -253,6 +253,7 @@ button{font-family:inherit;cursor:pointer}
 #event .bg{opacity:.55}
 #event .evImg{position:absolute;left:0;top:-120px;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:none}
 #event .evImg.on{display:block}
+#event .evChar{position:absolute;left:120px;top:70px;filter:drop-shadow(0 6px 0 #1a163088) drop-shadow(0 0 18px #b48cff66)}
 #event .evTitle{position:absolute;top:34px;left:0;right:0;text-align:center;color:#e8f7ff;font-size:26px;letter-spacing:3px;text-shadow:3px 3px 0 #1a1630,0 0 14px #b48cff}
 #event .evGold{position:absolute;top:22px;right:26px;color:#ffd84a;font-size:15px;text-shadow:2px 2px 0 #1a1630}
 #event .evWrap{position:absolute;left:14px;right:14px;bottom:14px;display:flex;flex-direction:column;gap:14px}
@@ -330,6 +331,7 @@ button{font-family:inherit;cursor:pointer}
   <section id="event" class="screen">
     <canvas class="bg px" width="768" height="576"></canvas>
     <img class="evImg" alt="">
+    <div class="evChar"></div>
     <div class="evTitle"></div>
     <div class="evGold"></div>
     <div class="evWrap">
@@ -1675,6 +1677,21 @@ const EVENTS = {
       { t:'무시한다', sub:'아무 일도 없음',
         run:async ()=>{ await evSay('그냥 무시하기로 합니다.'); } },
     ] },
+  // 영입: 리더가 아닌 캐릭터(크리스티나는 해금했을 때만)를 동료로 (동료 자리가 남아 있을 때만 나옴)
+  recruit:{ name:'강가의 동행자', floors:[1,2,3,4,5,6], weight:2, cond:()=>recruitKeys().length>0,
+    setup(){ const ks = recruitKeys(); this.who = ks[Math.floor(Math.random()*ks.length)]; this.char = this.who;
+      const nm = CHARS[this.who].name;
+      this.text = { lot:'강가 바위에 기대앉아 낡은 총을 손질하던 사람이 고개를 든다.\n"…너도 기억을 잃었나. 혼자 가기엔 이 강은 너무 길어."',
+        sora:'물가에 웅크린 소녀의 꼬리가 젖은 돌을 툭툭 친다.\n"…길을 잃었어. 너도 아래로 가는 거지? 같이 가도 돼?"',
+        chris:'수정 조각 사이에서 전갈 꼬리를 단 소녀가 조심스럽게 걸어 나온다.\n"…혼자는 무서워. 따라가도 돼?"' }[this.who];
+      this.choices[0].sub = `${josa(nm,'이','가')} 동료가 됨 (레벨 ${P.lvl}, 시작 유물·전용 스킬 포함)`; },
+    text:'', choices:[
+      { t:'함께 간다', sub:'',
+        run:async function(){ const k = EVENTS.recruit.who, nm = CHARS[k].name; addAlly(k);
+          await evSay(`${josa(nm,'이','가')} 고개를 끄덕이고 당신의 곁에 선다.\n\n${josa(nm,'이','가')} 동료가 되었다!\n(전투에서 리더 다음 차례에 직접 조종해요)`); } },
+      { t:'혼자 간다', sub:'아무 일도 없음',
+        run:async ()=>{ await evSay('당신은 고개를 젓고 홀로 강을 따라 걷는다.\n등 뒤에서 작은 한숨 소리가 들린 것 같다.'); } },
+    ] },
   rock:{ name:'수정바위', floors:[1,2,3,4,5,6],
     text:'당신의 앞에 아주 수상한 수정바위가 있습니다.',
     choices:[
@@ -1689,6 +1706,8 @@ const EVENTS = {
     ] },
 };
 let HALF_NEXT = false;
+// 영입할 수 있는 캐릭터: 리더·이미 있는 동료 제외, 잠긴 캐릭터 제외, 동료 자리가 남아 있을 때만
+function recruitKeys(){ if((P.party||[]).length >= PARTY_MAX) return []; return Object.keys(CHARS).filter(k=>k!==P.key && !(P.party||[]).some(a=>a.key===k) && (!CHARS[k].locked || chrisUnlocked())); }
 // 이벤트 보상 도우미
 async function evRelic(){   // 무작위 유물 (특수 제외, 가진 것 제외)
   const pool = relicPool().filter(k=>k!=='scroll');
@@ -1816,7 +1835,7 @@ Object.assign(EVENTS, {
 // 수정 전갈의 알 부화: 크리스티나가 동료가 됨 (받아들이면 다음 판부터 고를 수 있음)
 async function openHatch(){
   P.relics = P.relics.filter(k=>k!=='egg'); P.eggDone = true;
-  $('#event .evImg').classList.remove('on');
+  $('#event .evImg').classList.remove('on'); $('#event .evChar').innerHTML = '';
   show('event'); $('#event .evTitle').textContent = '수정 전갈의 알'; $('#event .evGold').textContent = `💠 ${P.gold}G`;
   $('#event .evText').textContent = '쩍— 알 껍질이 갈라지며 보랏빛 빛이 새어 나옵니다.\n껍질을 깨고 나온 것은… 전갈의 꼬리를 단 소녀였습니다.\n"…엄마는? …그럼, 이제부터 네가 날 데려가."';
   const c = await new Promise(res=>{ const box = $('#event .evChoices'); box.innerHTML = '';
@@ -1827,7 +1846,7 @@ async function openHatch(){
   showMap();
 }
 function pickEvent(){
-  const can = Object.keys(EVENTS).filter(k=>EVENTS[k].floors.includes(floor) && !(k==='nest' && (P.nest || nestMap || P.nestFrom)));
+  const can = Object.keys(EVENTS).filter(k=>EVENTS[k].floors.includes(floor) && !(k==='nest' && (P.nest || nestMap || P.nestFrom)) && (!EVENTS[k].cond || EVENTS[k].cond()));
   P.seenEv = P.seenEv || [];
   let fresh = can.filter(k=>!P.seenEv.includes(k));
   if(!fresh.length){ P.seenEv = P.seenEv.filter(k=>!can.includes(k)); fresh = can; }   // 다 봤으면 다시
@@ -1848,9 +1867,11 @@ function evSay(text){
 }
 async function openEvent(force){
   // 정해진 이벤트(1층 수정 둥지)가 있으면 그것을, 아니면 무작위
-  const ok = force && EVENTS[force] && !(force==='nest' && (P.nest || nestMap || P.nestFrom));
+  const ok = force && EVENTS[force] && !(force==='nest' && (P.nest || nestMap || P.nestFrom)) && (!EVENTS[force].cond || EVENTS[force].cond());
   const key = ok ? force : pickEvent(); if(ok){ P.seenEv = P.seenEv||[]; P.seenEv.push(key); }
-  const E = EVENTS[key];
+  const E = EVENTS[key]; if(E.setup) E.setup();
+  drawBg($('#event canvas.bg'), null, .45);   // 층에 맞는 배경 (중류면 중류)
+  const chBox = $('#event .evChar'); chBox.innerHTML = ''; if(E.char) chBox.appendChild(sprite(E.char, 11));   // 인물 이벤트: 캐릭터 그림
   const im = $('#event .evImg'); if(E.img){ im.src = E.img; im.classList.add('on'); } else im.classList.remove('on');   // 이벤트 그림 (없으면 동굴 배경)
   show('event'); $('#event .evTitle').textContent = E.name; $('#event .evGold').textContent = `💠 ${P.gold}G`;
   $('#event .evText').textContent = E.text;
