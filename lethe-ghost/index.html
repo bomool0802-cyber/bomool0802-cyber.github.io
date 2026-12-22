@@ -2187,7 +2187,7 @@ function upd(u){
   b.querySelector('.lv').textContent = (u.boss ? 'BOSS' : u.elite ? 'ELITE' : u.hidden ? '히든' : 'Lv.'+(u.lvl||1)) + '  HP ' + Math.max(0,u.hp) + '/' + u.maxHp;
   f.style.width = (r*100)+'%'; f.className = 'fill hp '+hpClass(r);
   const st = [];
-  if(u.harden) st.push({ ico:'crystal', name:'수정화', desc:`방어력 +12<br>${u.permHarden ? '상시 유지' : '남은 턴: '+u.harden}` });
+  if(u.harden) st.push({ ico:'crystal', name:'수정화', desc:`방어력 +${hardDef(u)}<br>${u.permHarden ? '상시 유지' : '남은 턴: '+u.harden}` });
   if(u.atkDown) st.push({ ico:'i_slime', name:'점액', n:u.atkDown, desc:`끈적한 점액이 들러붙어 공격력 -${u.atkDown}<br>전투가 끝나면 사라짐` });
   if(u.regen && u.regen.length) st.push({ ico:'i_heal', name:'회복', desc:`R.E.D 포션 효과<br>턴이 끝날 때 체력 ${u.regen.reduce((a,g)=>a+g.amt,0)} 회복<br>남은 턴: ${Math.max(...u.regen.map(g=>g.left))}` });
   if(u.burn) st.push({ ico:'i_fire', name:'화상', n:u.burn, desc:`턴이 끝날 때 불 속성 피해 ${u.burn}<br>2턴마다 수치가 절반으로 줄어듦` });
@@ -2399,7 +2399,7 @@ async function playerTurn(act, foes){
   const crit = Math.random() < pCrit() + shellCrit + (sk && sk.critBonus || 0) + (t.deathEye ? .33 : 0);   // [죽음의 눈]: 받는 치명타 확률 +33%
   if(crit) flash('eye');
   const atk = Math.max(1, pAtk() - P.atkDown - (P.embed||0));
-  let dmg = Math.round(atk*mul) - (t.def - (t.defDown||0) + (t.harden?12:0) + (t.weakHarden?4:0));
+  let dmg = Math.round(atk*mul) - (t.def - (t.defDown||0) + hardDef(t) + (t.weakHarden?4:0));
   dmg = Math.max(1, dmg);
   // 속성 약점 (기본 공격은 무속성)
   const weakTo = e=>(t.weak && t.weak[e]) || 1;
@@ -2436,6 +2436,8 @@ async function playerTurn(act, foes){
 // "의/에게" 는 받침과 상관없으므로 그대로 붙임
 function josa2(w,p){ return w+p; }
 
+// [수정화] 방어력: 보통 +12, 거대 수정골렘의 상시 [수정화]는 +6
+const hardDef = u=>!u.harden ? 0 : (u.permHarden && u.key==='biggolem') ? 6 : 12;
 function pickMove(f){
   const rnd = a=>a[Math.floor(Math.random()*a.length)];
   if(f.key==='golem') return rnd(f.harden ? f.moves.filter(m=>m.fx!=='harden') : f.moves);
@@ -2536,7 +2538,7 @@ async function foeMove(f, mv, inCombo){
   if(mv.fx==='thumbOpen'){ f.thumbOpen = true; upd(f); await say(`[엄지 카포 콰트르 뇌횡]\n탄환이 없으면 피해량 -33%, 맞을 때마다 탄환 1개 감소`, 1000); return; }
   if(mv.fx==='harden'){
     f.harden = 2; f.node.classList.add('hard'); upd(f);
-    await say(`${f.name}의 몸이 수정으로 뒤덮였다!\n방어력이 12 올랐다. (${f.permHarden ? '상시' : '2턴'})`); return;
+    await say(`${f.name}의 몸이 수정으로 뒤덮였다!\n방어력이 ${hardDef(f)} 올랐다. (${f.permHarden ? '상시' : '2턴'})`); return;
   }
   if(mv.fx==='thorns'){
     f.thorns = mv.turns||2; upd(f);
