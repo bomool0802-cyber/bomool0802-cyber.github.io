@@ -1068,7 +1068,9 @@ let STAGES = 8;   // 층마다 7~9 사이로 새로 정함 (마지막은 보스)
 const NORMALS = ['slime','wolf','spirit','goblin'];   // 일반 몬스터: 1~2마리 무작위
 const SOLO_STAGES = 2;   // 1~2스테이지는 몬스터 1마리만
 const NEST_NORMALS = ['cslime','cwolf','cgob','scorpN'];   // 수정 둥지 층 일반 몬스터
-const inNest = ()=>typeof floor!=='undefined' && floor===2 && P && P.nest;
+// 수정 둥지는 층과 별개인 맵: 들어가면 nestMap = true, 클리어하면 들어오기 전 층 +1층으로
+let nestMap = false;
+const inNest = ()=>nestMap;
 const randGroup = (c)=>{ const pool = inNest() ? NEST_NORMALS : NORMALS; return Array.from({length: c<=SOLO_STAGES ? 1 : 1+Math.floor(Math.random()*2)}, ()=>pool[Math.floor(Math.random()*pool.length)]); };
 const SHOP_CHANCE = 0.25, TREASURE_CHANCE = 0.15, MAX_SHOPS = 2;
 const TEST_HIDDEN_STAGE = 0;   // 테스트용: 숫자를 넣으면 그 스테이지의 방이 전부 망각의 기억 (0 = 끔)
@@ -1350,6 +1352,8 @@ addEventListener('resize', fit); fit();
 
 /* ================= 게임 상태 ================= */
 let P = null, pos = 'start', visited = [], battleRooms = 0, metHidden = {}, floor = 1;
+// 수정 둥지로 들어가기: 지금 층을 기억해 두고 둥지 지도를 만듦
+function enterNest(){ P.nestFrom = floor; P.nest = false; nestMap = true; MAP = genMap(); pos = 'start'; visited = ['start']; showMap(); }
 const TEST_HIDDEN_RATE = 0;   // 테스트용: 히든 보스 확률 고정 (0 = 원래대로: 첫 전투방 1%, 방마다 +1%)
 const HIDDENS = ['mirror','thumb'];   // 히든 몬스터: 전투방마다 1%, 방마다 +1% (한 판에 각각 한 번)
 // 층별 몬스터 강화 (망각의 기억은 플레이어를 따라가므로 제외)
@@ -1373,7 +1377,7 @@ function buildSelect(){
       <tr><td>HP</td><td>${c.hp}</td></tr><tr><td>공격력</td><td>${c.atk}</td></tr>
       <tr><td>방어력</td><td>${c.def}</td></tr><tr><td>속도</td><td>${c.spd}</td></tr><tr><td>MP</td><td>${c.mp}</td></tr>`));
     card.appendChild(el('div','trait','✦ '+c.trait));
-    card.onclick = ()=>{ P = newPlayer(c); MAP = genMap(); battleRooms = 0; metHidden = {}; floor = 1; pos='start'; visited=['start']; pickSkill(); };
+    card.onclick = ()=>{ P = newPlayer(c); MAP = genMap(); battleRooms = 0; metHidden = {}; floor = 1; nestMap = false; pos='start'; visited=['start']; pickSkill(); };
     box.appendChild(card);
   });
 }
@@ -1442,7 +1446,7 @@ function useItemOutside(k){
 function showMap(){
   show('map');
   drawBg($('#map canvas.bg'), null, .45);   // 층마다 배경 (수정 둥지면 수정 동굴)
-  $('#mapTitle').textContent = inNest() ? `수정 둥지 · ${floor}층` : `레테의 하류 · ${floor}층`;
+  $('#mapTitle').textContent = inNest() ? '수정 둥지' : `레테의 하류 · ${floor}층`;
   const area = $('#mapArea'); area.innerHTML = '';
   const W = 720, H = 420;
   const at = n=>({ x: 44 + n.col*((W-88)/STAGES), y: 30 + (H-30)*(n.idx+1)/(n.n+1) });
@@ -1498,8 +1502,8 @@ const EVENTS = {
   nest:{ name:'수정 둥지', floors:[1], img:'ev_nest.jpg',
     text:'당신은 레테의 벽에서 반짝이는 구멍을 발견합니다…\n아마도 보스를 처치하면 들어가 볼 수 있을 것 같습니다.',
     choices:[
-      { t:'나중에 들어간다', sub:'다음 층이 수정 둥지로 바뀜',
-        run:async ()=>{ P.nest = true; await evSay('반짝이는 수정으로 덮여 있으니 분명히 좋은 것이 있을 겁니다.\n\n(보스를 쓰러뜨리면 다음 층은 수정 둥지가 됩니다)'); } },
+      { t:'나중에 들어간다', sub:'보스를 쓰러뜨린 뒤 수정 둥지로',
+        run:async ()=>{ P.nest = true; await evSay('반짝이는 수정으로 덮여 있으니 분명히 좋은 것이 있을 겁니다.\n\n(이 층의 보스를 쓰러뜨리면 수정 둥지로 들어가요.\n둥지를 돌파하면 다음 층으로 이어져요)'); } },
       { t:'무시한다', sub:'아무 일도 없음',
         run:async ()=>{ await evSay('그냥 무시하기로 합니다.'); } },
     ] },
@@ -1517,7 +1521,7 @@ const EVENTS = {
     ] },
 };
 function pickEvent(){
-  const can = Object.keys(EVENTS).filter(k=>EVENTS[k].floors.includes(floor) && !(k==='nest' && P.nest));
+  const can = Object.keys(EVENTS).filter(k=>EVENTS[k].floors.includes(floor) && !(k==='nest' && (P.nest || nestMap || P.nestFrom)));
   P.seenEv = P.seenEv || [];
   let fresh = can.filter(k=>!P.seenEv.includes(k));
   if(!fresh.length){ P.seenEv = P.seenEv.filter(k=>!can.includes(k)); fresh = can; }   // 다 봤으면 다시
@@ -1581,7 +1585,7 @@ async function enter(n){
   }
   const result = await battle(foes);
   if(result==='lose'){ gameOver(); return; }
-  if(n.type==='boss'){ floor < LAST_FLOOR ? floorClear() : clearGame(); return; }
+  if(n.type==='boss'){ if(nestMap) nestClear(); else if(P.nest) floorClear(true); else floor < LAST_FLOOR ? floorClear() : clearGame(); return; }
   if(n.type==='elite'){ eliteDrop(); return; }
   showMap();
 }
@@ -2410,7 +2414,7 @@ function retry(){
   runId++; closePause(); $('#bag').classList.remove('on'); $('#dev').classList.remove('on');
   $('#field').innerHTML = ''; $('#cmd').className = ''; $('#cmd').innerHTML = ''; skipFn = null;
   const er = $('#eliteReward'); if(er) er.remove();
-  P = newPlayer(CHARS[P.key]); floor = 1; MAP = genMap(); battleRooms = 0; metHidden = {}; pos = 'start'; visited = ['start'];
+  P = newPlayer(CHARS[P.key]); floor = 1; nestMap = false; MAP = genMap(); battleRooms = 0; metHidden = {}; pos = 'start'; visited = ['start'];
   pickSkill();
 }
 
@@ -2453,10 +2457,12 @@ function openDev(){
   lr.append(li, lb, hb, gb); box.appendChild(lr);
 
   // 층
-  box.appendChild(el('h4','',`층 (지금 ${floor}층)`));
+  box.appendChild(el('h4','', nestMap ? `층 (지금 수정 둥지 · ${P.nestFrom}층에서 들어옴)` : `층 (지금 ${floor}층)`));
   const fr = el('div','row');
   for(let f=1; f<=LAST_FLOOR; f++){ const b = el('button','btn'+(f===floor?' on':''), `${f}층 새 지도로 이동`); b.disabled = inBattle;
-    b.onclick = ()=>{ floor = f; MAP = genMap(); pos = 'start'; visited = ['start']; closeDev(); showMap(); }; fr.appendChild(b); }
+    b.onclick = ()=>{ floor = f; nestMap = false; MAP = genMap(); pos = 'start'; visited = ['start']; closeDev(); showMap(); }; fr.appendChild(b); }
+  const nb = el('button','btn'+(nestMap?' on':''), '수정 둥지로 이동'); nb.disabled = inBattle;
+  nb.onclick = ()=>{ closeDev(); enterNest(); }; fr.appendChild(nb);
   box.appendChild(fr);
 
   // 유물
@@ -2499,11 +2505,28 @@ function openDev(){
 
 /* ================= 끝 ================= */
 function gameOver(){
-  $('#overSub').innerHTML = `${P.name} · Lv.${P.lvl}<br>레테의 하류 ${floor}층에서 기억을 되찾지 못했다.<br>모든 것은 처음으로 돌아간다.`;
+  $('#overSub').innerHTML = `${P.name} · Lv.${P.lvl}<br>${nestMap ? '수정 둥지' : `레테의 하류 ${floor}층`}에서 기억을 되찾지 못했다.<br>모든 것은 처음으로 돌아간다.`;
   show('over');
 }
 // 층을 깨면 다음 층으로: 새 지도
-function floorClear(){
+// 수정 둥지 보스를 쓰러뜨리면: 들어오기 전 층 +1층으로 (마지막 층 다음이면 게임 클리어)
+function nestClear(){
+  const to = (P.nestFrom||floor) + 1;
+  if(to > LAST_FLOOR){ clearGame(); nestMap = false; return; }
+  $('#clearTitle').textContent = '수정 둥지 돌파!';
+  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} 어미 전갈을 쓰러뜨리고 둥지를 빠져나와 강을 따라 내려간다…<br>Lv.${P.lvl} · HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#ff9aa8">${to}층의 몬스터는 체력 ×${FLOOR_MUL[to].hp}, 공격력 ×${FLOOR_MUL[to].atk}</span>`;
+  $('#clearBtn').textContent = `레테의 하류 ${to}층으로 내려가기`;
+  $('#clearBtn').onclick = ()=>{ nestMap = false; floor = to; MAP = genMap(); pos = 'start'; visited = ['start']; showMap(); };
+  show('clear');
+}
+function floorClear(toNest){
+  if(toNest){   // 수정 둥지 이벤트를 골랐다면: 다음 층 대신 수정 둥지로
+    $('#clearTitle').textContent = `레테의 하류 ${floor}층 돌파!`;
+    $('#clearSub').innerHTML = `${josa(P.name,'은','는')} 거대 수정골렘을 쓰러뜨렸다.<br>벽의 반짝이던 구멍이 활짝 열려 있다…<br>Lv.${P.lvl} · HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#b9f3ff">수정 둥지를 돌파하면 ${floor+1}층으로 이어져요</span>`;
+    $('#clearBtn').textContent = '수정 둥지로 들어가기';
+    $('#clearBtn').onclick = enterNest;
+    show('clear'); return;
+  }
   $('#clearTitle').textContent = `레테의 하류 ${floor}층 돌파!`;
   $('#clearSub').innerHTML = `${josa(P.name,'은','는')} 거대 수정골렘을 쓰러뜨리고 강을 따라 더 깊이 내려간다…<br>Lv.${P.lvl} · HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#ff9aa8">${floor+1}층의 몬스터는 체력 ×${FLOOR_MUL[floor+1].hp}, 공격력 ×${FLOOR_MUL[floor+1].atk}</span>`;
   $('#clearBtn').textContent = `${floor+1}층으로 내려가기`;
@@ -2511,9 +2534,9 @@ function floorClear(){
   show('clear');
 }
 function clearGame(){
-  $('#clearTitle').textContent = '레테의 하류 돌파!';
+  $('#clearTitle').textContent = nestMap ? '수정 둥지 돌파!' : '레테의 하류 돌파!';
   $('#clearBtn').textContent = '처음부터 다시'; $('#clearBtn').onclick = ()=>show('title');
-  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} 거대 수정골렘을 쓰러뜨리고 강의 더 깊은 곳으로 향한다…<br>Lv.${P.lvl} · 남은 HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G${P.relics.length?'<br>유물: '+P.relics.map(k=>RELICS[k].name).join(', '):''}<br><br>— 1차 버전은 여기까지! —`;
+  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} ${nestMap ? '어미 전갈' : '거대 수정골렘'}을 쓰러뜨리고 강의 더 깊은 곳으로 향한다…<br>Lv.${P.lvl} · 남은 HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G${P.relics.length?'<br>유물: '+P.relics.map(k=>RELICS[k].name).join(', '):''}<br><br>— 1차 버전은 여기까지! —`;
   show('clear');
 }
 $('#overBtn').onclick = ()=>show('title');
