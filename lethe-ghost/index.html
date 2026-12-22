@@ -1431,8 +1431,8 @@ function enterNest(){ P.nestFrom = floor; P.nest = false; nestMap = true; MAP = 
 const TEST_HIDDEN_RATE = 0;   // 테스트용: 히든 보스 확률 고정 (0 = 원래대로: 첫 전투방 1%, 방마다 +1%)
 const HIDDENS = ['mirror','thumb'];   // 히든 몬스터: 전투방마다 1%, 방마다 +1% (한 판에 각각 한 번)
 // 층별 몬스터 강화 (망각의 기억은 플레이어를 따라가므로 제외)
-const LAST_FLOOR = 2;
-const FLOOR_MUL = { 1:{ hp:1, atk:1 }, 2:{ hp:1.5, atk:2 } };
+const LAST_FLOOR = 3;
+const FLOOR_MUL = { 1:{ hp:1, atk:1 }, 2:{ hp:1.5, atk:2 }, 3:{ hp:2, atk:2.5 } };   // 3층: 체력 ×2, 공격력 ×2.5
 function newPlayer(c){
   return { ...c, maxHp:c.hp, hp:c.hp, maxMp:c.mp, mp:c.mp, lvl:1, exp:0, expNext:20, gold:START_GOLD,
            items:{ red:0, blue:0 }, relics:[START_RELIC[c.key]], seedWins:0, regen:[], skills:[...START_SKILLS[c.key]], atkDown:0, hiddenBoss:false, cdn:{} };
@@ -1607,7 +1607,7 @@ function showMap(){
 /* ================= 이벤트 ('?' 칸, 대화창만) ================= */
 // 한 판에 같은 이벤트는 모든 이벤트를 다 본 뒤에만 다시 나옴
 const EVENTS = {
-  scroll:{ name:'버려진 스크롤', floors:[1,2], img:'ev_scroll.jpg',
+  scroll:{ name:'버려진 스크롤', floors:[1,2,3], img:'ev_scroll.jpg',
     text:'레테 위에 무언가가 떠다닙니다…\n자세히 보니 마법 스크롤이군요.\n아마 뱃사공에게 적당한 몫을 제공한다면 가져올 수도 있겠습니다.',
     choices:[
       { t:'몫을 준다', sub:'💠 50G → 마법 스크롤', ok:()=>P.gold>=50, no:'골드 부족',
@@ -1629,7 +1629,7 @@ const EVENTS = {
       { t:'무시한다', sub:'아무 일도 없음',
         run:async ()=>{ await evSay('그냥 무시하기로 합니다.'); } },
     ] },
-  rock:{ name:'수정바위', floors:[1,2],
+  rock:{ name:'수정바위', floors:[1,2,3],
     text:'당신의 앞에 아주 수상한 수정바위가 있습니다.',
     choices:[
       { t:'발로 찬다', sub:'66%: 💠 70G · 33%: ???',
@@ -1660,7 +1660,7 @@ async function evExp(n){   // 경험치 + 레벨 업
 }
 const hurt = n=>{ const d = Math.min(P.hp-1, n); P.hp -= d; return d; };   // 이벤트 피해로는 죽지 않음 (체력 1 남김)
 Object.assign(EVENTS, {
-  spring:{ name:'망각의 샘', floors:[1,2],
+  spring:{ name:'망각의 샘', floors:[1,2,3],
     text:'레테의 물이 고여 만든 작은 샘이 있습니다. 물빛이 이상하리만치 맑습니다…\n마시면 모든 상처가 나을 것 같지만, 무언가도 함께 잊어버릴 것 같습니다.',
     choices:[
       { t:'마신다', sub:'체력 모두 회복 · 최대 체력 -5',
@@ -1671,7 +1671,7 @@ Object.assign(EVENTS, {
           await evSay(`손끝이 시릴 만큼 차갑습니다. 조금 기운이 납니다.\n\n체력이 ${h} 회복됐다.`); } },
       { t:'지나간다', sub:'아무 일도 없음', run:async ()=>{ await evSay('잊고 싶지 않은 것이 아직 많습니다.'); } },
     ] },
-  chest:{ name:'떠내려온 상자', floors:[1,2],
+  chest:{ name:'떠내려온 상자', floors:[1,2,3],
     text:'강물에 반쯤 잠긴 낡은 상자가 바위에 걸려 있습니다.\n자물쇠는 녹슬어 금방이라도 부서질 것 같습니다.',
     choices:[
       { t:'연다', sub:'50%: 💠 30G · 30%: 유물 · 20%: ???',
@@ -1682,7 +1682,7 @@ Object.assign(EVENTS, {
           const res = await battle(['slime','slime']); if(res==='lose') return 'lose'; } },
       { t:'그냥 둔다', sub:'아무 일도 없음', run:async ()=>{ await evSay('남의 물건에 손대지 않기로 합니다.'); } },
     ] },
-  ghost:{ name:'길 잃은 망령', floors:[1,2],
+  ghost:{ name:'길 잃은 망령', floors:[1,2,3],
     text:'희미한 망령 하나가 강가를 맴돌고 있습니다.\n"여기가… 어디지…? 나는… 누구였더라…"',
     choices:[
       { t:'이야기를 들어준다', sub:'경험치 +20',
@@ -1691,7 +1691,7 @@ Object.assign(EVENTS, {
         run:async ()=>{ P.mp = P.maxMp; await evSay('"고마워… 이건 답례야."\n망령이 사라진 자리에 푸른 빛이 남습니다.\n\nMP를 모두 회복했다.'); } },
       { t:'무시한다', sub:'아무 일도 없음', run:async ()=>{ await evSay('망령의 목소리가 등 뒤에서 점점 멀어집니다.'); } },
     ] },
-  vein:{ name:'수정 광맥', floors:[1,2],
+  vein:{ name:'수정 광맥', floors:[1,2,3],
     text:'벽 한쪽에 굵은 수정 광맥이 드러나 있습니다.\n날카로운 결정이 손을 베기 딱 좋아 보입니다.',
     choices:[
       { t:'조금 캔다', sub:'체력 -10% · 💠 40G',
@@ -1710,7 +1710,7 @@ Object.assign(EVENTS, {
           const r = await battle(['goblin']); if(r==='lose') return 'lose'; P.gold += 30; await evSay('고블린이 숨겨 둔 주머니를 찾았다.\n💠 30G를 더 얻었다.'); } },
       { t:'지나간다', sub:'아무 일도 없음', run:async ()=>{ await evSay('고블린은 당신이 사라질 때까지 노려봅니다.'); } },
     ] },
-  mirror:{ name:'기억의 거울', floors:[1,2],
+  mirror:{ name:'기억의 거울', floors:[1,2,3],
     text:'수정으로 된 커다란 거울이 서 있습니다.\n거울 속의 당신이 당신보다 한 박자 늦게 움직입니다.',
     choices:[
       { t:'들여다본다', sub:'???',
@@ -1723,7 +1723,7 @@ Object.assign(EVENTS, {
         run:async ()=>{ const d = hurt(10); P.gold += 25; await evSay(`쨍그랑! 파편에 긁혔지만, 조각이 값나가 보입니다.\n\n체력 -${d}, 💠 25G를 얻었다.`); } },
       { t:'외면한다', sub:'아무 일도 없음', run:async ()=>{ await evSay('거울 속의 당신이 계속 이쪽을 보고 있는 것 같습니다.'); } },
     ] },
-  shroom:{ name:'빛나는 버섯', floors:[1,2],
+  shroom:{ name:'빛나는 버섯', floors:[1,2,3],
     text:'동굴 바닥에 보라색으로 빛나는 버섯 무리가 자라 있습니다.\n맛있어 보이기도 하고… 위험해 보이기도 합니다.',
     choices:[
       { t:'먹는다', sub:'40%: 최대 체력 +10 · 30%: MP 회복 · 30%: 체력 -15',
@@ -1734,7 +1734,7 @@ Object.assign(EVENTS, {
       { t:'캐서 챙긴다', sub:'💠 15G', run:async ()=>{ P.gold += 15; await evSay('상점에서 비싸게 팔 수 있을 것 같습니다.\n\n💠 15G를 얻었다.'); } },
       { t:'지나간다', sub:'아무 일도 없음', run:async ()=>{ await evSay('모르는 버섯은 먹지 않는 게 좋습니다.'); } },
     ] },
-  merchant:{ name:'떠도는 상인', floors:[1,2],
+  merchant:{ name:'떠도는 상인', floors:[1,2,3],
     text:'커다란 짐을 진 상인이 강가에서 쉬고 있습니다.\n"오, 손님! 이런 곳에서 다 만나네. 좋은 물건 있는데 볼래?"',
     choices:[
       { t:'수상한 꾸러미를 산다', sub:'💠 60G → 무작위 유물', ok:()=>P.gold>=60, no:'골드 부족 (60G)',
@@ -1743,7 +1743,7 @@ Object.assign(EVENTS, {
         run:async ()=>{ P.gold -= 30; P.items.red += 2; P.items.blue += 1; await evSay('"이건 확실한 물건이지. 몸조심하라고!"\n\nR.E.D 포션 2개, B.L.U.E 포션 1개를 얻었다.'); } },
       { t:'그냥 간다', sub:'아무 일도 없음', run:async ()=>{ await evSay('"다음에 또 보자고, 살아 있다면 말이야!"'); } },
     ] },
-  altar:{ name:'수정 제단', floors:[2],
+  altar:{ name:'수정 제단', floors:[2,3],
     text:'수정으로 깎은 오래된 제단이 있습니다.\n제단 위에 "바쳐라, 그러면 얻으리라"라는 글이 새겨져 있습니다.',
     choices:[
       { t:'피를 바친다', sub:'최대 체력 -10 · 공격력 +3',
@@ -1753,7 +1753,7 @@ Object.assign(EVENTS, {
         run:async ()=>{ P.gold -= 50; P.def += 2; await evSay('금화가 제단 속으로 녹아듭니다. 피부가 수정처럼 단단해집니다.\n\n방어력 +2'); } },
       { t:'그냥 간다', sub:'아무 일도 없음', run:async ()=>{ await evSay('대가 없는 힘은 없습니다. 당신은 발걸음을 돌립니다.'); } },
     ] },
-  whisper:{ name:'레테의 속삭임', floors:[2],
+  whisper:{ name:'레테의 속삭임', floors:[2,3],
     text:'강물 소리 사이로 누군가 속삭입니다.\n"잊어… 다 잊으면 편해질 거야…"\n머리가 멍해집니다.',
     choices:[
       { t:'귀를 기울인다', sub:'레벨 +1 · 골드 절반을 잃음',
@@ -2753,7 +2753,15 @@ function openDev(){
   box.appendChild(el('h3','','개발자 창'));
   box.appendChild(el('div','note','0802를 다시 누르거나 Esc로 닫아요.'));
   const c = el('button','btn','닫기'); c.id = 'devClose'; c.onclick = closeDev; box.appendChild(c);
-  if(!P){ box.appendChild(el('p','note','<br>캐릭터를 고른 뒤에 쓸 수 있어요.')); $('#dev').classList.add('on'); return; }
+  // 캐릭터 해금 (시작 화면·캐릭터 선택 화면에서도 쓸 수 있음)
+  box.appendChild(el('h4','','캐릭터 해금'));
+  const ur = el('div','row');
+  const cu = el('button','btn'+(chrisUnlocked()?' on':''), chrisUnlocked() ? '✓ 크리스티나 해금됨' : '크리스티나 해금');
+  cu.onclick = ()=>{ unlockChris(); if($('#select').classList.contains('on')) buildSelect(); openDev(); };
+  const cl = el('button','btn','해금 취소'); cl.disabled = !chrisUnlocked();
+  cl.onclick = ()=>{ try{ localStorage.removeItem('lethe-chris'); }catch(e){} if($('#select').classList.contains('on')) buildSelect(); openDev(); };
+  ur.append(cu, cl); box.appendChild(ur);
+  if(!P){ box.appendChild(el('p','note','<br>나머지 기능은 캐릭터를 고른 뒤에 쓸 수 있어요.')); $('#dev').classList.add('on'); return; }
   const inBattle = $('#battle').classList.contains('on');
 
   // 레벨
@@ -2772,8 +2780,6 @@ function openDev(){
     b.onclick = ()=>{ floor = f; nestMap = false; MAP = genMap(); pos = 'start'; visited = ['start']; closeDev(); showMap(); }; fr.appendChild(b); }
   const nb = el('button','btn'+(nestMap?' on':''), '수정 둥지로 이동'); nb.disabled = inBattle;
   nb.onclick = ()=>{ closeDev(); enterNest(); }; fr.appendChild(nb);
-  const cb = el('button','btn'+(chrisUnlocked()?' on':''), chrisUnlocked() ? '크리스티나 해금됨' : '크리스티나 해금');
-  cb.onclick = ()=>{ unlockChris(); openDev(); }; fr.appendChild(cb);
   // 동료 (최대 2명, 3대3 전투 시험용)
   box.appendChild(el('h4','',`동료 (${(P.party||[]).map(a=>a.name).join(', ') || '없음'})`));
   const pr = el('div','row');
