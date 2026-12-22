@@ -137,8 +137,9 @@ button{font-family:inherit;cursor:pointer}
 @keyframes fl{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-46px);opacity:0}}
 
 .hpbox{position:absolute;width:228px;padding:8px 12px 8px 14px;font-size:15px;transition:opacity .4s}
-.hpbox .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
-.hpbox .nm{font-size:17px}
+.hpbox .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:5px}
+.hpbox .nm{font-size:17px;white-space:nowrap}
+.hpbox .nm.long{font-size:14px}
 .hpbox .lv{font-size:13px;white-space:nowrap}
 .statbox{position:absolute;display:none;align-items:center;gap:6px;padding:6px 10px 6px 8px;border-width:3px;border-radius:8px;transition:opacity .4s}
 .statbox .cap{font-size:11px;color:#6a4fb0;margin-right:2px}
@@ -227,6 +228,17 @@ button{font-family:inherit;cursor:pointer}
 .endTitle{position:absolute;left:0;right:0;top:150px;text-align:center;font-family:'Galmuri14','Galmuri11',monospace;font-size:40px;text-shadow:4px 4px 0 #1a1630}
 .endSub{position:absolute;left:0;right:0;top:220px;text-align:center;color:#c9b6ff;font-size:16px;line-height:1.8;text-shadow:2px 2px 0 #1a1630}
 /* 히든 보스 등장 이벤트: 실루엣 */
+/* 이벤트 (대화창만) */
+#event .bg{opacity:.55}
+#event .evImg{position:absolute;left:0;top:-120px;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:none}
+#event .evImg.on{display:block}
+#event .evTitle{position:absolute;top:34px;left:0;right:0;text-align:center;color:#e8f7ff;font-size:26px;letter-spacing:3px;text-shadow:3px 3px 0 #1a1630,0 0 14px #b48cff}
+#event .evGold{position:absolute;top:22px;right:26px;color:#ffd84a;font-size:15px;text-shadow:2px 2px 0 #1a1630}
+#event .evWrap{position:absolute;left:14px;right:14px;bottom:14px;display:flex;flex-direction:column;gap:14px}
+#event .evText{min-height:130px;padding:16px 22px;font-size:18px;line-height:1.6;white-space:pre-wrap}
+#event .evChoices{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-right:6px}
+#event .evChoices .btn{min-width:300px;text-align:left}
+#event .evChoices .btn small{display:block;font-size:12px;color:#6a4fb0;margin-top:2px}
 #hiddenEv{background:#06040e}
 #hiddenEv .bg{opacity:.25}
 #hiddenEv .hvSil{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);opacity:0;animation:silIn 2.2s ease-out .3s forwards}
@@ -291,6 +303,17 @@ button{font-family:inherit;cursor:pointer}
     <canvas class="bg px" width="768" height="576"></canvas>
     <h2 class="sph">강바닥에 반쯤 묻힌 상자를 열었다…</h2>
     <div id="tCard" class="box"></div>
+  </section>
+
+  <section id="event" class="screen">
+    <canvas class="bg px" width="768" height="576"></canvas>
+    <img class="evImg" alt="">
+    <div class="evTitle"></div>
+    <div class="evGold"></div>
+    <div class="evWrap">
+      <div class="evChoices"></div>
+      <div class="evText box"></div>
+    </div>
   </section>
 
   <section id="hiddenEv" class="screen">
@@ -517,6 +540,24 @@ goblin:[
 "......kLk.kLk.......",
 ".....kLLk.kLLk......",
 ".....kkkk.kkkk......"],
+i_poison:[
+"...k....",
+"..kLk...",
+"..kLk...",
+".kLLLk..",
+"kLLlLLk.",
+"kLLLlLk.",
+".kLLLk..",
+"..kkk..."],
+i_thorn:[
+"k..k..k.",
+"kk.k.kk.",
+".kkkkk..",
+"kkmmmkk.",
+".kmmmk..",
+"kkmmmkk.",
+".kkkkk..",
+"k..k..k."],
 i_bleed:[
 "...k....",
 "..krk...",
@@ -745,6 +786,19 @@ chest:[
 "knnnnnnk",
 "knnnnnnk",
 "kkkkkkkk"],
+quest:[
+"...kkkkk...",
+"..kyyyyyk..",
+".kyykkkyyk.",
+".kyk...kyyk",
+"..k...kyyk.",
+".....kyyk..",
+"....kyyk...",
+"....kyyk...",
+".....kk....",
+"....kyyk...",
+"....kyyk...",
+".....kk...."],
 swords:[
 "w...........w",
 "aw.........wa",
@@ -786,7 +840,8 @@ const IMG = { lot:{ src:'lot.png', w:20*282/340, h:20 }, sora:{ src:'sora.png', 
   biggolem:{ src:'biggolem.png', w:24*351/340, h:24 },
   thumb:{ src:'thumb.png', w:21*227/340, h:21 },
   goblin:{ src:'goblin.png', w:20*294/300, h:20 }, spirit:{ src:'spirit.png', w:18*138/300, h:18 },
-  wolf:{ src:'wolf.png', w:22, h:22*215/320 }, golem:{ src:'golem.png', w:22, h:22*338/300 } };
+  wolf:{ src:'wolf.png', w:22, h:22*215/320 }, golem:{ src:'golem.png', w:22, h:22*338/300 },
+  ferry:{ src:'ferry.png', w:22*255/340, h:22 }, scorp:{ src:'scorp.png', w:24, h:24*300/349 } };
 function dims(name){ if(IMG[name]) return { w:IMG[name].w, h:IMG[name].h }; const r = SPR[name]; return { w:Math.max(...r.map(x=>x.length)), h:r.length }; }
 function sprite(name, px, flip){
   if(IMG[name]){
@@ -851,8 +906,12 @@ function crystal(g,x,y,s,purple){
 }
 // 배경 그림 (사용자가 준 동굴 그림): 화면을 꽉 채우게 가운데 기준으로 잘라 그림
 const BG = new Image(); BG.src = 'bg.jpg';
+window.BG_MAIN = BG;
+const NEST_BG = new Image(); NEST_BG.src = 'ev_nest.jpg';   // 수정 둥지 층 배경
 function drawBg(cv, platforms, dim=0){
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, k = W/256;
+  let nest = false; try{ nest = !!(P && inNest()); }catch(e){}   // 시작할 때는 P가 아직 없음
+  const BG = nest ? NEST_BG : window.BG_MAIN;
   const paint = ()=>{
     g.imageSmoothingEnabled = false;
     if(BG.complete && BG.naturalWidth){
@@ -899,6 +958,14 @@ const FOES = {
   // 엘리트 (능력치 그대로, 이기면 보물방 보상)
   golem:{ name:'수정골렘', hp:140, spd:2, exp:30, gold:15, elite:true,
           moves:[{n:'내려치기',p:15},{n:'태클',p:20},{n:'수정파 발산',p:15,all:true,el:'땅'},{n:'수정화',fx:'harden'}] },
+  // 엘리트: 망각의 뱃사공 (불 1.5배, 물 0.5배)
+  ferry:{ name:'망각의 뱃사공', hp:120, def:3, spd:5, exp:30, gold:20, elite:true, weak:{'불':1.5,'물':.5},
+          intro:'안개 낀 강 위로 낡은 나룻배가 미끄러져 온다. "건너려면… 값을 치러야지."',
+          moves:[{n:'망각의 물결',p:9,el:'물',all:true,wetP:2},{n:'노 내려치기',p:14,el:'물'},{n:'뱃삯 징수',p:8,el:'어둠',steal:5},{n:'망각의 노래',fx:'seal'}] },
+  // 엘리트: 수정 전갈 (물 1.5배, 땅 0.5배)
+  scorp:{ name:'수정 전갈', hp:110, def:6, spd:7, exp:30, gold:20, elite:true, weak:{'물':1.5,'땅':.5},
+          intro:'수정 더미가 들썩이더니, 독이 맺힌 꼬리가 천천히 치켜든다',
+          moves:[{n:'집게 찍기',p:12,disarm:1},{n:'수정 독침',p:7,el:'땅',poison:3},{n:'가시 세우기',fx:'thorns'}] },
   // 하류 보스: 거대 수정골렘 (땅·불 0.6배, 물 1.5배)
   biggolem:{ name:'거대 수정골렘', hp:250, def:5, spd:3, exp:40, gold:40, boss:true, drop:'heart', weak:{'땅':.6,'불':.6,'물':1.5},
           intro:'태산과도 같은 골렘이 당신의 앞을 막아선다',
@@ -982,11 +1049,44 @@ const ITEMS = {
 let STAGES = 8;   // 층마다 7~9 사이로 새로 정함 (마지막은 보스)
 const NORMALS = ['slime','wolf','spirit','goblin'];   // 일반 몬스터: 1~2마리 무작위
 const SOLO_STAGES = 2;   // 1~2스테이지는 몬스터 1마리만
-const randGroup = (c)=>Array.from({length: c<=SOLO_STAGES ? 1 : 1+Math.floor(Math.random()*2)}, ()=>NORMALS[Math.floor(Math.random()*NORMALS.length)]);
+const NEST_NORMALS = ['spirit'];   // 수정 둥지 층: 수정 몬스터만
+const inNest = ()=>typeof floor!=='undefined' && floor===2 && P && P.nest;
+const randGroup = (c)=>{ const pool = inNest() ? NEST_NORMALS : NORMALS; return Array.from({length: c<=SOLO_STAGES ? 1 : 1+Math.floor(Math.random()*2)}, ()=>pool[Math.floor(Math.random()*pool.length)]); };
 const SHOP_CHANCE = 0.25, TREASURE_CHANCE = 0.15, MAX_SHOPS = 2;
 const TEST_HIDDEN_STAGE = 0;   // 테스트용: 숫자를 넣으면 그 스테이지의 방이 전부 망각의 기억 (0 = 끔)
 let MAP = [];
+// 일반 전투가 아닌 칸(상점·보물·엘리트)이 최대한 붙지 않게: 지도를 여러 번 만들어 가장 덜 붙은 것을 고름
+const SPECIAL = t=>t==='shop' || t==='treasure' || t==='elite' || t==='event';
+function mapClump(m){
+  const by = {}; m.forEach(n=>by[n.id]=n);
+  let s = 0;
+  m.forEach(n=>{ if(!SPECIAL(n.type)) return;
+    n.next.forEach(id=>{ if(SPECIAL(by[id].type)) s += 2; });                                   // 길로 바로 이어짐
+    const nb = m.find(o=>o.col===n.col && o.idx===n.idx+1); if(nb && SPECIAL(nb.type)) s += 1;  // 같은 스테이지에서 위아래로 붙음
+  });
+  return s;
+}
 function genMap(){
+  let best = null, bestS = Infinity;
+  const evN = 4 + Math.floor(Math.random()*3);   // 이벤트 칸 수는 먼저 정해 둠 (덜 붙은 지도를 고를 때 적은 쪽으로 쏠리지 않게)
+  for(let i=0; i<60 && bestS>0; i++){ const m = genMap1(evN), sc = mapClump(m); if(sc < bestS){ best = m; bestS = sc; } }
+  // 마무리: 같은 스테이지의 일반 전투방과 자리를 바꿔 더 떨어뜨림 (스테이지가 같으니 상점·엘리트 위치 규칙은 그대로)
+  const swap = (x,y)=>{ const kx = { type:x.type, label:x.label, foes:x.foes }, ky = { type:y.type, label:y.label, foes:y.foes };
+    Object.assign(x, ky); Object.assign(y, kx); if(!x.foes) delete x.foes; if(!y.foes) delete y.foes; };
+  for(let pass=0, moved=true; pass<4 && moved && bestS>0; pass++){
+    moved = false;
+    best.filter(n=>SPECIAL(n.type)).forEach(n=>{
+      best.filter(o=>o.col===n.col && o.type==='battle').forEach(o=>{
+        if(!SPECIAL(n.type)) return;
+        swap(n,o); const sc = mapClump(best);
+        if(sc < bestS){ bestS = sc; moved = true; } else swap(n,o);
+      });
+    });
+  }
+  STAGES = Math.max(...best.map(n=>n.col));
+  return best;
+}
+function genMap1(evN){
   const pick = a=>a[Math.floor(Math.random()*a.length)];
   const cols = [[{ id:'start', col:0, idx:0, n:1, type:'start', label:'레테의 끝', next:[] }]];
   STAGES = 7 + Math.floor(Math.random()*3);
@@ -997,7 +1097,8 @@ function genMap(){
       if(c===STAGES) return { id, col:c, idx:i, n, type:'boss', label:'거대 수정골렘', foes:['biggolem'], next:[] };
       if(c===TEST_HIDDEN_STAGE) return { id, col:c, idx:i, n, type:'battle', label:'???', foes:['mirror'], next:[] };
       const roll = c>1 ? Math.random() : 1;                       // 첫 방은 항상 전투
-      if(roll < SHOP_CHANCE + TREASURE_CHANCE && roll >= SHOP_CHANCE) return { id, col:c, idx:i, n, type:'treasure', label:'보물', next:[] };
+      const TC = inNest() ? TREASURE_CHANCE*2 : TREASURE_CHANCE;   // 수정 둥지는 보물방 2배
+      if(roll < SHOP_CHANCE + TC && roll >= SHOP_CHANCE) return { id, col:c, idx:i, n, type:'treasure', label:'보물', next:[] };
       return roll < SHOP_CHANCE ? { id, col:c, idx:i, n, type:'shop', label:'상점', next:[] }
                   : { id, col:c, idx:i, n, type:'battle', label:'전투', foes:randGroup(c), next:[] };
     }));
@@ -1019,13 +1120,18 @@ function genMap(){
   // 길 잇기: 각 칸은 다음 스테이지의 가까운 1~2칸과 연결, 모든 칸은 들어오는 길이 1개 이상
   // 엘리트: 5스테이지부터 보스 전까지 딱 2개 (되도록 서로 다른 스테이지에)
   const lateNodes = cols.slice(5, STAGES).flat();
-  const ELITES = 2, mkElite = n=>{ Object.assign(n, { type:'elite', label:'엘리트', foes:['golem'] }); };
+  const ELITES = 2, eliteKinds = inNest() ? ['golem','scorp'] : ['golem','ferry','scorp'];
+  for(let i=eliteKinds.length-1; i>0; i--){ const j = Math.floor(Math.random()*(i+1)); [eliteKinds[i], eliteKinds[j]] = [eliteKinds[j], eliteKinds[i]]; }   // 고르게 섞기
+  let ek = 0; const mkElite = n=>{ Object.assign(n, { type:'elite', label:'엘리트', foes:[eliteKinds[(ek++) % eliteKinds.length]] }); };
   let pool = lateNodes.filter(n=>n.type==='battle').sort(()=>Math.random()-.5);
   if(pool.length < ELITES) pool = pool.concat(lateNodes.filter(n=>n!==lateShop && n.type!=='battle').sort(()=>Math.random()-.5));
   const chosen = [];
   pool.forEach(n=>{ if(chosen.length < ELITES && !chosen.some(m=>m.col===n.col)) chosen.push(n); });
   pool.forEach(n=>{ if(chosen.length < ELITES && !chosen.includes(n)) chosen.push(n); });
   chosen.forEach(mkElite);
+  // 이벤트 '?' 칸: 한 층에 4~6개, 일반 전투방 중에서 (첫 스테이지는 늘 전투)
+  const evPool = cols.slice(2, STAGES).flat().filter(n=>n.type==='battle').sort(()=>Math.random()-.5);
+  evPool.slice(0, evN).forEach(n=>{ Object.assign(n, { type:'event', label:'?' }); delete n.foes; });
   // 길 잇기: 서로 엇갈리는(X자) 길이 생기지 않게
   for(let c=0; c<STAGES; c++){
     const A = cols[c], B = cols[c+1];
@@ -1202,7 +1308,7 @@ const BGM = (()=>{
     tiger:[['shot'],['shot',.12],['shot',.24],['fire',.3],['boom',.5],['swish',.7],['boom',.9]],
     shot:[['shot']], claw:[['swish']], impact:[['thud']], slam:[['boom']], goo:[['goo']], drop:[['goo']], bite:[['bite']],
     rock:[['swish'],['rock',.15]], beam:[['beam']], club:[['swish'],['thud',.1]], crystalwave:[['chime'],['boom',.15]],
-    ghost:[['ghost']], steal:[['ghost'],['swish',.1]], tri:[['shot'],['shot',.15],['shot',.3]], blast:[['shot'],['boom',.1]],
+    ghost:[['ghost']], ripple:[['water'],['water',.25],['water',.5]], steal:[['ghost'],['swish',.1]], tri:[['shot'],['shot',.15],['shot',.3]], blast:[['shot'],['boom',.1]],
     flurry:[['swish'],['swish',.08],['swish',.16],['swish',.24],['thud',.32]], buff:[['buff']], crystal:[['chime']], load:[['load']],
     embed:[['chime'],['thud',.1]],
   };
@@ -1218,7 +1324,7 @@ const BGM = (()=>{
 })();
 BGM.play('title');
 addEventListener('click', e=>{ if(e.target.closest && e.target.closest('.btn,.card')) BGM.sfx('ui'); });
-const SCREEN_BGM = { title:'title', select:'title', skillpick:'title', map:'explore', treasure:'explore', shop:'shop', battle:'battle', over:'over', clear:'clear' };
+const SCREEN_BGM = { title:'title', select:'title', skillpick:'title', map:'explore', treasure:'explore', event:'explore', shop:'shop', battle:'battle', over:'over', clear:'clear' };
 function show(id){ if(SCREEN_BGM[id] && !(id==='battle' && BGM_LOCK)) BGM.play(SCREEN_BGM[id]); document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); $('#hud').style.display = $('#relicRow').style.display = (id==='map'||id==='shop')?'flex':'none'; if(id==='map'||id==='shop') hud(); }
 function fit(){ const s=Math.min(innerWidth/768, innerHeight/576); $('#stage').style.transform=`scale(${s})`; }
 addEventListener('resize', fit); fit();
@@ -1316,7 +1422,8 @@ function useItemOutside(k){
 /* ================= 맵 (슬더스 방식) ================= */
 function showMap(){
   show('map');
-  $('#mapTitle').textContent = `레테의 하류 · ${floor}층`;
+  drawBg($('#map canvas.bg'), null, .45);   // 층마다 배경 (수정 둥지면 수정 동굴)
+  $('#mapTitle').textContent = inNest() ? `수정 둥지 · ${floor}층` : `레테의 하류 · ${floor}층`;
   const area = $('#mapArea'); area.innerHTML = '';
   const W = 720, H = 420;
   const at = n=>({ x: 44 + n.col*((W-88)/STAGES), y: 30 + (H-30)*(n.idx+1)/(n.n+1) });
@@ -1331,7 +1438,7 @@ function showMap(){
     [['#120c26','8'], [live ? '#7bd6ff' : '#e2d6ff','4']].forEach(([col,w])=>{
       const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
       ln.setAttribute('x1',a.x); ln.setAttribute('y1',a.y); ln.setAttribute('x2',b.x); ln.setAttribute('y2',b.y);
-      ln.setAttribute('stroke', col); ln.setAttribute('stroke-width', w); ln.setAttribute('stroke-linecap','round');
+      ln.setAttribute('stroke', col); ln.setAttribute('stroke-width', w); ln.setAttribute('stroke-linecap','butt'); ln.setAttribute('shape-rendering','crispEdges');
       ln.setAttribute('stroke-dasharray','8 8');
       svg.appendChild(ln);
     });
@@ -1342,7 +1449,7 @@ function showMap(){
     d.style.left = p.x+'px'; d.style.top = p.y+'px';
     const ic = el('div','ic');
     const f0 = n.foes && n.foes[0];
-    const spr = { start:['flag',4], battle:['swords',3.2], shop:['npc',2.6], treasure:['chest',5], elite:['skull',3.6], boss:['biggolem',2.1] }[n.type];
+    const spr = { start:['flag',4], battle:['swords',3.2], shop:['npc',2.6], treasure:['chest',5], elite:['skull',3.6], event:['quest',3.4], boss:['biggolem',2.1] }[n.type];
     const im = sprite(spr[0], spr[1]);
     ic.appendChild(im);
     d.appendChild(ic); d.appendChild(el('div','lb', n.label));
@@ -1352,6 +1459,76 @@ function showMap(){
     area.appendChild(d);
   });
 }
+/* ================= 이벤트 ('?' 칸, 대화창만) ================= */
+// 한 판에 같은 이벤트는 모든 이벤트를 다 본 뒤에만 다시 나옴
+const EVENTS = {
+  scroll:{ name:'버려진 스크롤', floors:[1,2], img:'ev_scroll.jpg',
+    text:'레테 위에 무언가가 떠다닙니다…\n자세히 보니 마법 스크롤이군요.\n아마 뱃사공에게 적당한 몫을 제공한다면 가져올 수도 있겠습니다.',
+    choices:[
+      { t:'몫을 준다', sub:'💠 50G → 마법 스크롤', ok:()=>P.gold>=50, no:'골드 부족',
+        run:async ()=>{ P.gold -= 50;
+          await evSay('어디선가 본 것 같은 뱃사공이 당신을 태워 줍니다.\n"몫을 준비해 두시게… 그렇지 않다면 자네의 머리가 내 몫이 될 테지…"\n뱃사공은 그렇게 말하며 당신에게 스크롤을 건져 줍니다.\n\n💠 50G를 내고 마법 스크롤을 얻었다!');
+          return 'scroll'; } },
+      { t:'그냥 간다', sub:'아무 일도 없음',
+        run:async ()=>{ await evSay('당신은 그냥 지나가기로 합니다.\n"…아쉽군. 다음에는 꼭 이용해 주시게…"'); } },
+      { t:'배를 빼앗는다', sub:'망각의 뱃사공과 전투 → 이기면 마법 스크롤',
+        run:async ()=>{ await evSay('"…이런 거지 같은 자식… 죽여 주마."');
+          const r = await battle(['ferry']); if(r==='lose') return 'lose';
+          await evSay('뱃사공이 쓰러진 자리에 젖은 스크롤이 남았다.\n마법 스크롤을 얻었다!'); return 'scroll'; } },
+    ] },
+  nest:{ name:'수정 둥지', floors:[1], img:'ev_nest.jpg',
+    text:'당신은 레테의 벽에서 반짝이는 구멍을 발견합니다…\n아마도 보스를 처치하면 들어가 볼 수 있을 것 같습니다.',
+    choices:[
+      { t:'나중에 들어간다', sub:'다음 층이 수정 둥지로 바뀜',
+        run:async ()=>{ P.nest = true; await evSay('반짝이는 수정으로 덮여 있으니 분명히 좋은 것이 있을 겁니다.\n\n(보스를 쓰러뜨리면 다음 층은 수정 둥지가 됩니다)'); } },
+      { t:'무시한다', sub:'아무 일도 없음',
+        run:async ()=>{ await evSay('그냥 무시하기로 합니다.'); } },
+    ] },
+  rock:{ name:'수정바위', floors:[1,2],
+    text:'당신의 앞에 아주 수상한 수정바위가 있습니다.',
+    choices:[
+      { t:'발로 찬다', sub:'66%: 💠 70G · 33%: ???',
+        run:async ()=>{
+          if(Math.random() < .66){ P.gold += 70;
+            await evSay('쾅! 발끝이 저릿하다…\n수정바위가 쩍 갈라지며 안에서 반짝이는 골드가 쏟아져 나온다!\n\n💠 70G를 얻었다!'); return; }
+          await evSay('쾅! …바위가 꿈틀거린다.\n아니, 바위가 아니었다!\n잠에서 깬 수정골렘이 몸을 일으킨다!');
+          const r = await battle(['golem']); if(r==='lose') return 'lose'; } },
+      { t:'무시한다', sub:'아무 일도 없음',
+        run:async ()=>{ await evSay('괜히 건드려서 좋을 건 없다.\n당신은 수상한 바위를 뒤로하고 걸음을 옮긴다.'); } },
+    ] },
+};
+function pickEvent(){
+  const can = Object.keys(EVENTS).filter(k=>EVENTS[k].floors.includes(floor) && !(k==='nest' && P.nest));
+  P.seenEv = P.seenEv || [];
+  let fresh = can.filter(k=>!P.seenEv.includes(k));
+  if(!fresh.length){ P.seenEv = P.seenEv.filter(k=>!can.includes(k)); fresh = can; }   // 다 봤으면 다시
+  const k = fresh[Math.floor(Math.random()*fresh.length)]; P.seenEv.push(k); return k;
+}
+// 대화창에 글을 띄우고 [계속]을 누를 때까지 기다림
+function evSay(text){
+  return new Promise(res=>{
+    show('event'); $('#event .evGold').textContent = `💠 ${P.gold}G`;
+    $('#event .evText').textContent = text;
+    const box = $('#event .evChoices'); box.innerHTML = '';
+    const b = el('button','btn','계속'); b.style.minWidth = '160px'; b.style.textAlign = 'center'; b.onclick = ()=>res(); box.appendChild(b);
+  });
+}
+async function openEvent(){
+  const E = EVENTS[pickEvent()];
+  const im = $('#event .evImg'); if(E.img){ im.src = E.img; im.classList.add('on'); } else im.classList.remove('on');   // 이벤트 그림 (없으면 동굴 배경)
+  show('event'); $('#event .evTitle').textContent = E.name; $('#event .evGold').textContent = `💠 ${P.gold}G`;
+  $('#event .evText').textContent = E.text;
+  const c = await new Promise(res=>{
+    const box = $('#event .evChoices'); box.innerHTML = '';
+    E.choices.forEach(ch=>{ const can = !ch.ok || ch.ok();
+      const b = el('button','btn', `${ch.t}<small>${can ? ch.sub : ch.no}</small>`); b.disabled = !can; b.onclick = ()=>res(ch); box.appendChild(b); });
+  });
+  const out = await c.run();
+  if(out==='lose'){ gameOver(); return; }
+  if(out==='scroll'){ if(scrollOptions().length) return pickSkill(showMap, true); await evSay('…하지만 더 배울 스킬이 없다.'); }
+  showMap();
+}
+
 // 히든 보스가 걸리면: 실루엣과 함께 특수 이벤트
 const HIDDEN_EV = {
   mirror:{ txt:'강물 위에 낯익은 그림자가 비친다…<br>그것은 당신과 똑같은 모습을 하고 서 있다.', cls:'' },
@@ -1374,6 +1551,7 @@ async function enter(n){
   pos = n.id; visited.push(n.id);
   if(n.type==='shop'){ openShop(n); return; }
   if(n.type==='treasure'){ openTreasure(null, true); return; }
+  if(n.type==='event'){ openEvent(); return; }
   let foes = n.foes;
   if(n.type==='battle'){
     battleRooms++;                                   // 첫 전투방 1%, 이후 방마다 +1%
@@ -1552,6 +1730,24 @@ function fxRing(b, col, r0=10, r1=90, ms=320){
   return fxRun(ms, (t,g)=>{ const r = r0 + (r1-r0)*t;
     for(let i=0; i<40; i++){ const an = i/40*Math.PI*2; px(g, b.x+Math.cos(an)*r, b.y+Math.sin(an)*r*.6, 8, col, 1-t); } });
 }
+// 물방울이 부채꼴로 퍼져 날아가 떨어진 곳마다 물결이 번짐 (망각의 물결)
+function fxRipple(a, b){
+  const WATER = ['#5ab8ff','#9fdcff','#ffffff'];
+  const base = Math.atan2(b.y-a.y, b.x-a.x), dist = Math.hypot(b.x-a.x, b.y-a.y);
+  const ds = Array.from({length:28}, (_,i)=>({ ang: base + rnd(-.55,.55), d: dist*rnd(.45,1.15), arc: rnd(30,90),
+    s: [8,8,12][Math.floor(rnd(0,3))], c: WATER[Math.floor(rnd(0,WATER.length))], delay: rnd(0,.25) }));
+  return fxRun(900, (t,g)=>ds.forEach(p=>{
+    const tt = (t - p.delay)/.55;
+    if(tt<0) return;
+    const ex = a.x + Math.cos(p.ang)*p.d, ey = a.y + Math.sin(p.ang)*p.d + 30;
+    if(tt<=1){ const x = a.x + (ex-a.x)*tt, y = a.y + (ey-a.y)*tt - Math.sin(tt*Math.PI)*p.arc;
+      px(g, x, y, p.s, p.c, 1); px(g, x+2, y-2, 4, '#ffffff', .8); return; }
+    const rt = Math.min(1, (tt-1)/.6);   // 떨어진 자리에 번지는 물결
+    if(rt>=1) return;
+    const r = 6 + 26*rt;
+    for(let i=0; i<16; i++){ const an = i/16*Math.PI*2; px(g, ex + Math.cos(an)*r, ey + Math.sin(an)*r*.35, 4, '#9fd8ff', 1-rt); }
+  }));
+}
 // 화면을 뒤덮는 초절맹호살격난참
 function fxScreen(){
   const ls = Array.from({length:12}, (_,i)=>({ y: rnd(30,400), ang: rnd(-.5,.5), d: i*.05, col: i%3 ? '#ffd84a' : '#ffffff' }));
@@ -1571,6 +1767,7 @@ async function playFx(key, from, to){
   const WATER = ['#5ab8ff','#9fdcff','#ffffff'], ROCK = ['#9a9aa8','#6a6a78','#c8a060'], FIRE = ['#ff7a4a','#ffd84a','#ff5a6a'], WIND = ['#7dffb0','#d8fff0','#ffffff'];
   switch(key){
     case 'water': await fxShot(a, b, WATER, 16, 30); await fxBurst(b, WATER, 18); break;
+    case 'ripple': await fxRipple(a, b); break;
     case 'splash': await fxShot(a, b, WATER, 22, 50); await fxBurst(b, WATER, 40, 110, 520); break;
     case 'sling': await fxShot(a, b, ROCK, 14, 70); await fxBurst(b, ROCK, 14, 50); break;
     case 'spike': await fxSpikes(to); break;
@@ -1648,7 +1845,8 @@ function upd(u){
   thumbFloor(u);
   const b = u.box, r = Math.max(0,u.hp)/u.maxHp, f = b.querySelector('.fill.hp');
   if(u.node) u.node.classList.toggle('holy', !!(u.god || u.star));   // [신-…] 을 가지면 노란 후광
-  b.querySelector('.nm').textContent = u.name;
+  b.querySelector('.nm').textContent = u.name; b.querySelector('.nm').classList.toggle('long', u.name.length >= 6);
+  if(u!==P && u.name.length >= 6 && !b.dataset.wide){ b.dataset.wide = 1; b.style.width = '262px'; b.style.left = (parseFloat(b.style.left) - 34) + 'px'; }   // 긴 이름은 상자를 넓혀 줄바꿈 방지
   b.querySelector('.lv').textContent = (u.boss ? 'BOSS' : u.elite ? 'ELITE' : u.hidden ? '히든' : 'Lv.'+(u.lvl||1)) + '  HP ' + Math.max(0,u.hp) + '/' + u.maxHp;
   f.style.width = (r*100)+'%'; f.className = 'fill hp '+hpClass(r);
   const st = [];
@@ -1666,6 +1864,8 @@ function upd(u){
   if(u===P && u.god) st.push({ ico:'r_cigar', name:'신-'+u.name, desc: u.key==='lot' ? '치명타 확률 +33%' : '받는 피해 15% 감소' });
   if(u.deathEye) st.push({ ico:'r_eye', name:'죽음의 눈', desc:'받는 치명타 확률 +33%<br>받는 치명타 피해가 2배 (보통 1.5배)' });
   if(u.strength) st.push({ ico:'i_up', name:'근력 강화', n:u.strength, desc:`주는 피해 33% 증가<br>남은 턴: ${u.strength}` });
+  if(u.poison) st.push({ ico:'i_poison', name:'중독', n:u.poison, desc:`턴이 끝날 때 땅 속성 피해 ${u.poison}<br>턴마다 1씩 줄어듦` });
+  if(u.thorns) st.push({ ico:'i_thorn', name:'가시', desc:`기본 공격으로 때리면 때린 쪽이 5 피해<br>남은 턴: ${u.thorns}` });
   if(u.bleed) st.push({ ico:'i_bleed', name:'출혈', n:u.bleed, desc:`턴이 끝날 때 무속성 피해 ${u.bleed}` });
   if(u.weakHarden) st.push({ ico:'crystal', name:'약화된 수정화', desc:`방어력 +4<br>남은 턴: ${u.weakHarden}` });
   if(u.defDown) st.push({ ico:'i_shield', name:'무장 해제', n:u.defDown, desc:`방어력 -${u.defDown}<br>전투가 끝나면 사라짐` });
@@ -1719,11 +1919,11 @@ async function battle(keys){
   const bx = foes.length===2 ? [290,526] : [526];
   foes.forEach((f,i)=>{ f.box = makeBox(bx[i], 14, false); upd(f); });
   P.box = makeBox(14, 14, true); upd(P);
-  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.weakHarden = 0; P.heartUsed = false; P.cloakUses = 0; P.strength = 0; P.embed = 0; P.cigarUsed = false; P.god = false; P.bigAmmo = 0; P.ammo = 0; P.shells = has('eye') ? 6 : 0; upd(P);   // [처분탄] 6발: 전투 진입 즉시 표시
+  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.weakHarden = 0; P.poison = 0; P.thorns = 0; P.wet = 0; P.heartUsed = false; P.cloakUses = 0; P.strength = 0; P.embed = 0; P.cigarUsed = false; P.god = false; P.bigAmmo = 0; P.ammo = 0; P.shells = has('eye') ? 6 : 0; upd(P);   // [처분탄] 6발: 전투 진입 즉시 표시
   const rb = el('div','rbar'); P.relics.forEach(k=>rb.appendChild(relicIcon(k))); $('#field').appendChild(rb);
 
   const names = foes.map(f=>f.name).join(', ');
-  const sayStart = FOES[keys[0]].intro ? `${FOES[keys[0]].intro}…\n${josa(names,'이','가')} 나타났다!` : keys[0]==='thumb' ? `시가 연기 사이로 붉은 코트의 사내가 걸어 나온다…\n${josa(names,'이','가')} 나타났다!` : hidden ? `어둠 속에서 또 하나의 내가 걸어 나온다…\n${josa(names,'이','가')} 나타났다!` : boss ? `강물 속에서 거대한 그림자가 일어선다…\n${josa(names,'이','가')} 길을 막았다!` : `앗! ${josa(names,'이','가')} 나타났다!`;
+  const sayStart = FOES[keys[0]].intro ? `${FOES[keys[0]].intro}${/[.!?"”]$/.test(FOES[keys[0]].intro) ? '' : '…'}\n${josa(names,'이','가')} 나타났다!` : keys[0]==='thumb' ? `시가 연기 사이로 붉은 코트의 사내가 걸어 나온다…\n${josa(names,'이','가')} 나타났다!` : hidden ? `어둠 속에서 또 하나의 내가 걸어 나온다…\n${josa(names,'이','가')} 나타났다!` : boss ? `강물 속에서 거대한 그림자가 일어선다…\n${josa(names,'이','가')} 길을 막았다!` : `앗! ${josa(names,'이','가')} 나타났다!`;
   await say(sayStart);
   if(has('shard')){ const g = Math.min(3, P.maxMp-P.mp); P.mp += g; upd(P); flash('shard'); if(g) await say(`푸른 수정 조각이 빛난다! MP +${g}`, 600); }
 
@@ -1841,6 +2041,7 @@ async function playerTurn(act, foes){
     const got = [];
     if(t.harden && !t.permHarden){ P.harden = Math.max(P.harden||0, t.harden); t.harden = 0; t.node.classList.remove('hard'); P.node.classList.add('hard'); got.push('[수정화]'); }
     if(t.weakHarden){ P.weakHarden = Math.max(P.weakHarden||0, t.weakHarden); t.weakHarden = 0; got.push('[약화된 수정화]'); }
+    if(t.thorns){ P.thorns = Math.max(P.thorns||0, t.thorns); t.thorns = 0; got.push('[가시]'); }
     upd(t); upd(P);
     if(got.length) await say(`${t.name+'의'} ${got.join(', ')}${josa(got[got.length-1].replace(/[\[\]]/g,''),'을','를').slice(-1)} 빼앗았다!`, 600);
   }
@@ -1865,6 +2066,8 @@ async function playerTurn(act, foes){
   await say(`${crit?'치명타! ':''}${weakHit?'약점을 찔렀다! ':''}${resistHit?'효과가 약하다… ':''}${t.name+'에게'} ${dmg}의 피해!`);
   if(t.thumbOpen && t.hp>0 && (t.bigAmmo||t.ammo)){   // [엄지 카포 콰트르 뇌횡]: 맞으면 탄환 1개 감소
     if(t.bigAmmo) t.bigAmmo--; else t.ammo--; upd(t); await say(`${t.name+'의'} 탄환 하나가 튕겨 나갔다!`, 450); }
+  if(!sk && t.thorns){ P.hp -= 5; anim(P.node,'hit'); upd(P); const rp = rect(P); floatNum(rp.x, rp.y, 5, '', '#c9b6ff');
+    await say(`수정 가시에 찔렸다! ${josa(P.name,'은','는')} 5의 피해를 입었다!`, 450); await tryRevive(); await tryCigar(); }
   if(ammoHit && t.hp>0){ t.burn = (t.burn||0)+2; upd(t); await say(`맹호표탄이 작렬한다! [화상] ${t.burn}`, 450); }
   if(has('dew') && t.hp>0 && Math.random()<.2){ flash('dew'); await addWet(t, 1); }
   if(!sk && has('ember') && t.hp>0 && Math.random()<.25){ t.burn = (t.burn||0)+2; upd(t); flash('ember'); await say(`불씨가 옮겨붙었다! [화상] ${t.burn}`, 500); }
@@ -1890,6 +2093,16 @@ function pickMove(f){
     return rnd(pool);
   }
   if(f.key==='thumb') return thumbMove(f);
+  if(f.key==='ferry'){   // 물결 → 노 → 뱃삯 반복, 50% 이하에서 한 번 망각의 노래, 그 뒤 무작위
+    if(!f.sang && f.hp <= f.maxHp*.5){ f.sang = true; return f.moves[3]; }
+    if(f.sang) return rnd(f.moves);
+    f.i = f.i||0; return f.moves[(f.i++) % 3];
+  }
+  if(f.key==='scorp'){   // 무작위, 같은 기술 연속 금지, 50% 이하면 독침을 더 자주
+    let pool = f.moves.filter(m=>m!==f.last && (m.fx!=='thorns' || !f.thorns));
+    if(f.hp <= f.maxHp*.5) pool = pool.concat(pool.filter(m=>m.poison), pool.filter(m=>m.poison));
+    const m = rnd(pool.length ? pool : f.moves); f.last = m; return m;
+  }
   if(f.key==='mirror'){
     const usable = SKILLS.filter(s=>s.ok(P) && !s.self && !P.sealed.includes(s.key));
     if(usable.length && Math.random()<0.8) return { ...f.moves[0], copy:rnd(usable) };   // 80% 따라하기
@@ -1911,10 +2124,10 @@ function thumbMove(f){
 // 적 기술마다 어떤 이펙트를 쓸지
 function foeFx(f, mv){
   const byName = { '펀치':'slam', '수정 레이저':'beam', '수정 충격파':'crystalwave', '내려찍기':'goo', '들러붙기':'goo', '물어뜯기':'bite', '몸통 박치기':'impact', '태클':'impact', '수정 빔':'beam',
-    '돌던지기':'rock', '수정파 발산':'crystalwave', '망령의 일격':'ghost', '삼연격':'tri', '폭쇄참':'blast', '쾌도난마':'flurry', '초절맹호살격난참':'tiger' };
+    '돌던지기':'rock', '망각의 물결':'ripple', '노 내려치기':'club', '뱃삯 징수':'ghost', '망각의 노래':'ghost', '집게 찍기':'claw', '수정 독침':'beam', '수정파 발산':'crystalwave', '망령의 일격':'ghost', '삼연격':'tri', '폭쇄참':'blast', '쾌도난마':'flurry', '초절맹호살격난참':'tiger' };
   if(mv.n==='내려치기') return f.key==='golem' ? 'slam' : 'club';
   if(mv.fx==='harden' || mv.fx==='weakHarden') return 'crystal';
-  if(mv.fx==='star') return 'buff';
+  if(mv.fx==='star' || mv.fx==='thorns') return 'buff';
   if(mv.fx==='load' || mv.fx==='mload') return 'load';
   return byName[mv.n] || (mv.p ? 'impact' : null);
 }
@@ -1940,6 +2153,11 @@ async function foeMove(f, mv, inCombo){
     f.harden = 2; f.node.classList.add('hard'); upd(f);
     await say(`${f.name}의 몸이 수정으로 뒤덮였다!\n방어력이 12 올랐다. (${f.permHarden ? '상시' : '2턴'})`); return;
   }
+  if(mv.fx==='thorns'){
+    f.thorns = 2; upd(f);
+    await say(`${f.name+'의'} 등껍질에서 수정 가시가 솟았다! [가시]\n기본 공격으로 때리면 5 피해 (2턴)`, 700); return;
+  }
+  if(mv.fx==='seal' && !mv.p){ await sealSkill(); return; }
   if(mv.fx==='weakHarden'){
     f.weakHarden = 3; upd(f);
     await say(`${f.name}에게 얇은 수정이 돋아났다! [약화된 수정화]\n방어력이 4 올랐다. (3턴)`); return;
@@ -1975,14 +2193,35 @@ async function foeMove(f, mv, inCombo){
   if(mv.disarm){ P.defDown = (P.defDown||0) + mv.disarm; upd(P); await say(`${P.name+'의'} 방어가 흐트러졌다! [무장 해제] 방어력 -${mv.disarm}`, 500); }
   if(mv.fx==='atkDown'){ P.atkDown++; upd(P); await say(`끈적한 점액이 들러붙었다! [점액]\n${P.name+'의'} 공격력이 1 내려갔다.`); }
   if(mv.fx==='defDown'){ P.defDown++; upd(P); await say(`${P.name+'의'} 방어가 흐트러졌다! [무장 해제]\n방어력이 1 내려갔다.`); }
-  if(mv.fx==='seal'){
-    // [봉인] 무작위 스킬 하나의 쿨타임 +1턴 (쿨타임이 없던 스킬은 다음 턴에 못 씀)
-    const can = SKILLS.filter(s=>s.ok(P));
-    if(can.length){ const s = can[Math.floor(Math.random()*can.length)];
-      P.cdn[s.key] = (P.cdn[s.key]||0) > 0 ? P.cdn[s.key] + 1 : 2; upd(P);
-      await say(`[봉인] ${s.name}의 쿨타임이 1턴 늘어났다!`); }
-    else await say(`봉인할 스킬이 없다.`, 500);
+  if(mv.fx==='seal') await sealSkill();
+  if(mv.wetP) await addWet(P, mv.wetP);
+  if(mv.poison){ P.poison = (P.poison||0) + mv.poison; upd(P); await say(`독이 퍼진다! [중독] ${P.poison}`, 500); }
+  if(mv.steal){   // [강탈] 수치만큼 골드를 빼앗음
+    const g = Math.min(mv.steal, P.gold); P.gold -= g; f.stolen = (f.stolen||0) + g; upd(P);
+    await say(g ? `${josa(f.name,'이','가')} 뱃삯으로 💠 ${g}G를 빼앗아 갔다! [강탈]` : `빼앗을 골드가 없다…`, 600);
   }
+  // 가시를 빼앗아 두었다면: 때린 적도 5 피해
+  if(P.thorns && mv.p && f.alive){ f.hp -= 5; anim(f.node,'hit'); upd(f); const rr = rect(f); floatNum(rr.x, rr.y, 5, '', '#c9b6ff');
+    await say(`수정 가시가 ${f.name+'에게'} 박혔다! 5의 피해!`, 450); if(f.hp<=0) await defeat(f); }
+}
+// [봉인] 무작위 스킬 하나의 쿨타임 +1턴 (쿨타임이 없던 스킬은 다음 턴에 못 씀)
+async function sealSkill(){
+  const can = SKILLS.filter(s=>s.ok(P));
+  if(can.length){ const s = can[Math.floor(Math.random()*can.length)];
+    P.cdn[s.key] = (P.cdn[s.key]||0) > 0 ? P.cdn[s.key] + 1 : 2; upd(P);
+    await say(`[봉인] ${s.name}의 쿨타임이 1턴 늘어났다!`); }
+  else await say(`봉인할 스킬이 없다.`, 500);
+}
+// [중독] 턴이 끝날 때 수치만큼 땅 속성 피해, 수치 1 감소
+async function tickPoison(u){
+  let d = u.poison;
+  if(u===P){ if(pRes()) d -= pRes(); }
+  else if(u.weak && u.weak['땅']) d = Math.round(d*u.weak['땅']);
+  d = Math.max(1, d);
+  u.hp -= d; anim(u.node,'hit'); upd(u);
+  const r = rect(u); floatNum(r.x, r.y, d, '', ELEM['땅'].c);
+  await say(`${josa(u.name,'은','는')} 독으로 ${d}의 피해를 입었다!`, 450);
+  u.poison--; upd(u);
 }
 
 // [화상] 수치만큼 불 속성 피해, 2턴마다 수치 절반
@@ -2048,6 +2287,7 @@ async function endOfRound(foes){
     if(f.bleed){ await tickBleed(f); if(f.hp<=0){ await defeat(f); continue; } }
     if(f.harden && !f.permHarden){ f.harden--; upd(f); if(!f.harden){ f.node.classList.remove('hard'); upd(f); await say(`${f.name}의 수정 껍질이 부서졌다.`, 450); } }
     if(f.weakHarden){ f.weakHarden--; upd(f); if(!f.weakHarden) await say(`${f.name}의 얇은 수정이 떨어져 나갔다.`, 450); }
+    if(f.thorns){ f.thorns--; upd(f); if(!f.thorns) await say(`${f.name+'의'} 가시가 부러져 떨어졌다.`, 450); }
     if(f.key==='mirror' && f.alive && !f.ghost && f.hp <= f.maxHp/2){
       f.ghost = true; f.atkBonus = 20; f.spd += 2; f.node.classList.add('wraith'); upd(f);
       await say(`${f.name+'의'} 망령화!
@@ -2055,6 +2295,8 @@ async function endOfRound(foes){
     }
   }
   if(P.burn && P.hp>0){ await tickBurn(P); await tryRevive(); await tryCigar(); }
+  if(P.poison && P.hp>0){ await tickPoison(P); await tryRevive(); await tryCigar(); }
+  if(P.thorns){ P.thorns--; upd(P); }
   if(P.harden){ P.harden--; upd(P); if(!P.harden){ P.node.classList.remove('hard'); await say(`${P.name+'의'} 수정 껍질이 부서졌다.`, 450); } }
   if(P.weakHarden){ P.weakHarden--; upd(P); if(!P.weakHarden) await say(`${P.name+'의'} 얇은 수정이 떨어져 나갔다.`, 450); }
   for(const k in P.cdn) if(P.cdn[k]>0) P.cdn[k]--;
@@ -2079,7 +2321,7 @@ async function victory(foes){
   if(foes.some(f=>f.key==='mirror')){ await say(`잃어버린 기억 한 조각이 돌아왔다…`, 1000);
     if(!P.memSteal){ P.memSteal = true; await say(`망각의 기억이 쓰던 기술을 흉내 낼 수 있게 되었다…\n망각의 강탈을 깨달았다!`, 1400); }
     if(!has('myeye')){ gainRelic('myeye'); $('.rbar').appendChild(relicIcon('myeye')); flash('myeye'); await say(`망각의 기억이 남긴 유물 익숙한 눈을 얻었다!`, 1000); } }
-  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.embed = 0; P.god = false; P.bigAmmo = 0;
+  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.embed = 0; P.god = false; P.bigAmmo = 0; P.poison = 0; P.thorns = 0; P.wet = 0;
 }
 
 /* ================= 설정 / 재시도 (ESC) ================= */
