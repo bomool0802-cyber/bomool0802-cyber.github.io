@@ -1619,7 +1619,7 @@ const EVENTS = {
           const r = await battle(['ferry']); if(r==='lose') return 'lose';
           await evSay('뱃사공이 쓰러진 자리에 젖은 스크롤이 남았다.\n마법 스크롤을 얻었다!'); return 'scroll'; } },
     ] },
-  nest:{ name:'수정 둥지', floors:[1], img:'ev_nest.jpg',
+  nest:{ name:'수정 둥지', floors:[1], img:'ev_nest.jpg', weight:4,
     text:'당신은 레테의 벽에서 반짝이는 구멍을 발견합니다…\n아마도 보스를 처치하면 들어가 볼 수 있을 것 같습니다.',
     choices:[
       { t:'나중에 들어간다', sub:'보스를 쓰러뜨린 뒤 수정 둥지로',
@@ -1783,7 +1783,11 @@ function pickEvent(){
   P.seenEv = P.seenEv || [];
   let fresh = can.filter(k=>!P.seenEv.includes(k));
   if(!fresh.length){ P.seenEv = P.seenEv.filter(k=>!can.includes(k)); fresh = can; }   // 다 봤으면 다시
-  const k = fresh[Math.floor(Math.random()*fresh.length)]; P.seenEv.push(k); return k;
+  // 가중치로 고르기: 수정 둥지는 다른 이벤트보다 4배 잘 나옴
+  const w = k=>EVENTS[k].weight || 1, total = fresh.reduce((a,k)=>a+w(k),0);
+  let r = Math.random()*total, k = fresh[fresh.length-1];
+  for(const x of fresh){ r -= w(x); if(r < 0){ k = x; break; } }
+  P.seenEv.push(k); return k;
 }
 // 대화창에 글을 띄우고 [계속]을 누를 때까지 기다림
 function evSay(text){
