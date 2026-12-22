@@ -1070,7 +1070,7 @@ const scrollOptions = ()=>[...unlearned().map(sk=>({sk})), ...upgradable().map(s
 const relicPool = ()=>Object.keys(RELICS).filter(k=>RELICS[k].grade!=='특수' && (RELICS[k].again ? scrollOptions().length>0 : !has(k)));   // 같은 유물은 두 번 안 나옴
 const relicPrice = k=>RELICS[k].grade==='희귀' ? 40+Math.floor(Math.random()*41) : 30+Math.floor(Math.random()*31);
 // 유물을 반영한 능력치
-const pAtk = ()=>Math.round(P.atk*(1 + (has('sword')?.05:0) + (has('myeye')?.2:0)));
+const pAtk = ()=>Math.round(P.atk*(1 + (has('sword')?.05:0) + (has('myeye')?.2:0))) + (P.god && P.key==='chris' ? 2 : 0);   // [신-크리스티나] 공격력 +2
 const pDef = ()=>P.def + (has('shield')?2:0);
 const pSpd = ()=>P.spd + (has('feather')?2:0) + (has('myeye')?1:0);
 const pCrit = ()=> (has('target') ? .15 : 0) + (P.god && P.key==='lot' ? .33 : 0);
@@ -2055,7 +2055,7 @@ function upd(u){
   if(u.thumbOpen) st.push({ ico:'r_cigar', name:'엄지 카포 콰트르 뇌횡', desc:'탄환이 없으면 피해량 -33%<br>맞을 때마다 탄환 1개 감소' });
   if(u.embed) st.push({ ico:'crystal', name:'박힌 수정', n:u.embed, desc:`공격력 -${u.embed}, 방어력 -${u.embed}<br>전투가 끝나면 사라짐` });
   if(u===P && u.shells) st.push({ ico:'i_ammo', name:'처분탄', n:u.shells, desc:'공격·스킬마다 1발 소모 (데드아이는 4발)<br>쏠 때 33% 확률로 치명타 (최대 6발)' });
-  if(u===P && u.god) st.push({ ico:'r_cigar', name:'신-'+u.name, desc: u.key==='lot' ? '치명타 확률 +33%' : '받는 피해 15% 감소' });
+  if(u===P && u.god) st.push({ ico:'r_cigar', name:'신-'+u.name, desc: u.key==='lot' ? '치명타 확률 +33%' : u.key==='chris' ? '공격력 +2<br>기본 공격 시 [중독] 1' : '받는 피해 15% 감소' });
   if(u.deathEye) st.push({ ico:'r_eye', name:'죽음의 눈', desc:'받는 치명타 확률 +33%<br>받는 치명타 피해가 2배 (보통 1.5배)' });
   if(u.strength) st.push({ ico:'i_up', name:'근력 강화', n:u.strength, desc:`주는 피해 33% 증가<br>남은 턴: ${u.strength}` });
   if(u.poison) st.push({ ico:'i_poison', name:'중독', n:u.poison, desc:`턴이 끝날 때 땅 속성 피해 ${u.poison}<br>턴마다 1씩 줄어듦` });
@@ -2263,6 +2263,7 @@ async function playerTurn(act, foes){
   await say(`${crit?'치명타! ':''}${weakHit?'약점을 찔렀다! ':''}${resistHit?'효과가 약하다… ':''}${t.name+'에게'} ${dmg}의 피해!`);
   if(t.thumbOpen && t.hp>0 && (t.bigAmmo||t.ammo)){   // [엄지 카포 콰트르 뇌횡]: 맞으면 탄환 1개 감소
     if(t.bigAmmo) t.bigAmmo--; else t.ammo--; upd(t); await say(`${t.name+'의'} 탄환 하나가 튕겨 나갔다!`, 450); }
+  if(!sk && P.god && P.key==='chris' && t.hp>0){ t.poison = (t.poison||0)+1; upd(t); await say(`${josa(t.name,'은','는')} 독에 당했다! [중독] ${t.poison}`, 450); }   // [신-크리스티나]
   if(!sk && t.thorns){ P.hp -= 5; anim(P.node,'hit'); upd(P); const rp = rect(P); floatNum(rp.x, rp.y, 5, '', '#c9b6ff');
     await say(`수정 가시에 찔렸다! ${josa(P.name,'은','는')} 5의 피해를 입었다!`, 450); await tryRevive(); await tryCigar(); }
   if(ammoHit && t.hp>0){ t.burn = (t.burn||0)+2; upd(t); await say(`맹호표탄이 작렬한다! [화상] ${t.burn}`, 450); }
@@ -2390,7 +2391,7 @@ async function foeMove(f, mv, inCombo){
   if(mel && mel!=='빛' && mel!=='어둠' && has('cloak') && (P.cloakUses||0) < 3){ P.cloakUses = (P.cloakUses||0)+1; dmg = Math.round(dmg*.7); flash('cloak'); }
   if(mel && mel!=='빛' && mel!=='어둠' && pRes()){ dmg -= pRes(); resisted = true; flash('scale'); }
   if(mel==='물' && has('brood')) dmg = Math.round(dmg*1.2);   // 종족-수정 전갈 어미: 물에 약함
-  if(P.god && P.key!=='lot') dmg = Math.round(dmg*.85);   // [신-소라] (로트가 아니면 이 효과)
+  if(P.god && P.key==='sora') dmg = Math.round(dmg*.85);   // [신-소라]
   dmg = Math.max(1, dmg);
   P.hp -= dmg; anim(P.node,'hit'); upd(P); BGM.sfx('hit');
   const r = rect(P); floatNum(r.x, r.y, dmg, '', mel && ELEM[mel].c);
