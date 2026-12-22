@@ -1707,7 +1707,7 @@ const EVENTS = {
 };
 let HALF_NEXT = false;
 // 영입할 수 있는 캐릭터: 리더·이미 있는 동료 제외, 잠긴 캐릭터 제외, 동료 자리가 남아 있을 때만
-function recruitKeys(){ if((P.party||[]).length >= PARTY_MAX) return []; return Object.keys(CHARS).filter(k=>k!==P.key && !(P.party||[]).some(a=>a.key===k) && (!CHARS[k].locked || chrisUnlocked())); }
+function recruitKeys(){ if((P.party||[]).length >= PARTY_MAX) return []; return Object.keys(CHARS).filter(k=>k!==P.key && !(P.party||[]).some(a=>a.key===k) && !CHARS[k].locked); }   // 크리스티나는 수정 전갈의 알로만 영입
 // 이벤트 보상 도우미
 async function evRelic(){   // 무작위 유물 (특수 제외, 가진 것 제외)
   const pool = relicPool().filter(k=>k!=='scroll');
@@ -1839,9 +1839,10 @@ async function openHatch(){
   show('event'); $('#event .evTitle').textContent = '수정 전갈의 알'; $('#event .evGold').textContent = `💠 ${P.gold}G`;
   $('#event .evText').textContent = '쩍— 알 껍질이 갈라지며 보랏빛 빛이 새어 나옵니다.\n껍질을 깨고 나온 것은… 전갈의 꼬리를 단 소녀였습니다.\n"…엄마는? …그럼, 이제부터 네가 날 데려가."';
   const c = await new Promise(res=>{ const box = $('#event .evChoices'); box.innerHTML = '';
-    [['동료로 받아들인다','크리스티나 해금'],['알 껍질만 챙겨 떠난다','💠 40G']].forEach(([t,sub],i)=>{ const b = el('button','btn',`${t}<small>${sub}</small>`); b.onclick = ()=>res(i); box.appendChild(b); }); });
-  if(c===0){ unlockChris();
-    await evSay('크리스티나가 고개를 끄덕이고 당신의 뒤를 따릅니다.\n\n크리스티나가 동료가 되었다!\n(다음 판부터 캐릭터 선택 화면에서 크리스티나를 고를 수 있어요)'); }
+    [['동료로 받아들인다', (P.party||[]).length < PARTY_MAX ? '크리스티나가 동료가 됨 · 크리스티나 해금' : '동료 자리가 없음 · 크리스티나 해금만'],['알 껍질만 챙겨 떠난다','💠 40G']].forEach(([t,sub],i)=>{ const b = el('button','btn',`${t}<small>${sub}</small>`); b.onclick = ()=>res(i); box.appendChild(b); }); });
+  if(c===0){ unlockChris(); const joined = addAlly('chris');
+    await evSay(joined ? '크리스티나가 고개를 끄덕이고 당신의 뒤를 따릅니다.\n\n크리스티나가 동료가 되었다!\n(전투에서 리더 다음 차례에 직접 조종해요. 다음 판부터는 캐릭터 선택 화면에서도 고를 수 있어요)'
+                       : '크리스티나가 고개를 끄덕였지만, 지금은 함께 갈 자리가 없습니다.\n"…나중에 꼭 찾아갈게."\n\n(동료가 이미 2명이라 이번 판에는 함께하지 못해요. 다음 판부터 캐릭터 선택 화면에서 크리스티나를 고를 수 있어요)'); }
   else { P.gold += 40; await evSay('당신은 껍질 조각만 챙겨 자리를 떴습니다.\n소녀는 어둠 속으로 사라졌습니다…\n\n💠 40G를 얻었다.'); }
   showMap();
 }
