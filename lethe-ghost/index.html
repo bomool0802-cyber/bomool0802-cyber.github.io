@@ -1060,7 +1060,7 @@ function gainRelic(k){ if(!has(k)){ P.relics.push(k); if(k==='heart') P.heartCou
 function afterGain(k, next){ if(k==='scroll' && scrollOptions().length) pickSkill(next, true); else next(); }
 
 const ITEMS = {
-  red:{ name:'R.E.D 포션', price:15, desc:'최대 체력 10%를 3턴에 나눠서 회복' },
+  red:{ name:'R.E.D 포션', price:15, desc:'최대 체력 30%를 3턴에 나눠서 회복' },
   blue:{ name:'B.L.U.E 포션', price:20, desc:'MP 4 회복' }
 };
 /* 로그라이크 지도: 스테이지 7~9개 (가로), 마지막은 보스 고정, 상점 최소 1개 */
@@ -1434,7 +1434,7 @@ function openBag(){
 }
 function useItemOutside(k){
   P.items[k]--;
-  if(k==='red') P.hp = Math.min(P.maxHp, P.hp + Math.round(P.maxHp*.1));
+  if(k==='red') P.hp = Math.min(P.maxHp, P.hp + Math.round(P.maxHp*.3));
   if(k==='blue') P.mp = Math.min(P.maxMp, P.mp + 4);
 }
 
@@ -2033,7 +2033,7 @@ async function playerTurn(act, foes){
   if(act.type==='item'){
     P.items[act.k]--;
     const r = rect(P);
-    if(act.k==='red'){ const total = Math.round(P.maxHp*.1); P.regen.push({ left:3, amt:Math.ceil(total/3) }); upd(P);
+    if(act.k==='red'){ const total = Math.round(P.maxHp*.3); P.regen.push({ left:3, amt:Math.ceil(total/3) }); upd(P);
       await say(`${josa(P.name,'은','는')} R.E.D 포션을 마셨다!\n3턴 동안 체력이 천천히 회복된다.`); }
     if(act.k==='blue'){ const g = Math.min(4, P.maxMp-P.mp); P.mp += g; upd(P); floatNum(r.x, r.y, '+'+g+' MP', 'mp');
       await say(`${josa(P.name,'은','는')} B.L.U.E 포션을 마셨다! (MP +${g})`); }
