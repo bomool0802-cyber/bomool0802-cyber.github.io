@@ -971,7 +971,7 @@ function crystal(g,x,y,s,purple){
 const BG = new Image(); BG.src = 'bg.jpg';
 window.BG_MAIN = BG;
 const NEST_BG = new Image(); NEST_BG.src = 'ev_nest.jpg';   // 수정 둥지 층 배경
-const MID_BG = new Image(); MID_BG.src = 'mid.jpg';   // 레테 중류 (4~6층) 배경
+const MID_BG = new Image(); MID_BG.src = 'mid.jpg';   // 레테 중류 (3~4층) 배경
 function drawBg(cv, platforms, dim=0){
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, k = W/256;
   let nest = false, mid = false; try{ nest = !!(P && inNest()); mid = !!(P && !nest && isMid()); }catch(e){}   // 시작할 때는 P가 아직 없음
@@ -1073,7 +1073,7 @@ const FOES = {
           intro:'태산과도 같은 골렘이 당신의 앞을 막아선다',
           moves:[{n:'펀치',p:24,el:'땅'},{n:'수정화',fx:'harden'},{n:'수정 레이저',p:20,el:'땅',disarm:2},{n:'수정 충격파',p:20,el:'땅',all:true,fx:'embed'}] }
 };
-// ===== 레테 중류 (4~6층): 하류 몬스터의 강화판 =====
+// ===== 레테 중류 (3~4층): 하류 몬스터의 강화판 =====
 Object.assign(FOES, {
   dslime:{ name:'심연 슬라임', hp:90, def:2, spd:3, exp:12, gold:12, weak:{'불':1.5,'물':.5},
            intro:'바닥에 고인 검은 물웅덩이가 꿈틀거리며 일어선다',
@@ -1184,8 +1184,8 @@ const ITEMS = {
 /* 로그라이크 지도: 스테이지 7~9개 (가로), 마지막은 보스 고정, 상점 최소 1개 */
 let STAGES = 8;   // 층마다 7~9 사이로 새로 정함 (마지막은 보스)
 const NORMALS = ['slime','wolf','spirit','goblin'];   // 일반 몬스터: 1~2마리 무작위
-const MID_NORMALS = ['dslime','swolf','lspirit','gwar'];   // 레테 중류 (4~6층) 일반 몬스터
-const MID_FROM = 4;   // 4층부터 레테 중류
+const MID_NORMALS = ['dslime','swolf','lspirit','gwar'];   // 레테 중류 (3~4층) 일반 몬스터
+const MID_FROM = 3;   // 1~2층 레테 하류, 3~4층 레테 중류 (5~6층은 나중에)
 const isMid = ()=>!nestMap && floor >= MID_FROM;
 const riverOf = f=>f >= MID_FROM ? '레테의 중류' : '레테의 하류';
 const bossOf = f=>f >= MID_FROM ? 'giant' : 'biggolem';
@@ -1487,15 +1487,15 @@ function enterNest(){ P.nestFrom = floor; P.nest = false; nestMap = true; MAP = 
 const TEST_HIDDEN_RATE = 0;   // 테스트용: 히든 보스 확률 고정 (0 = 원래대로: 첫 전투방 1%, 방마다 +1%)
 const HIDDENS = ['mirror','thumb'];   // 히든 몬스터: 전투방마다 1%, 방마다 +1% (한 판에 각각 한 번)
 // 층별 몬스터 강화 (망각의 기억은 플레이어를 따라가므로 제외)
-const LAST_FLOOR = 6;
+const LAST_FLOOR = 4;
 // 몬스터 배율: 히든 보스·수정 둥지 몬스터는 2층까지 배율 없음, 3층부터는 2층 배율
 // (수정 둥지 안에서는 '들어오기 전 층 + 1'을 기준으로 봄: 2층에서 들어간 둥지 = 3층 기준)
 function mulOf(d){
   if(d.hidden || d.nest){ const at = nestMap ? (P.nestFrom||floor)+1 : floor; return at >= 3 ? FLOOR_MUL[2] : { hp:1, atk:1 }; }
   return FLOOR_MUL[floor];
 }
-const FLOOR_MUL = { 1:{ hp:1, atk:1 }, 2:{ hp:1.5, atk:2 }, 3:{ hp:2, atk:2.5 },   // 레테 하류
-                    4:{ hp:1, atk:1 }, 5:{ hp:1.3, atk:1.5 }, 6:{ hp:1.6, atk:1.8 } };   // 레테 중류 (몬스터 기본값이 이미 강함)
+const FLOOR_MUL = { 1:{ hp:1, atk:1 }, 2:{ hp:1.5, atk:2 },   // 레테 하류 (1~2층)
+                    3:{ hp:1, atk:1 }, 4:{ hp:1.3, atk:1.5 } };   // 레테 중류 (3~4층, 몬스터 기본값이 이미 강함)
 function newPlayer(c){
   return { ...c, maxHp:c.hp, hp:c.hp, maxMp:c.mp, mp:c.mp, lvl:1, exp:0, expNext:20, gold:START_GOLD,
            items:{ red:0, blue:0 }, relics:[START_RELIC[c.key]], seedWins:0, regen:[], skills:[...START_SKILLS[c.key]], atkDown:0, hiddenBoss:false, cdn:{} };
