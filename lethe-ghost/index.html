@@ -2302,9 +2302,10 @@ async function battle(keys){
   // 배경 + 발판
   const plats = foes.map(f=>{ const d = dims(look(f.key)), w = d.w*f.slot.s, h = d.h*f.slot.s;
     return { x:(f.slot.x+w/2)/3, y:(f.slot.y+h-6)/3, rx:w/3*0.7, ry:7 }; });
-  const party = allies(), px = party.length ? 20 : 90, PS = party.length>1 ? 6.5 : party.length ? 7 : 8, pb = party.length ? 422 : 384;   // 동료가 있으면 리더는 왼쪽·조금 작게
+  const party = allies(), px = party.length ? 20 : 90, PS = party.length>1 ? 6 : party.length ? 7 : 8, pb = party.length>1 ? 426 : party.length ? 422 : 384;   // 동료가 있으면 리더는 왼쪽·조금 작게
   const pd = dims(P.key), pw = pd.w*PS, ph = pd.h*PS, ptop = pb-ph;
-  const ASLOT = [{x:262,b:390,s:5.5},{x:150,b:432,s:6.5}];   // 뒤쪽 동료는 상태 칸에 안 가리게 조금 아래로
+  // 동료 자리: 1명이면 오른쪽 뒤, 2명이면 리더 바로 옆에 모여 서도록 (뒤 한 명 · 앞 한 명)
+  const ASLOT = party.length>1 ? [{x:104,b:412,s:5},{x:176,b:440,s:6}] : [{x:262,b:390,s:5.5}];
   plats.push({ x:(px+pw/2)/3, y:(pb-6)/3, rx:30, ry:8 });
   party.forEach((a,i)=>{ const sl = ASLOT[i], d = dims(a.key); a.slot = sl; plats.push({ x:(sl.x+d.w*sl.s/2)/3, y:(sl.b-6)/3, rx:22, ry:6 }); });
   drawBg($('#bbg'), plats);
