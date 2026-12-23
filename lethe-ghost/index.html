@@ -2304,7 +2304,7 @@ async function battle(keys){
     return { x:(f.slot.x+w/2)/3, y:(f.slot.y+h-6)/3, rx:w/3*0.7, ry:7 }; });
   const party = allies(), px = party.length ? 20 : 90, PS = party.length>1 ? 6.5 : party.length ? 7 : 8, pb = party.length ? 422 : 384;   // 동료가 있으면 리더는 왼쪽·조금 작게
   const pd = dims(P.key), pw = pd.w*PS, ph = pd.h*PS, ptop = pb-ph;
-  const ASLOT = [{x:250,b:352,s:5.5},{x:165,b:432,s:6.5}];
+  const ASLOT = [{x:262,b:390,s:5.5},{x:150,b:432,s:6.5}];   // 뒤쪽 동료는 상태 칸에 안 가리게 조금 아래로
   plats.push({ x:(px+pw/2)/3, y:(pb-6)/3, rx:30, ry:8 });
   party.forEach((a,i)=>{ const sl = ASLOT[i], d = dims(a.key); a.slot = sl; plats.push({ x:(sl.x+d.w*sl.s/2)/3, y:(sl.b-6)/3, rx:22, ry:6 }); });
   drawBg($('#bbg'), plats);
@@ -2314,7 +2314,7 @@ async function battle(keys){
     s.classList.add('spr'); s.style.left = f.slot.x+'px'; s.style.top = f.slot.y+'px'; $('#field').appendChild(s); f.node = s; });
   const ps = sprite(P.key, PS); ps.classList.add('spr'); ps.style.left = px+'px'; ps.style.top = ptop+'px'; $('#field').appendChild(ps); P.node = ps;
   party.forEach((a,i)=>{ const d = dims(a.key), s = sprite(a.key, a.slot.s); s.classList.add('spr'); s.style.left = a.slot.x+'px'; s.style.top = (a.slot.b - d.h*a.slot.s)+'px'; $('#field').appendChild(s); a.node = s;
-    a.box = makeBox(14, 168 + i*60, true); a.box.classList.add('ally'); a.box.dataset.wide = 1; a.alive = true; a.node.classList.remove('faint'); });
+    a.box = makeBox(14, 174 + i*62, true); a.box.classList.add('ally'); a.box.dataset.wide = 1; a.alive = true; a.node.classList.remove('faint'); });
   // HP 박스
   const bx = foes.length===3 ? [[526,14],[526,124],[256,14]] : foes.length===2 ? [[290,14],[526,14]] : [[526,14]];
   foes.forEach((f,i)=>{ f.box = makeBox(bx[i][0], bx[i][1], false); if(foes.length===3) f.box.dataset.wide = 1; upd(f); });   // 3마리면 상자를 넓히지 않음
