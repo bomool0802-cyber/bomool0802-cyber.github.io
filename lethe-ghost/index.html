@@ -1020,7 +1020,7 @@ let LEADER = null;
 async function asUnit(u, fn){ const L = P; P = u; try{ return await fn(); } finally { P = L; } }
 // 전투 시작 때 상태 초기화 (리더·동료 각각, 시작 유물도 각자)
 function resetUnit(){
-  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.weakHarden = 0; P.poison = 0; P.thorns = 0; P.wet = 0; P.bleed = 0; P.heartUsed = false; P.cloakUses = 0; P.strength = 0; P.embed = 0; P.cigarUsed = false; P.god = false; P.bigAmmo = 0; P.ammo = 0; P.shells = has('eye') ? 6 : 0; P.sharp = 0; P.flameAura = false; P.morale = false;
+  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.weakHarden = 0; P.poison = 0; P.thorns = 0; P.wet = 0; P.bleed = 0; P.heartUsed = false; P.cloakUses = 0; P.strength = 0; P.embed = 0; P.cigarUsed = false; P.god = false; P.bigAmmo = 0; P.ammo = 0; P.shells = has('eye') ? 6 : 0; P.sharp = 0; P.flameAura = 0; P.morale = 0;
   if(has('brood')){ P.weakHarden = 3; P.thorns = 2; }   // 종족-수정 전갈 어미
 }   // 크리스티나와 싸우지 않는 수정 전갈들 (어미 제외)
 // 속성: 불·물·땅·바람·빛·어둠 (속성 없는 공격은 무속성)
@@ -1131,16 +1131,17 @@ const SKILLS = [
   { key:'fullburst', name:'전탄 격발', char:'lot', lvl:25, mp:0, mul:.8, critDmg:.4, shells:1, allShells:true, desc:'[처분탄]을 모두 쏜다 · 한 발마다 공격력 ×0.8 · 첫 발 뒤로는 무작위 적 [광역 난사] · 치명타 피해 +40%' },
   { key:'double', name:'이중 타격', char:'sora', lvl:5, mp:8, mul:1.3, hits:2, desc:'공격력 ×1.3으로 두 번 때린다' },
   { key:'breath', name:'화염 브레스', char:'sora', lvl:10, mp:6, mul:2, el:'불', burn:3, desc:'불을 내뿜어 [화상] 3' },
-  { key:'flamewrap', name:'화염 두르기', char:'sora', lvl:15, mp:6, self:true, selfFx:'aura', desc:'[두르기-화염]: 무속성 공격 때 피해의 33%만큼 불 속성 추가 피해 (전투 끝까지)' },
+  { key:'flamewrap', name:'화염 두르기', char:'sora', lvl:15, mp:6, self:true, selfFx:'aura', desc:'[두르기-화염] 3턴: 무속성 공격 때 피해의 33%만큼 불 속성 추가 피해' },
   { key:'sweep', name:'꼬리 휩쓸기', char:'sora', lvl:20, mp:6, mul:1.8, aoe:true, desc:'꼬리로 적 전체를 휩쓴다' },
   { key:'boulder', name:'바위 던지기', char:'sora', lvl:25, mp:10, mul:2.5, el:'땅', disarm:2, splash:.5, desc:'[무장 해제] 2 · 나머지 적에게도 50% 피해' },
   { key:'tackle', name:'가시 태클', char:'chris', lvl:10, mp:4, mul:1.5, selfThorns:3, desc:'몸으로 들이받고 자신에게 [가시] 3' },
   { key:'spray', name:'독액 흩뿌리기', char:'chris', lvl:15, mp:8, aoe:true, noDmg:true, poison:6, desc:'적 전체에 [중독] 6' },
   { key:'hide', name:'외피 두르기', char:'chris', lvl:20, mp:6, self:true, selfFx:'hide', desc:'[수정화] 2턴 · [가시] 3' },
-  { key:'roar', name:'어미의 포효', char:'chris', lvl:25, mp:2, self:true, selfFx:'roar', desc:'아군 전원 [사기 증진] (주는 피해 +20%) · 적 전원 [공포] (주는 피해 -10%) · 전투 끝까지' },
+  { key:'roar', name:'어미의 포효', char:'chris', lvl:25, mp:2, self:true, selfFx:'roar', desc:'아군 전원 [사기 증진] 3턴 (주는 피해 +20%) · 적 전원 [공포] 2턴 (주는 피해 -10%)' },
   { key:'tiger', name:'초절맹호살격난참', mp:0, bigAmmo:3, aoe:true, mul:12, fire:.5, burn:12, req:'뇌횡 처치', ok:p=>p.hiddenBoss, desc:'적 전체 공격 · 피해의 50%가 불 속성, [화상] 12 · [맹호표탄] 3발 소모' }
 ];
-SKILLS.forEach(sk=>{ if(sk.char){ sk.req = `${CHARS[sk.char].name} 레벨 ${sk.lvl}`; sk.ok = p=>p.key===sk.char && p.lvl>=sk.lvl && (!sk.needEye || p.relics.includes('eye')); } });
+SKILLS.forEach(sk=>{ if(sk.char){ if(!sk.cd) sk.cd = 3;   // 쿨타임을 안 정한 캐릭터 스킬은 3턴
+  sk.req = `${CHARS[sk.char].name} 레벨 ${sk.lvl}`; sk.ok = p=>p.key===sk.char && p.lvl>=sk.lvl && (!sk.needEye || p.relics.includes('eye')); } });
 SKILLS.forEach(sk=>{ if(sk.start || sk.from || sk.only){ sk.req = sk.start ? '시작 스킬' : sk.only ? '캐릭터 전용' : '마법 스크롤 강화'; sk.ok = p=>p.skills.includes(sk.key); } });
 const upgradeOf = k=>SKILLS.find(sk=>sk.from===k);
 const shown = p=>SKILLS.filter(sk=>sk.ok(p) && (!p.isAlly || START_SKILLS[p.key].includes(sk.key) || sk.key==='reload' || sk.char===p.key)
@@ -2276,10 +2277,10 @@ function upd(u){
   if(u.excite) st.push({ ico:'i_up', name:'흥분', desc:`공격력 +4, 속도 +2<br>남은 턴: ${u.excite}` });
   if(u.shout) st.push({ ico:'i_up', name:'함성', desc:`공격력 +2<br>남은 턴: ${u.shout}` });
   if(u.sharp) st.push({ ico:'r_sword', name:'날카로운 칼날', desc:`치명타 확률 +20%<br>남은 턴: ${u.sharp}` });
-  if(u.flameAura) st.push({ ico:'r_ember', name:'두르기-화염', desc:'무속성 공격 때 피해의 33%만큼 불 속성 추가 피해<br>전투가 끝나면 사라짐' });
-  if(u.morale) st.push({ ico:'i_up', name:'사기 증진', desc:'주는 피해 20% 증가<br>전투가 끝나면 사라짐' });
-  if(u.mark) st.push({ ico:'r_target', name:'목표', desc:'받는 치명타 피해 20% 증가' });
-  if(u.fear) st.push({ ico:'i_ghost', name:'공포', desc:'주는 피해 10% 감소' });
+  if(u.flameAura) st.push({ ico:'r_ember', name:'두르기-화염', desc:`무속성 공격 때 피해의 33%만큼 불 속성 추가 피해<br>남은 턴: ${u.flameAura}` });
+  if(u.morale) st.push({ ico:'i_up', name:'사기 증진', desc:`주는 피해 20% 증가<br>남은 턴: ${u.morale}` });
+  if(u.mark) st.push({ ico:'r_target', name:'목표', desc:'받는 치명타 피해 20% 증가<br>사라지지 않음' });
+  if(u.fear) st.push({ ico:'i_ghost', name:'공포', desc:`주는 피해 10% 감소<br>남은 턴: ${u.fear}` });
   if(u.thorns) st.push({ ico:'i_thorn', name:'가시', desc:`기본 공격으로 때리면 때린 쪽이 5 피해<br>남은 턴: ${u.thorns}` });
   if(u.bleed) st.push({ ico:'i_bleed', name:'출혈', n:u.bleed, desc:`턴이 끝날 때 무속성 피해 ${u.bleed}` });
   if(u.weakHarden) st.push({ ico:'crystal', name:'약화된 수정화', desc:`방어력 +4<br>남은 턴: ${u.weakHarden}` });
@@ -2442,13 +2443,13 @@ async function playerTurn(act, foes){
       await say(`[처분탄] ${g}발을 장전했다. (${P.shells}/6)`, 600); return; }
     await playFx('buff', P, P);
     if(s.selfFx==='sharp'){ P.sharp = 4; upd(P); await say(`칼날이 날카롭게 빛난다! [날카로운 칼날]\n치명타 확률 +20% (4턴)`, 600); return; }
-    if(s.selfFx==='aura'){ P.flameAura = true; upd(P); await say(`${josa(P.name,'이','가')} 불꽃을 몸에 두른다! [두르기-화염]\n무속성 공격 때 불 속성 추가 피해`, 600); return; }
+    if(s.selfFx==='aura'){ P.flameAura = 3; upd(P); await say(`${josa(P.name,'이','가')} 불꽃을 몸에 두른다! [두르기-화염]\n무속성 공격 때 불 속성 추가 피해 (3턴)`, 600); return; }
     if(s.selfFx==='hide'){ P.harden = Math.max(P.harden||0, 2); P.node.classList.add('hard'); P.thorns = Math.max(P.thorns||0, 3); upd(P);
       await say(`수정 외피가 몸을 감싼다! [수정화] · [가시] 3\n방어력 +12 (2턴)`, 600); return; }
     if(s.selfFx==='roar'){
-      const team = [LEADER||P, ...((LEADER||P).party||[])].filter(u=>u.hp>0); team.forEach(u=>{ u.morale = true; if(u.box) upd(u); });
-      foes.filter(f=>f.alive).forEach(f=>{ f.fear = true; upd(f); });
-      await say(`${josa(P.name,'이','가')} 크게 포효한다!\n아군 전원 [사기 증진] · 적 전원 [공포]`, 800); return; }
+      const team = [LEADER||P, ...((LEADER||P).party||[])].filter(u=>u.hp>0); team.forEach(u=>{ u.morale = 3; if(u.box) upd(u); });
+      foes.filter(f=>f.alive).forEach(f=>{ f.fear = 2; upd(f); });
+      await say(`${josa(P.name,'이','가')} 크게 포효한다!\n아군 전원 [사기 증진] (3턴) · 적 전원 [공포] (2턴)`, 800); return; }
     return;
   }
   if(act.type==='item'){
@@ -2828,6 +2829,7 @@ async function endOfRound(foes){
     if(f.thorns){ f.thorns--; upd(f); if(!f.thorns) await say(`${f.name+'의'} 가시가 부러져 떨어졌다.`, 450); }
     if(f.excite){ f.excite--; if(!f.excite){ f.spd -= 2; await say(`${f.name+'의'} 흥분이 가라앉았다.`, 450); } upd(f); }
     if(f.shout){ f.shout--; upd(f); }
+    if(f.fear){ f.fear--; upd(f); }
     if(f.key==='mirror' && f.alive && !f.ghost && f.hp <= f.maxHp/2){
       f.ghost = true; f.atkBonus = 20; f.spd += 2; f.node.classList.add('wraith'); upd(f);
       await say(`${f.name+'의'} 망령화!
@@ -2851,6 +2853,8 @@ async function unitTick(){
   if(P.bleed && P.hp>0){ await tickBleed(P); await tryRevive(); await tryCigar(); }
   if(P.thorns){ P.thorns--; upd(P); }
   if(P.sharp){ P.sharp--; upd(P); if(!P.sharp) await say(`${P.name+'의'} 칼날이 무뎌졌다.`, 450); }
+  if(P.flameAura){ P.flameAura--; upd(P); if(!P.flameAura) await say(`${P.name+'의'} 몸에 두른 불꽃이 꺼졌다.`, 450); }
+  if(P.morale){ P.morale--; upd(P); }
   if(P.harden){ P.harden--; upd(P); if(!P.harden){ P.node.classList.remove('hard'); await say(`${P.name+'의'} 수정 껍질이 부서졌다.`, 450); } }
   if(P.weakHarden){ P.weakHarden--; upd(P); if(!P.weakHarden) await say(`${P.name+'의'} 얇은 수정이 떨어져 나갔다.`, 450); }
   for(const k in P.cdn) if(P.cdn[k]>0) P.cdn[k]--;
@@ -2884,8 +2888,8 @@ async function victory(foes){
   if(foes.some(f=>f.key==='mirror')){ await say(`잃어버린 기억 한 조각이 돌아왔다…`, 1000);
     if(!P.memSteal){ P.memSteal = true; await say(`망각의 기억이 쓰던 기술을 흉내 낼 수 있게 되었다…\n망각의 강탈을 깨달았다!`, 1400); }
     if(!has('myeye')){ gainRelic('myeye'); $('.rbar').appendChild(relicIcon('myeye')); flash('myeye'); await say(`망각의 기억이 남긴 유물 익숙한 눈을 얻었다!`, 1000); } }
-  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.embed = 0; P.god = false; P.bigAmmo = 0; P.poison = 0; P.thorns = 0; P.wet = 0; P.bleed = 0; P.sharp = 0; P.flameAura = false; P.morale = false;
-  (P.party||[]).forEach(a=>{ a.sharp = 0; a.flameAura = false; a.morale = false; });
+  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.embed = 0; P.god = false; P.bigAmmo = 0; P.poison = 0; P.thorns = 0; P.wet = 0; P.bleed = 0; P.sharp = 0; P.flameAura = 0; P.morale = 0;
+  (P.party||[]).forEach(a=>{ a.sharp = 0; a.flameAura = 0; a.morale = 0; });
 }
 
 /* ================= 설정 / 재시도 (ESC) ================= */
