@@ -1123,7 +1123,7 @@ const SKILLS = [
   { key:'reload', name:'장전-로트', mp:4, self:true, ok:p=>p.relics.includes('eye'), req:'사냥꾼의 눈', desc:'[처분탄] 4발 장전 (최대 6발)' },
   { key:'cut', name:'내려베기', mp:6, mul:3, req:'레벨 10', ok:p=>p.lvl>=10, desc:'공격력 ×3의 무속성 피해' },
   { key:'steal', name:'망각의 강탈', mp:8, mul:1.8, el:'어둠', cd:2, steal:true, req:'망각의 기억 처치', ok:p=>p.memSteal, desc:'망각의 기억의 기술을 따라해 만든 기술 · 적의 유리한 상태 변화를 빼앗음' },
-  // 레벨로 배우는 캐릭터 전용 스킬 (스킬 PRD 12~25)
+  // 캐릭터 고유 스킬: 층 보스를 잡으면 무작위 3개 중 하나를 골라 배움 (lvl은 목록 구분용으로만 남김)
   { key:'sharpen', name:'칼날갈기', char:'lot', lvl:5, mp:4, cd:2, self:true, selfFx:'sharp', desc:'[날카로운 칼날] 4턴: 치명타 확률 +20%' },
   { key:'aim', name:'정조준', char:'lot', lvl:10, mp:2, noDmg:true, mark:true, desc:'적 하나에 [목표]: 받는 치명타 피해 +20% (전투 끝까지)' },
   { key:'reload2', name:'재장전-로트(강화)', char:'lot', lvl:15, mp:4, self:true, selfFx:'reload6', needEye:true, desc:'[처분탄]을 6발까지 가득 장전' },
@@ -1141,7 +1141,7 @@ const SKILLS = [
   { key:'tiger', name:'초절맹호살격난참', mp:0, bigAmmo:3, aoe:true, mul:12, fire:.5, burn:12, req:'뇌횡 처치', ok:p=>p.hiddenBoss, desc:'적 전체 공격 · 피해의 50%가 불 속성, [화상] 12 · [맹호표탄] 3발 소모' }
 ];
 SKILLS.forEach(sk=>{ if(sk.char){ if(!sk.cd) sk.cd = 3;   // 쿨타임을 안 정한 캐릭터 스킬은 3턴
-  sk.req = `${CHARS[sk.char].name} 레벨 ${sk.lvl}`; sk.ok = p=>p.key===sk.char && p.lvl>=sk.lvl && (!sk.needEye || p.relics.includes('eye')); } });
+  sk.req = `${CHARS[sk.char].name} 층 클리어 보상`; sk.ok = p=>p.key===sk.char && p.skills.includes(sk.key) && (!sk.needEye || p.relics.includes('eye')); } });
 SKILLS.forEach(sk=>{ if(sk.start || sk.from || sk.only){ sk.req = sk.start ? '시작 스킬' : sk.only ? '캐릭터 전용' : '마법 스크롤 강화'; sk.ok = p=>p.skills.includes(sk.key); } });
 const upgradeOf = k=>SKILLS.find(sk=>sk.from===k);
 const shown = p=>SKILLS.filter(sk=>sk.ok(p) && (!p.isAlly || START_SKILLS[p.key].includes(sk.key) || sk.key==='reload' || sk.char===p.key)
@@ -1607,6 +1607,30 @@ function pickSkill(after, scroll){
     c.onclick = ()=>{ if(up) P.skills[P.skills.indexOf(up.key)] = sk.key; else P.skills.push(sk.key); after(); };
     box.appendChild(c);
   });
+}
+
+/* ===== 층 클리어 보상: 리더 → 동료 순서로, 고유 스킬 무작위 3개 중 1개 ===== */
+const uniquePool = u=>SKILLS.filter(sk=>sk.char===u.key && !u.skills.includes(sk.key) && (!sk.needEye || u.relics.includes('eye')));
+function pickUnique(after){
+  const queue = [P, ...(P.party||[])];
+  const next = ()=>{
+    const u = queue.shift(); if(!u) return after();
+    const opts = uniquePool(u).sort(()=>Math.random()-.5).slice(0,3);
+    if(!opts.length) return next();   // 다 배웠으면 건너뜀
+    show('skillpick');
+    $('#skillpick .sph').textContent = `${josa(u.name,'이','가')} 잊었던 기술을 떠올린다…`;
+    $('#skillpick .sps').textContent = '하나를 골라 가져가세요';
+    const box = $('#skillCards'); box.innerHTML = '';
+    opts.forEach(sk=>{
+      const c = el('div','card box scard'), dmg = !sk.self && !sk.noDmg;
+      c.innerHTML = `${sk.el?`<div class="el" style="background:${ELEM[sk.el].c}">${sk.el}</div>`:''}<h3>${sk.name}</h3>
+        <p class="d">${sk.desc}</p><table><tr><td>소모 MP</td><td>${sk.mp}</td></tr>${dmg?`<tr><td>피해</td><td>공격력 × ${sk.mul}</td></tr>`:''}
+        <tr><td>대상</td><td>${sk.self?'자신':sk.aoe?'적 전체':'적 한 명'}</td></tr><tr><td>쿨타임</td><td>${sk.cd}턴</td></tr></table>`;
+      c.onclick = ()=>{ u.skills.push(sk.key); next(); };
+      box.appendChild(c);
+    });
+  };
+  next();
 }
 
 /* ================= HUD / 가방 ================= */
@@ -2872,8 +2896,6 @@ async function victory(foes){
     const up = Math.round(P.maxHp*.1); P.maxHp += up; P.hp += up; P.atk += 2; P.def += 1; upd(P);
     (P.party||[]).forEach(a=>{ const u = Math.round(a.maxHp*.1); a.maxHp += u; a.hp += u; a.atk += 2; a.def += 1; a.lvl = P.lvl; });   // 동료도 함께 성장
     BGM.sfx('lvup'); await say(`레벨 업! ${josa(P.name,'은','는')} Lv.${P.lvl}이 되었다!\n최대 HP +${up} · 공격력 +2 · 방어력 +1`, 1100);
-    for(const u of [P, ...(P.party||[])]) for(const sk2 of SKILLS.filter(x=>x.char===u.key && x.lvl===P.lvl && x.ok(u)))
-      await say(`${josa(u.name,'이','가')} 새 스킬 ${josa(sk2.name,'을','를')} 배웠다!\n${sk2.desc}`, 1100);
   }
   for(const f of foes) if(f.drop && !has(f.drop) && !(f.drop==='egg' && (has('brood') || P.eggDone))){ gainRelic(f.drop); const R = RELICS[f.drop]; P.box && P.box.parentNode && $('.rbar').appendChild(relicIcon(f.drop)); await say(`${josa(f.name,'이','가')} 남긴 유물 ${josa(R.name,'을','를')} 얻었다!`, 1000); }
   if(has('drop')){ const h = Math.min(5, P.maxHp-P.hp); P.hp += h; upd(P); flash('drop'); if(h) await say(`레테의 물방울로 체력이 ${h} 회복됐다.`, 600); }
@@ -3054,13 +3076,13 @@ function floorClear(toNest){
     $('#clearTitle').textContent = `${riverOf(floor)} ${floor}층 돌파!`;
     $('#clearSub').innerHTML = `${josa(P.name,'은','는')} ${FOES[bossOf(floor)].name}을 쓰러뜨렸다.<br>벽의 반짝이던 구멍이 활짝 열려 있다…<br>Lv.${P.lvl} · HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#b9f3ff">수정 둥지를 돌파하면 ${floor+1}층으로 이어져요</span>`;
     $('#clearBtn').textContent = '수정 둥지로 들어가기';
-    $('#clearBtn').onclick = enterNest;
+    $('#clearBtn').onclick = ()=>pickUnique(enterNest);
     show('clear'); return;
   }
   $('#clearTitle').textContent = `${riverOf(floor)} ${floor}층 돌파!`;
   $('#clearSub').innerHTML = `${josa(P.name,'은','는')} ${FOES[bossOf(floor)].name}을 쓰러뜨리고 강을 따라 더 깊이 내려간다…${floor+1===MID_FROM ? '<br><span style="color:#c9b6ff">물빛이 보랏빛으로 바뀐다. 여기부터는 레테의 중류다.</span>' : ''}<br>Lv.${P.lvl} · HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#ff9aa8">${floor+1}층의 몬스터는 체력 ×${FLOOR_MUL[floor+1].hp}, 공격력 ×${FLOOR_MUL[floor+1].atk}</span>`;
   $('#clearBtn').textContent = `${riverOf(floor+1)} ${floor+1}층으로 내려가기`;
-  $('#clearBtn').onclick = ()=>{ floor++; MAP = genMap(); pos = 'start'; visited = ['start']; showMap(); };
+  $('#clearBtn').onclick = ()=>pickUnique(()=>{ floor++; MAP = genMap(); pos = 'start'; visited = ['start']; showMap(); });
   show('clear');
 }
 function clearGame(){
