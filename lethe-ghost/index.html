@@ -155,7 +155,6 @@ button{font-family:inherit;cursor:pointer}
 .hpbox.ally .nm{font-size:13px}
 .hpbox.ally .top{margin-bottom:1px}
 .hpbox.ally .bar{margin:1px 0}
-.hpbox.ally .bar:nth-child(4){display:none}
 .hpbox.ally.turn{outline:3px solid #ffd84a}
 .hpbox{position:absolute;width:228px;padding:8px 12px 8px 14px;font-size:15px;transition:opacity .4s}
 .hpbox .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:5px}
@@ -176,7 +175,7 @@ button{font-family:inherit;cursor:pointer}
 .track{flex:1;height:9px;background:#4a4568;border:2px solid #3a3558;border-radius:5px;overflow:hidden}
 .fill{height:100%;width:100%;background:#48d870;transition:width .45s,background .3s}
 .fill.y{background:#f0c838}.fill.r{background:#f05848}
-.fill.mp{background:#58a8f8}.fill.xp{background:#a878f8}
+.fill.mp{background:#58a8f8}
 .hpbox .num{text-align:right;font-size:14px;margin-top:3px}
 
 #textbox{position:absolute;left:0;top:432px;width:768px;height:144px;background:#2a2450;padding:10px;display:flex;gap:10px}
@@ -1007,14 +1006,13 @@ const unlockChris = ()=>{ try{ localStorage.setItem('lethe-chris','1'); }catch(e
 const SCORPS = ['scorp','scorpN','sguard','pscorp'];
 /* ===== 파티 (최대 3 대 3): P = 리더(직접 조종), P.party = 동료 최대 2명 (자동으로 싸움) ===== */
 const PARTY_MAX = 2;
-// 동료 만들기: 캐릭터 기본 능력치 + 리더 레벨만큼 성장
+// 동료 만들기: 캐릭터 기본 능력치 (성장 유물 효과는 리더 것을 함께 받음)
 function makeAlly(key){
-  const c = CHARS[key], a = { ...c, key, name:c.name, isAlly:true, lvl:1, maxHp:c.hp, maxMp:c.mp, mp:c.mp, exp:0, expNext:20, gold:0,
+  const c = CHARS[key], a = { ...c, key, name:c.name, isAlly:true, maxHp:c.hp, maxMp:c.mp, mp:c.mp, gold:0,
     relics:[START_RELIC[key]], skills:[...START_SKILLS[key]], regen:[], cdn:{}, sealed:[], atkDown:0, hiddenBoss:false, seedWins:0 };
-  for(let l=2; l<=P.lvl; l++){ a.maxHp += Math.round(a.maxHp*.1); a.atk += 2; a.def += 1; }
-  a.lvl = P.lvl; a.hp = a.maxHp; return a;
+  a.hp = a.maxHp; return a;
 }
-function addAlly(key){ P.party = P.party||[]; if(P.party.length >= PARTY_MAX || key===P.key || P.party.some(a=>a.key===key)) return false; P.party.push(makeAlly(key)); return true; }
+function addAlly(key){ P.party = P.party||[]; if(P.party.length >= PARTY_MAX || key===P.key || P.party.some(a=>a.key===key)) return false; P.party.push(makeAlly(key)); syncTeam(); return true; }
 const allies = ()=>(P.party||[]).filter(a=>a.hp>0);
 let LEADER = null;
 async function asUnit(u, fn){ const L = P; P = u; try{ return await fn(); } finally { P = L; } }
@@ -1029,80 +1027,80 @@ const ELEM = {
   '바람':{ c:'#7dffb0' }, '빛':{ c:'#fff27a' }, '어둠':{ c:'#b48cff' }
 };
 const FOES = {
-  slime:{ name:'슬라임', hp:50, spd:3, weak:{'불':1.5}, exp:10, gold:5, moves:[{n:'내려찍기',p:5,el:'물'},{n:'들러붙기',p:3,fx:'atkDown',el:'물'}] },
-  wolf:{ name:'늑대', hp:40, spd:6, exp:10, gold:5, moves:[{n:'물어뜯기',p:7,fx:'defDown'},{n:'몸통 박치기',p:8}] },
-  spirit:{ name:'작은 수정 정령', hp:45, spd:6, exp:10, gold:5, weak:{'물':1.5},
+  slime:{ name:'슬라임', hp:50, spd:3, weak:{'불':1.5}, gold:5, moves:[{n:'내려찍기',p:5,el:'물'},{n:'들러붙기',p:3,fx:'atkDown',el:'물'}] },
+  wolf:{ name:'늑대', hp:40, spd:6, gold:5, moves:[{n:'물어뜯기',p:7,fx:'defDown'},{n:'몸통 박치기',p:8}] },
+  spirit:{ name:'작은 수정 정령', hp:45, spd:6, gold:5, weak:{'물':1.5},
            moves:[{n:'태클',p:5,el:'땅'},{n:'약한 수정화',fx:'weakHarden'},{n:'수정 빔',p:6,el:'땅',fx:'defDown'}] },
-  goblin:{ name:'고블린', hp:55, spd:7, exp:10, gold:5, moves:[{n:'내려치기',p:6},{n:'돌던지기',p:5,spd:1,el:'땅'}] },
+  goblin:{ name:'고블린', hp:55, spd:7, gold:5, moves:[{n:'내려치기',p:6},{n:'돌던지기',p:5,spd:1,el:'땅'}] },
   // 히든: HP·방어력은 플레이어를 따라감
   // 히든: 뇌횡 (방어력 20, 불·땅·바람 0.8배, 물 1.5배)
-  thumb:{ name:'뇌횡', hp:300, def:20, spd:5, exp:50, gold:50, hidden:true, drops:['cigar'],
+  thumb:{ name:'뇌횡', hp:300, def:20, spd:5, gold:50, hidden:true, drops:['cigar'],
           weak:{'불':.8,'땅':.8,'바람':.8,'물':1.5},
           tm:{ tri:{n:'삼연격',p:22,el:'불',burn:3}, blast:{n:'폭쇄참',p:31,el:'불',burn:4,disarm:2},
                slash:{n:'쾌도난마',p:34,el:'불',burn:5,all:true}, tiger:{n:'초절맹호살격난참',p:55,el:'불',burn:7,all:true},
                star:{n:'신-천퇴성',fx:'star'}, load:{n:'호표탄 장전',fx:'load'}, mload:{n:'맹호표탄 장전',fx:'mload'}, open:{n:'전투개시 뇌횡',fx:'thumbOpen'} },
           moves:[] },
-  mirror:{ name:'망각의 기억', hp:1, spd:6, exp:80, gold:40, hidden:true,
+  mirror:{ name:'망각의 기억', hp:1, spd:6, gold:40, hidden:true,
            moves:[{n:'따라하기',fx:'copy'},{n:'망령의 일격',p:20,el:'어둠',fx:'seal'}] },
   // 엘리트 (능력치 그대로, 이기면 보물방 보상)
-  golem:{ name:'수정골렘', hp:140, spd:2, exp:30, gold:15, elite:true,
+  golem:{ name:'수정골렘', hp:140, spd:2, gold:15, elite:true,
           moves:[{n:'내려치기',p:15},{n:'태클',p:20},{n:'수정파 발산',p:15,all:true,el:'땅'},{n:'수정화',fx:'harden'}] },
   // 엘리트: 망각의 뱃사공 (불 1.5배, 물 0.5배)
-  ferry:{ name:'망각의 뱃사공', hp:120, def:3, spd:5, exp:30, gold:20, elite:true, weak:{'불':1.5,'물':.5},
+  ferry:{ name:'망각의 뱃사공', hp:120, def:3, spd:5, gold:20, elite:true, weak:{'불':1.5,'물':.5},
           intro:'안개 낀 강 위로 낡은 나룻배가 미끄러져 온다. "건너려면… 값을 치러야지."',
           moves:[{n:'망각의 물결',p:9,el:'물',all:true,wetP:2},{n:'노 내려치기',p:14,el:'물'},{n:'뱃삯 징수',p:8,el:'어둠',steal:5},{n:'망각의 노래',fx:'seal'}] },
   // 엘리트: 수정 전갈 (물 1.5배, 땅 0.5배)
-  scorp:{ name:'수정 전갈', hp:110, def:6, spd:7, exp:30, gold:20, elite:true, weak:{'물':1.5,'땅':.5},
+  scorp:{ name:'수정 전갈', hp:110, def:6, spd:7, gold:20, elite:true, weak:{'물':1.5,'땅':.5},
           intro:'수정 더미가 들썩이더니, 독이 맺힌 꼬리가 천천히 치켜든다',
           moves:[{n:'집게 찍기',p:12,disarm:1},{n:'수정 독침',p:7,el:'땅',poison:3},{n:'가시 세우기',fx:'thorns'}] },
   // ===== 수정 둥지 (2층) =====
-  cslime:{ name:'수정 슬라임', hp:120, spd:4, exp:8, gold:8, nest:true, weak:{'물':1.2},
+  cslime:{ name:'수정 슬라임', hp:120, spd:4, gold:8, nest:true, weak:{'물':1.2},
            moves:[{n:'몸통박치기',p:12,el:'땅',disarm:1,fx:'atkDown'},{n:'수정두르기',fx:'thorns',turns:2}] },
-  cwolf:{ name:'수정 늑대', hp:90, spd:6, exp:8, gold:8, nest:true, weak:{'물':1.2},
+  cwolf:{ name:'수정 늑대', hp:90, spd:6, gold:8, nest:true, weak:{'물':1.2},
           moves:[{n:'수정 할퀴기',p:16,el:'땅',disarm:1,bleed:1},{n:'수정 송곳니',p:15,el:'땅',disarm:1,embed:1}] },
-  cgob:{ name:'수정덮인 고블린', hp:110, spd:5, exp:8, gold:8, nest:true, weak:{'물':1.2},
+  cgob:{ name:'수정덮인 고블린', hp:110, spd:5, gold:8, nest:true, weak:{'물':1.2},
          moves:[{n:'몽둥이 내려치기',p:14,el:'땅',disarm:1},{n:'수정 던지기',p:13,el:'땅',embed:1,spd:2}] },
-  sguard:{ name:'수정 전갈(수호자)', hp:220, spd:5, exp:20, gold:20, elite:true, nest:true, weak:{'물':1.4,'불':.6,'바람':.6},
+  sguard:{ name:'수정 전갈(수호자)', hp:220, spd:5, gold:20, elite:true, nest:true, weak:{'물':1.4,'불':.6,'바람':.6},
            intro:'둥지 입구를 지키던 거대한 전갈이 가시 돋친 집게를 치켜든다',
            moves:[{n:'집게 내려찍기',p:22,el:'땅',disarm:2},{n:'독침 관통시키기',p:18,el:'땅',poison:4},{n:'가시 세우기',fx:'thorns',turns:4}] },
-  mother:{ name:'수정 전갈(어미)', hp:250, def:5, spd:1, exp:40, gold:40, boss:true, nest:true, weak:{'물':1.6,'불':.6,'바람':.6,'땅':.4},
+  mother:{ name:'수정 전갈(어미)', hp:250, def:5, spd:1, gold:40, boss:true, nest:true, weak:{'물':1.6,'불':.6,'바람':.6,'땅':.4},
            intro:'둥지 깊은 곳, 수정 알을 품은 어미 전갈이 몸을 일으킨다', drop:'egg',
            moves:[{n:'둥지 울리기',p:20,el:'땅',all:true},{n:'독침 후려치기',p:22,el:'땅',poison:6},{n:'자식 부르기',fx:'brood'}] },
   // 하류 보스: 거대 수정골렘 (땅·불 0.6배, 물 1.5배)
-  biggolem:{ name:'거대 수정골렘', hp:180, def:5, spd:3, exp:40, gold:40, boss:true, drop:'heart', weak:{'땅':.6,'불':.6,'물':1.5},
+  biggolem:{ name:'거대 수정골렘', hp:180, def:5, spd:3, gold:40, boss:true, drop:'heart', weak:{'땅':.6,'불':.6,'물':1.5},
           intro:'태산과도 같은 골렘이 당신의 앞을 막아선다',
           moves:[{n:'펀치',p:24,el:'땅'},{n:'수정화',fx:'harden'},{n:'수정 레이저',p:20,el:'땅',disarm:2},{n:'수정 충격파',p:20,el:'땅',all:true,fx:'embed'}] }
 };
 // ===== 레테 중류 (3~4층): 하류 몬스터의 강화판 =====
 Object.assign(FOES, {
-  dslime:{ name:'심연 슬라임', hp:90, def:2, spd:3, exp:12, gold:12, weak:{'불':1.5,'물':.5},
+  dslime:{ name:'심연 슬라임', hp:90, def:2, spd:3, gold:12, weak:{'불':1.5,'물':.5},
            intro:'바닥에 고인 검은 물웅덩이가 꿈틀거리며 일어선다',
            moves:[{n:'짓누르기',p:14,el:'물'},{n:'침식 점액',p:8,el:'물',goo:2,wetP:1}] },
-  swolf:{ name:'그림자 늑대', hp:75, spd:8, exp:12, gold:12, weak:{'빛':1.5,'어둠':.5}, noRepeat:true,
+  swolf:{ name:'그림자 늑대', hp:75, spd:8, gold:12, weak:{'빛':1.5,'어둠':.5}, noRepeat:true,
           intro:'어둠 속에서 붉은 눈 두 개가 낮게 다가온다',
           moves:[{n:'그림자 물기',p:13,el:'어둠',bleed:2},{n:'덮치기',p:16,disarm:1},{n:'울부짖기',fx:'excite'}] },
-  lspirit:{ name:'빛나는 수정 정령', hp:80, def:3, spd:7, exp:12, gold:12, weak:{'물':1.5,'빛':.5},
+  lspirit:{ name:'빛나는 수정 정령', hp:80, def:3, spd:7, gold:12, weak:{'물':1.5,'빛':.5},
             intro:'눈부신 빛과 함께 수정 정령이 모습을 드러낸다',
             moves:[{n:'수정 빔',p:12,el:'땅',disarm:1},{n:'빛의 파편',p:10,el:'빛',all:true},{n:'약한 수정화',fx:'weakHarden'}] },
-  gwar:{ name:'고블린 전사', hp:95, def:4, spd:7, exp:12, gold:15, weak:{'바람':1.3},
+  gwar:{ name:'고블린 전사', hp:95, def:4, spd:7, gold:15, weak:{'바람':1.3},
          intro:'녹슨 투구를 쓴 고블린이 쇠몽둥이를 땅에 내리친다',
          moves:[{n:'쇠몽둥이',p:16,disarm:1},{n:'불붙은 돌',p:12,el:'불',burn:2,spd:1},{n:'함성',fx:'shout'}] },
-  obsid:{ name:'흑요석 골렘', hp:240, def:8, spd:2, exp:40, gold:25, elite:true, weak:{'물':1.5,'땅':.5,'불':.5},
+  obsid:{ name:'흑요석 골렘', hp:240, def:8, spd:2, gold:25, elite:true, weak:{'물':1.5,'땅':.5,'불':.5},
           intro:'검게 빛나는 돌덩이가 천천히 몸을 일으킨다',
           moves:[{n:'흑요석 주먹',p:24,el:'땅'},{n:'파편 폭발',p:16,el:'땅',all:true,embed:1},{n:'흑요화',fx:'obsid'}] },
-  boat:{ name:'망각의 사공장', hp:200, def:4, spd:6, exp:40, gold:30, elite:true, weak:{'불':1.5,'물':.5},
+  boat:{ name:'망각의 사공장', hp:200, def:4, spd:6, gold:30, elite:true, weak:{'불':1.5,'물':.5},
          intro:'짙은 안개 너머로 커다란 배가 다가온다. "이 강을 건너려는 자, 값을 치러라."',
          moves:[{n:'큰 물결',p:14,el:'물',all:true,wetP:2},{n:'노 휘두르기',p:22,el:'물'},{n:'뱃삯 강제 징수',p:12,el:'어둠',steal:10},{n:'망각의 합창',fx:'seal2'}] },
-  pscorp:{ name:'독수정 전갈', hp:190, def:8, spd:8, exp:40, gold:30, elite:true, weak:{'물':1.5,'땅':.5},
+  pscorp:{ name:'독수정 전갈', hp:190, def:8, spd:8, gold:30, elite:true, weak:{'물':1.5,'땅':.5},
            intro:'초록빛 독이 뚝뚝 떨어지는 꼬리가 어둠 속에서 솟아오른다',
            moves:[{n:'집게 조이기',p:20,disarm:2},{n:'맹독침',p:12,el:'땅',poison:5},{n:'가시 갑옷',fx:'thorns',turns:3}] },
   // 중류 보스: 수정 거신 (기술 순서는 거대 수정골렘과 같게: 주먹 · 수정화 · 레이저 · 대지진)
-  giant:{ name:'수정 거신', hp:420, def:8, spd:3, exp:80, gold:80, boss:true, weak:{'물':1.5,'땅':.5,'불':.5},
+  giant:{ name:'수정 거신', hp:420, def:8, spd:3, gold:80, boss:true, weak:{'물':1.5,'땅':.5,'불':.5},
           intro:'동굴 천장까지 닿는 거대한 수정 덩어리가 눈을 뜬다',
           moves:[{n:'거신의 주먹',p:30,el:'땅'},{n:'수정화',fx:'harden'},{n:'수정 레이저',p:22,el:'땅',disarm:2},{n:'수정 대지진',p:22,el:'땅',all:true,fx:'embed'}] }
 });
 // 수정 둥지의 일반 수정 전갈: 엘리트 전갈과 같은 기술, 일반 몬스터 보상
-FOES.scorpN = { ...FOES.scorp, elite:false, intro:undefined, exp:8, gold:8, nest:true };
+FOES.scorpN = { ...FOES.scorp, elite:false, intro:undefined, gold:8, nest:true };
 // start:true = 시작할 때 4개 중 3개가 뜨고 하나를 고르는 공용 스킬
 const SKILLS = [
   { key:'water', name:'워터 슛', mp:4, mul:1.2, el:'물', cd:2, wet:1, start:true, desc:'물을 발사해 피해를 입힙니다' },
@@ -1121,30 +1119,30 @@ const SKILLS = [
   { key:'tail', name:'꼬리치기', mp:6, mul:2.1, cd:4, strength:2, only:'sora', desc:'소라가 남은 기억으로 짜낸 기술' },
   // 사냥꾼의 눈이 주는 스킬: [처분탄] 4발 장전 (최대 6)
   { key:'reload', name:'장전-로트', mp:4, self:true, ok:p=>p.relics.includes('eye'), req:'사냥꾼의 눈', desc:'[처분탄] 4발 장전 (최대 6발)' },
-  { key:'cut', name:'내려베기', mp:6, mul:3, req:'레벨 10', ok:p=>p.lvl>=10, desc:'공격력 ×3의 무속성 피해' },
+  { key:'cut', name:'내려베기', mp:6, mul:3, req:'층 클리어 보상', ok:p=>p.skills.includes('cut'), desc:'공격력 ×3의 무속성 피해' },
   { key:'steal', name:'망각의 강탈', mp:8, mul:1.8, el:'어둠', cd:2, steal:true, req:'망각의 기억 처치', ok:p=>p.memSteal, desc:'망각의 기억의 기술을 따라해 만든 기술 · 적의 유리한 상태 변화를 빼앗음' },
-  // 캐릭터 고유 스킬: 층 보스를 잡으면 무작위 3개 중 하나를 골라 배움 (lvl은 목록 구분용으로만 남김)
-  { key:'sharpen', name:'칼날갈기', char:'lot', lvl:5, mp:4, cd:2, self:true, selfFx:'sharp', desc:'[날카로운 칼날] 4턴: 치명타 확률 +20%' },
-  { key:'aim', name:'정조준', char:'lot', lvl:10, mp:2, noDmg:true, mark:true, desc:'적 하나에 [목표]: 받는 치명타 피해 +20% (전투 끝까지)' },
-  { key:'reload2', name:'재장전-로트(강화)', char:'lot', lvl:15, mp:4, self:true, selfFx:'reload6', needEye:true, desc:'[처분탄]을 6발까지 가득 장전' },
-  { key:'aimshot', name:'조준 사격', char:'lot', lvl:20, mp:6, mul:2.2, critDmg:.2, shells:2, desc:'치명타 피해 +20% · [처분탄] 2발 소모' },
-  { key:'fullburst', name:'전탄 격발', char:'lot', lvl:25, mp:0, mul:.8, critDmg:.4, shells:1, allShells:true, desc:'[처분탄]을 모두 쏜다 · 한 발마다 공격력 ×0.8 · 첫 발 뒤로는 무작위 적 [광역 난사] · 치명타 피해 +40%' },
-  { key:'double', name:'이중 타격', char:'sora', lvl:5, mp:8, mul:1.3, hits:2, desc:'공격력 ×1.3으로 두 번 때린다' },
-  { key:'breath', name:'화염 브레스', char:'sora', lvl:10, mp:6, mul:2, el:'불', burn:3, desc:'불을 내뿜어 [화상] 3' },
-  { key:'flamewrap', name:'화염 두르기', char:'sora', lvl:15, mp:6, self:true, selfFx:'aura', desc:'[두르기-화염] 3턴: 무속성 공격 때 피해의 33%만큼 불 속성 추가 피해' },
-  { key:'sweep', name:'꼬리 휩쓸기', char:'sora', lvl:20, mp:6, mul:1.8, aoe:true, desc:'꼬리로 적 전체를 휩쓴다' },
-  { key:'boulder', name:'바위 던지기', char:'sora', lvl:25, mp:10, mul:2.5, el:'땅', disarm:2, splash:.5, desc:'[무장 해제] 2 · 나머지 적에게도 50% 피해' },
-  { key:'tackle', name:'가시 태클', char:'chris', lvl:10, mp:4, mul:1.5, selfThorns:3, desc:'몸으로 들이받고 자신에게 [가시] 3' },
-  { key:'spray', name:'독액 흩뿌리기', char:'chris', lvl:15, mp:8, aoe:true, noDmg:true, poison:6, desc:'적 전체에 [중독] 6' },
-  { key:'hide', name:'외피 두르기', char:'chris', lvl:20, mp:6, self:true, selfFx:'hide', desc:'[수정화] 2턴 · [가시] 3' },
-  { key:'roar', name:'어미의 포효', char:'chris', lvl:25, mp:2, self:true, selfFx:'roar', desc:'아군 전원 [사기 증진] 3턴 (주는 피해 +20%) · 적 전원 [공포] 2턴 (주는 피해 -10%)' },
+  // 캐릭터 고유 스킬: 층 보스를 잡으면 무작위 3개 중 하나를 골라 배움
+  { key:'sharpen', name:'칼날갈기', char:'lot', mp:4, cd:2, self:true, selfFx:'sharp', desc:'[날카로운 칼날] 4턴: 치명타 확률 +20%' },
+  { key:'aim', name:'정조준', char:'lot', mp:2, noDmg:true, mark:true, desc:'적 하나에 [목표]: 받는 치명타 피해 +20% (전투 끝까지)' },
+  { key:'reload2', name:'재장전-로트(강화)', char:'lot', mp:4, self:true, selfFx:'reload6', needEye:true, desc:'[처분탄]을 6발까지 가득 장전' },
+  { key:'aimshot', name:'조준 사격', char:'lot', mp:6, mul:2.2, critDmg:.2, shells:2, desc:'치명타 피해 +20% · [처분탄] 2발 소모' },
+  { key:'fullburst', name:'전탄 격발', char:'lot', mp:0, mul:.8, critDmg:.4, shells:1, allShells:true, desc:'[처분탄]을 모두 쏜다 · 한 발마다 공격력 ×0.8 · 첫 발 뒤로는 무작위 적 [광역 난사] · 치명타 피해 +40%' },
+  { key:'double', name:'이중 타격', char:'sora', mp:8, mul:1.3, hits:2, desc:'공격력 ×1.3으로 두 번 때린다' },
+  { key:'breath', name:'화염 브레스', char:'sora', mp:6, mul:2, el:'불', burn:3, desc:'불을 내뿜어 [화상] 3' },
+  { key:'flamewrap', name:'화염 두르기', char:'sora', mp:6, self:true, selfFx:'aura', desc:'[두르기-화염] 3턴: 무속성 공격 때 피해의 33%만큼 불 속성 추가 피해' },
+  { key:'sweep', name:'꼬리 휩쓸기', char:'sora', mp:6, mul:1.8, aoe:true, desc:'꼬리로 적 전체를 휩쓴다' },
+  { key:'boulder', name:'바위 던지기', char:'sora', mp:10, mul:2.5, el:'땅', disarm:2, splash:.5, desc:'[무장 해제] 2 · 나머지 적에게도 50% 피해' },
+  { key:'tackle', name:'가시 태클', char:'chris', mp:4, mul:1.5, selfThorns:3, desc:'몸으로 들이받고 자신에게 [가시] 3' },
+  { key:'spray', name:'독액 흩뿌리기', char:'chris', mp:8, aoe:true, noDmg:true, poison:6, desc:'적 전체에 [중독] 6' },
+  { key:'hide', name:'외피 두르기', char:'chris', mp:6, self:true, selfFx:'hide', desc:'[수정화] 2턴 · [가시] 3' },
+  { key:'roar', name:'어미의 포효', char:'chris', mp:2, self:true, selfFx:'roar', desc:'아군 전원 [사기 증진] 3턴 (주는 피해 +20%) · 적 전원 [공포] 2턴 (주는 피해 -10%)' },
   { key:'tiger', name:'초절맹호살격난참', mp:0, bigAmmo:3, aoe:true, mul:12, fire:.5, burn:12, req:'뇌횡 처치', ok:p=>p.hiddenBoss, desc:'적 전체 공격 · 피해의 50%가 불 속성, [화상] 12 · [맹호표탄] 3발 소모' }
 ];
 SKILLS.forEach(sk=>{ if(sk.char){ if(!sk.cd) sk.cd = 3;   // 쿨타임을 안 정한 캐릭터 스킬은 3턴
   sk.req = `${CHARS[sk.char].name} 층 클리어 보상`; sk.ok = p=>p.key===sk.char && p.skills.includes(sk.key) && (!sk.needEye || p.relics.includes('eye')); } });
 SKILLS.forEach(sk=>{ if(sk.start || sk.from || sk.only){ sk.req = sk.start ? '시작 스킬' : sk.only ? '캐릭터 전용' : '마법 스크롤 강화'; sk.ok = p=>p.skills.includes(sk.key); } });
 const upgradeOf = k=>SKILLS.find(sk=>sk.from===k);
-const shown = p=>SKILLS.filter(sk=>sk.ok(p) && (!p.isAlly || START_SKILLS[p.key].includes(sk.key) || sk.key==='reload' || sk.char===p.key)
+const shown = p=>SKILLS.filter(sk=>sk.ok(p) && (!p.isAlly || START_SKILLS[p.key].includes(sk.key) || sk.key==='reload' || sk.key==='cut' || sk.char===p.key)
   && !(sk.key==='reload' && SKILLS.find(x=>x.key==='reload2').ok(p)));   // 강화 장전을 배우면 원래 장전은 숨김   // 해금된 스킬만 (동료는 자기 전용 스킬만)
 /* 유물: 가지고만 있으면 저절로 효과 (유물 PRD 기준) */
 const RELICS = {
@@ -1167,8 +1165,30 @@ const RELICS = {
   cigar:{ name:'카포의 시가박스', grade:'특수', ico:'r_cigar', desc:'체력이 50% 이하가 되면 [신-(캐릭터)]와 [맹호표탄] 6개를 얻음 (전투당 1번)', flavor:'다른 곳에서 넘어온 존재의 시가박스' },
   target:{ name:'과녁', grade:'희귀', ico:'r_target', desc:'치명타 확률 15% 증가', flavor:'적의 약점을 노리는 과녁' },
   dew:{ name:'물방울', grade:'일반', ico:'r_dew', desc:'공격할 때 20% 확률로 [젖음] 1', flavor:'작은 물방울' },
-  scroll:{ name:'마법 스크롤', grade:'일반', ico:'r_scroll', desc:'얻을 때 시작 스킬을 하나 더 배움 (다시 살 수 있음)', flavor:'마법이 새겨진 스크롤', again:true }
+  scroll:{ name:'마법 스크롤', grade:'일반', ico:'r_scroll', desc:'얻을 때 시작 스킬을 하나 더 배움 (다시 살 수 있음)', flavor:'마법이 새겨진 스크롤', again:true },
+  // ===== 성장 유물 (레벨업 대체): grow 효과는 리더가 가지면 동료까지 받음 =====
+  memory:{ name:'되살아나는 기억', grade:'특수', ico:'r_dew', desc:'파티 전체: 전투에서 이길 때마다 최대 체력 +3%<br>3번 이길 때마다 공격력 +1 · 4번마다 방어력 +1', flavor:'싸울수록 몸이 먼저 기억해 낸다', grow:w=>({ hp:.03*w, atk:Math.floor(w/3), def:Math.floor(w/4) }) },
+  bone:{ name:'거인의 뼈', grade:'특수', boss:true, ico:'r_shield', desc:'파티 전체: 최대 체력 +45% · 방어력 +2', flavor:'강바닥에 잠들어 있던 거대한 뼛조각', grow:()=>({ hp:.45, def:2 }) },
+  oar:{ name:'뱃사공의 부러진 노', grade:'특수', boss:true, ico:'r_sword', desc:'파티 전체: 공격력 +9', flavor:'수없이 강을 저은 손때가 남아 있다', grow:()=>({ atk:9 }) },
+  plate:{ name:'흑요석 갑주', grade:'특수', boss:true, ico:'r_scale', desc:'파티 전체: 방어력 +5 · 최대 체력 +15%', flavor:'검은 유리처럼 매끄러운 갑옷 조각', grow:()=>({ def:5, hp:.15 }) },
+  prism:{ name:'기억의 결정', grade:'특수', boss:true, ico:'crystal', desc:'파티 전체: 공격력 +5 · 방어력 +2 · 최대 체력 +20%', flavor:'결정 속에서 잊었던 얼굴들이 비친다', grow:()=>({ atk:5, def:2, hp:.2 }) },
+  torrent:{ name:'격류의 심장', grade:'특수', boss:true, ico:'r_drop', desc:'파티 전체: 공격력 +6 · 최대 체력 +25%', flavor:'거센 물살처럼 두근거린다', grow:()=>({ atk:6, hp:.25 }) },
+  whet:{ name:'강돌 숫돌', grade:'일반', ico:'r_sword', desc:'파티 전체: 공격력 +3', flavor:'물살에 닳아 반들반들하다', grow:()=>({ atk:3 }) },
+  charm:{ name:'조약돌 부적', grade:'일반', ico:'r_seed', desc:'파티 전체: 최대 체력 +15%', flavor:'누군가의 소원이 담긴 돌', grow:()=>({ hp:.15 }) },
+  shell:{ name:'수정 등딱지', grade:'희귀', ico:'r_scale', desc:'파티 전체: 방어력 +2 · 최대 체력 +10%', flavor:'단단한 수정 껍질 한 조각', grow:()=>({ def:2, hp:.1 }) }
 };
+const leaderOf = ()=>P && P.isAlly ? LEADER : P;
+function growth(){
+  const L = leaderOf(), g = { hp:0, atk:0, def:0 };
+  if(L) L.relics.forEach(k=>{ const r = RELICS[k]; if(r && r.grow){ const x = r.grow(L.wins||0); g.hp += x.hp||0; g.atk += x.atk||0; g.def += x.def||0; } });
+  return g;
+}
+// 최대 체력 보너스를 다시 계산 (늘어난 만큼 현재 체력도 늘어남)
+function syncTeam(){
+  const L = leaderOf(); if(!L) return; const pct = growth().hp;
+  [L, ...(L.party||[])].forEach(u=>{ const b = Math.round((u.maxHp - (u.hpBonus||0))*pct), d = b - (u.hpBonus||0);
+    u.maxHp += d; u.hpBonus = b; u.hp = d>0 && u.hp>0 ? u.hp + d : Math.min(u.hp, u.maxHp); });
+}
 const GRADE_C = { '일반':'#8a84a8', '희귀':'#3b6fd6', '특수':'#9a5fe0' };
 const has = k=>P && P.relics.includes(k);
 const unlearned = ()=>SKILLS.filter(sk=>sk.start && !P.skills.includes(sk.key) && !P.skills.includes(upgradeOf(sk.key).key));
@@ -1177,8 +1197,8 @@ const scrollOptions = ()=>[...unlearned().map(sk=>({sk})), ...upgradable().map(s
 const relicPool = ()=>Object.keys(RELICS).filter(k=>RELICS[k].grade!=='특수' && (RELICS[k].again ? scrollOptions().length>0 : !has(k)));   // 같은 유물은 두 번 안 나옴
 const relicPrice = k=>RELICS[k].grade==='희귀' ? 40+Math.floor(Math.random()*41) : 30+Math.floor(Math.random()*31);
 // 유물을 반영한 능력치
-const pAtk = ()=>Math.round(P.atk*(1 + (has('sword')?.05:0) + (has('myeye')?.2:0))) + (P.god && P.key==='chris' ? 2 : 0);   // [신-크리스티나] 공격력 +2
-const pDef = ()=>P.def + (has('shield')?2:0);
+const pAtk = ()=>Math.round((P.atk + growth().atk)*(1 + (has('sword')?.05:0) + (has('myeye')?.2:0))) + (P.god && P.key==='chris' ? 2 : 0);   // [신-크리스티나] 공격력 +2
+const pDef = ()=>P.def + growth().def + (has('shield')?2:0);
 const pSpd = ()=>P.spd + (has('feather')?2:0) + (has('myeye')?1:0);
 const pCrit = ()=> (has('target') ? .15 : 0) + (P.god && P.key==='lot' ? .33 : 0) + (P.sharp ? .2 : 0);   // [날카로운 칼날] +20%
 const pRes = ()=>has('scale') ? 1 : 0;
@@ -1186,12 +1206,13 @@ function relicIcon(k){
   const r = RELICS[k], i = el('div','ico rl'); i.dataset.r = k;
   i.appendChild(sprite(r.ico, 2.5));
   if(k==='seed') i.appendChild(el('span','n', P.seedWins||0));
+  if(k==='memory') i.appendChild(el('span','n', P.wins||0));
   if(k==='heart') i.appendChild(el('span','n', 2-(P.heartCount||0)));   // 남은 발동 횟수
   i.appendChild(el('div','tip', `<b>${r.name}</b> <small style="color:${GRADE_C[r.grade]}">[${r.grade}]</small><br>${r.desc}${r.flavor?`<br><i style="color:#c9b6ff">${r.flavor}</i>`:''}`));
   return i;
 }
 function flash(k){ document.querySelectorAll(`[data-r="${k}"]`).forEach(e=>anim(e,'flash')); }
-function gainRelic(k){ if(!has(k)){ P.relics.push(k); if(k==='heart') P.heartCount = 0; } }
+function gainRelic(k){ if(!has(k)){ P.relics.push(k); if(k==='heart') P.heartCount = 0; syncTeam(); } }
 // 마법 스크롤: 얻으면 시작 스킬 하나 더 고르기, 그다음 next로
 function afterGain(k, next){ if(k==='scroll' && scrollOptions().length) pickSkill(next, true); else next(); }
 
@@ -1515,8 +1536,8 @@ function mulOf(d){
 const FLOOR_MUL = { 1:{ hp:1, atk:1 }, 2:{ hp:1.5, atk:2 },   // 레테 하류 (1~2층)
                     3:{ hp:1, atk:1 }, 4:{ hp:1.3, atk:1.5 } };   // 레테 중류 (3~4층, 몬스터 기본값이 이미 강함)
 function newPlayer(c){
-  return { ...c, maxHp:c.hp, hp:c.hp, maxMp:c.mp, mp:c.mp, lvl:1, exp:0, expNext:20, gold:START_GOLD,
-           items:{ red:0, blue:0 }, relics:[START_RELIC[c.key]], seedWins:0, regen:[], skills:[...START_SKILLS[c.key]], atkDown:0, hiddenBoss:false, cdn:{} };
+  return { ...c, maxHp:c.hp, hp:c.hp, maxMp:c.mp, mp:c.mp, wins:0, gold:START_GOLD,
+           items:{ red:0, blue:0 }, relics:[START_RELIC[c.key], 'memory'], seedWins:0, regen:[], skills:[...START_SKILLS[c.key]], atkDown:0, hiddenBoss:false, cdn:{} };
 }
 
 /* ================= 타이틀 / 선택 ================= */
@@ -1534,7 +1555,7 @@ const HELP = {
     [null,0,'길','지금 갈 수 있는 길은 하늘색 점선이에요. 한 번 지나간 칸으로는 돌아갈 수 없어요.'],
   ],
   '전투':[
-    [null,0,'위쪽 상자','왼쪽 위가 내 캐릭터(HP · MP · EXP), 오른쪽이 적이에요. 동료가 있으면 내 상자 아래에 동료 상자가 나와요.'],
+    [null,0,'위쪽 상자','왼쪽 위가 내 캐릭터(HP · MP), 오른쪽이 적이에요. 동료가 있으면 내 상자 아래에 동료 상자가 나와요.'],
     [null,0,'공격','기본 공격. 적이 여럿이면 누구를 칠지 골라요.'],
     [null,0,'스킬','MP를 써서 강한 기술을 써요. 쿨타임이 남은 스킬은 쓸 수 없어요. 속성이 적의 약점이면 피해가 커져요.'],
     [null,0,'아이템','R.E.D 포션(체력 회복) · B.L.U.E 포션(MP 회복)을 써요.'],
@@ -1610,7 +1631,7 @@ function pickSkill(after, scroll){
 }
 
 /* ===== 층 클리어 보상: 리더 → 동료 순서로, 고유 스킬 무작위 3개 중 1개 ===== */
-const uniquePool = u=>SKILLS.filter(sk=>sk.char===u.key && !u.skills.includes(sk.key) && (!sk.needEye || u.relics.includes('eye')));
+const uniquePool = u=>SKILLS.filter(sk=>(sk.char===u.key || sk.key==='cut') && !u.skills.includes(sk.key) && (!sk.needEye || u.relics.includes('eye')));
 function pickUnique(after){
   const queue = [P, ...(P.party||[])];
   const next = ()=>{
@@ -1625,7 +1646,7 @@ function pickUnique(after){
       const c = el('div','card box scard'), dmg = !sk.self && !sk.noDmg;
       c.innerHTML = `${sk.el?`<div class="el" style="background:${ELEM[sk.el].c}">${sk.el}</div>`:''}<h3>${sk.name}</h3>
         <p class="d">${sk.desc}</p><table><tr><td>소모 MP</td><td>${sk.mp}</td></tr>${dmg?`<tr><td>피해</td><td>공격력 × ${sk.mul}</td></tr>`:''}
-        <tr><td>대상</td><td>${sk.self?'자신':sk.aoe?'적 전체':'적 한 명'}</td></tr><tr><td>쿨타임</td><td>${sk.cd}턴</td></tr></table>`;
+        <tr><td>대상</td><td>${sk.self?'자신':sk.aoe?'적 전체':'적 한 명'}</td></tr>${sk.cd?`<tr><td>쿨타임</td><td>${sk.cd}턴</td></tr>`:''}</table>`;
       c.onclick = ()=>{ u.skills.push(sk.key); next(); };
       box.appendChild(c);
     });
@@ -1633,16 +1654,33 @@ function pickUnique(after){
   next();
 }
 
+/* ===== 층 클리어 보상: 성장 유물 3개 중 1개 ===== */
+function pickGrowth(after){
+  const opts = Object.keys(RELICS).filter(k=>RELICS[k].boss && !P.relics.includes(k)).sort(()=>Math.random()-.5).slice(0,3);
+  if(!opts.length) return after();
+  show('skillpick');
+  $('#skillpick .sph').textContent = '보스가 남긴 힘 하나를 거둘 수 있다…';
+  $('#skillpick .sps').textContent = '유물 하나를 골라 가져가세요';
+  const box = $('#skillCards'); box.innerHTML = '';
+  opts.forEach(k=>{
+    const R = RELICS[k], c = el('div','card box scard');
+    c.innerHTML = `<div class="pic" style="height:70px;display:flex;justify-content:center;align-items:center"></div><h3 style="font-size:18px">${R.name}</h3><p class="d">${R.desc}</p><p class="d"><i>${R.flavor}</i></p>`;
+    c.querySelector('.pic').appendChild(sprite(R.ico, 7));
+    c.onclick = ()=>{ gainRelic(k); after(); };
+    box.appendChild(c);
+  });
+}
+
 /* ================= HUD / 가방 ================= */
 function hud(){
-  $('#hud').innerHTML = `<span><b>${P.name}</b> Lv.${P.lvl}</span><span>HP ${P.hp}/${P.maxHp}</span><span>MP ${P.mp}/${P.maxMp}</span><span>💠 ${P.gold}G</span><span class="sp"></span>`;
+  $('#hud').innerHTML = `<span><b>${P.name}</b></span><span>HP ${P.hp}/${P.maxHp}</span><span>MP ${P.mp}/${P.maxMp}</span><span>💠 ${P.gold}G</span><span class="sp"></span>`;
   const rr = $('#relicRow'); rr.innerHTML = '<span class="cap">유물</span>'; P.relics.forEach(k=>rr.appendChild(relicIcon(k)));
   const b = el('button','btn','가방 · 스탯'); b.onclick = openBag; $('#hud').appendChild(b);
 }
 function openBag(){
   const box = $('#bagBox'); box.innerHTML = '';
   const l = el('div','l'); const pic = el('div','pic'); pic.appendChild(sprite(P.key,8)); l.appendChild(pic);
-  l.appendChild(el('div','',`<b style="font-size:20px">${P.name}</b><br><span style="font-size:13px">Lv.${P.lvl} · EXP ${P.exp}/${P.expNext}</span>`));
+  l.appendChild(el('div','',`<b style="font-size:20px">${P.name}</b><br><span style="font-size:13px">전투 승리 ${P.wins}번</span>`));
   l.appendChild(el('div','trait',`<div style="font-size:12px;color:#6a4fb0;margin-top:10px;line-height:1.5">✦ ${P.trait}</div>`));
   const r = el('div','r');
   r.appendChild(el('h4','','스탯'));
@@ -1742,7 +1780,7 @@ const EVENTS = {
       this.text = { lot:'강가 바위에 기대앉아 낡은 총을 손질하던 사람이 고개를 든다.\n"…너도 기억을 잃었나. 혼자 가기엔 이 강은 너무 길어."',
         sora:'물가에 웅크린 소녀의 꼬리가 젖은 돌을 툭툭 친다.\n"…길을 잃었어. 너도 아래로 가는 거지? 같이 가도 돼?"',
         chris:'수정 조각 사이에서 전갈 꼬리를 단 소녀가 조심스럽게 걸어 나온다.\n"…혼자는 무서워. 따라가도 돼?"' }[this.who];
-      this.choices[0].sub = `${josa(nm,'이','가')} 동료가 됨 (레벨 ${P.lvl}, 시작 유물·전용 스킬 포함)`; },
+      this.choices[0].sub = `${josa(nm,'이','가')} 동료가 됨 (시작 유물·전용 스킬 포함)`; },
     text:'', choices:[
       { t:'함께 간다', sub:'',
         run:async function(){ const k = EVENTS.recruit.who, nm = CHARS[k].name; addAlly(k);
@@ -1774,13 +1812,7 @@ async function evRelic(){   // 무작위 유물 (특수 제외, 가진 것 제�
   await evSay(`유물 ${josa(RELICS[k].name,'을','를')} 얻었다!\n${RELICS[k].desc.replace(/<br>/g,'\n')}`);
   if(k==='scroll' || k==='seed') return;
 }
-async function evExp(n){   // 경험치 + 레벨 업
-  P.exp += n; let msg = `경험치 ${n}을 얻었다.`;
-  while(P.exp >= P.expNext){ P.exp -= P.expNext; P.lvl++; P.expNext += P.lvl*2;
-    const up = Math.round(P.maxHp*.1); P.maxHp += up; P.hp += up; P.atk += 2; P.def += 1;
-    msg += `\n레벨 업! Lv.${P.lvl} (최대 HP +${up} · 공격력 +2 · 방어력 +1)`; BGM.sfx('lvup'); }
-  await evSay(msg);
-}
+function evGrow(hp, atk=0, def=0){ P.maxHp += hp; P.hp += hp; P.atk += atk; P.def += def; syncTeam(); }
 const hurt = n=>{ const d = Math.min(P.hp-1, n); P.hp -= d; return d; };   // 이벤트 피해로는 죽지 않음 (체력 1 남김)
 Object.assign(EVENTS, {
   spring:{ name:'망각의 샘', floors:[1,2,3,4,5,6],
@@ -1808,8 +1840,8 @@ Object.assign(EVENTS, {
   ghost:{ name:'길 잃은 망령', floors:[1,2,3,4,5,6],
     text:'희미한 망령 하나가 강가를 맴돌고 있습니다.\n"여기가… 어디지…? 나는… 누구였더라…"',
     choices:[
-      { t:'이야기를 들어준다', sub:'경험치 +20',
-        run:async ()=>{ await evSay('망령은 조각난 기억을 하나씩 늘어놓습니다.\n남의 기억인데도 이상하게 익숙합니다.'); await evExp(20); } },
+      { t:'이야기를 들어준다', sub:'최대 체력 +8',
+        run:async ()=>{ await evSay('망령은 조각난 기억을 하나씩 늘어놓습니다.\n남의 기억인데도 이상하게 익숙합니다.'); evGrow(8); await evSay('최대 체력 +8'); } },
       { t:'길을 알려준다', sub:'MP 모두 회복',
         run:async ()=>{ P.mp = P.maxMp; await evSay('"고마워… 이건 답례야."\n망령이 사라진 자리에 푸른 빛이 남습니다.\n\nMP를 모두 회복했다.'); } },
       { t:'무시한다', sub:'아무 일도 없음', run:async ()=>{ await evSay('망령의 목소리가 등 뒤에서 점점 멀어집니다.'); } },
@@ -1841,7 +1873,7 @@ Object.assign(EVENTS, {
           if(!metHidden.mirror){ metHidden.mirror = true;
             await evSay('거울 속의 당신이 웃습니다.\n그리고… 거울 밖으로 걸어 나옵니다.');
             const r = await battle(['mirror']); if(r==='lose') return 'lose'; return; }
-          await evSay('거울에는 이제 당신만 비칩니다.\n잊었던 장면들이 잠깐 스쳐 갑니다.'); await evExp(30); } },
+          await evSay('거울에는 이제 당신만 비칩니다.\n잊었던 장면들이 잠깐 스쳐 갑니다.'); evGrow(0,2); await evSay('공격력 +2'); } },
       { t:'깨뜨린다', sub:'체력 -10 · 💠 25G',
         run:async ()=>{ const d = hurt(10); P.gold += 25; await evSay(`쨍그랑! 파편에 긁혔지만, 조각이 값나가 보입니다.\n\n체력 -${d}, 💠 25G를 얻었다.`); } },
       { t:'외면한다', sub:'아무 일도 없음', run:async ()=>{ await evSay('거울 속의 당신이 계속 이쪽을 보고 있는 것 같습니다.'); } },
@@ -1879,9 +1911,9 @@ Object.assign(EVENTS, {
   whisper:{ name:'레테의 속삭임', floors:[2,3,4,5,6],
     text:'강물 소리 사이로 누군가 속삭입니다.\n"잊어… 다 잊으면 편해질 거야…"\n머리가 멍해집니다.',
     choices:[
-      { t:'귀를 기울인다', sub:'레벨 +1 · 골드 절반을 잃음',
+      { t:'귀를 기울인다', sub:'체력 +10% · 공격 +2 · 방어 +1 · 골드 절반 잃음',
         run:async ()=>{ const lost = Math.floor(P.gold/2); P.gold -= lost;
-          await evSay(`무언가를 잊었지만, 그 자리에 다른 무언가가 채워졌습니다.\n주머니가 가벼워졌습니다. (💠 -${lost}G)`); await evExp(P.expNext - P.exp); } },
+          await evSay(`무언가를 잊었지만, 그 자리에 다른 무언가가 채워졌습니다.\n주머니가 가벼워졌습니다. (💠 -${lost}G)`); const up = Math.round((P.maxHp-(P.hpBonus||0))*.1); evGrow(up,2,1); await evSay(`최대 체력 +${up} · 공격력 +2 · 방어력 +1`); } },
       { t:'귀를 막는다', sub:'체력 -10',
         run:async ()=>{ const d = hurt(10); await evSay(`속삭임을 떨쳐 내느라 머리가 깨질 듯 아픕니다.\n\n체력 -${d}`); } },
       { t:'소리를 따라 강에 뛰어든다', sub:'망각의 뱃사공과 전투 → 이기면 마법 스크롤',
@@ -2262,8 +2294,7 @@ function makeBox(x, y, isPlayer){
   b.innerHTML = `<div class="top"><span class="nm"></span><span class="lv"></span></div>
     <div class="bar"><span class="lbl">HP</span><div class="track"><div class="fill hp"></div></div></div>
     ${isPlayer?`
-    <div class="bar"><span class="lbl m">MP</span><div class="track"><div class="fill mp"></div></div></div>
-    <div class="bar"><span class="lbl x">EXP</span><div class="track"><div class="fill xp"></div></div></div>`:''}`;
+    <div class="bar"><span class="lbl m">MP</span><div class="track"><div class="fill mp"></div></div></div>`:''}`;
   $('#field').appendChild(b);
   b.sb = el('div','statbox box'); $('#field').appendChild(b.sb);
   return b;
@@ -2280,7 +2311,7 @@ function upd(u){
   if(u.node) u.node.classList.toggle('holy', !!(u.god || u.star));   // [신-…] 을 가지면 노란 후광
   b.querySelector('.nm').textContent = u.name; b.querySelector('.nm').classList.toggle('long', u.name.length >= 6);
   if(u!==P && u.name.length >= 6 && !b.dataset.wide){ b.dataset.wide = 1; b.style.width = '262px'; b.style.left = (parseFloat(b.style.left) - 34) + 'px'; }   // 긴 이름은 상자를 넓혀 줄바꿈 방지
-  b.querySelector('.lv').textContent = (u.boss ? 'BOSS' : u.elite ? 'ELITE' : u.hidden ? '히든' : 'Lv.'+(u.lvl||1)) + '  HP ' + Math.max(0,u.hp) + '/' + u.maxHp;
+  b.querySelector('.lv').textContent = (u.boss ? 'BOSS' : u.elite ? 'ELITE' : u.hidden ? '히든' : '') + '  HP ' + Math.max(0,u.hp) + '/' + u.maxHp;
   f.style.width = (r*100)+'%'; f.className = 'fill hp '+hpClass(r);
   const st = [];
   if(u.harden) st.push({ ico:'crystal', name:'수정화', desc:`방어력 +${hardDef(u)}<br>${u.permHarden ? '상시 유지' : '남은 턴: '+u.harden}` });
@@ -2320,7 +2351,6 @@ function upd(u){
     i.appendChild(el('div','tip', `<b>[${x.name}]</b><br>${x.desc}`)); row.appendChild(i); });
   if(u===P || u.isAlly){
     b.querySelector('.fill.mp').style.width = (u.mp/u.maxMp*100)+'%';
-    b.querySelector('.fill.xp').style.width = Math.min(100,u.exp/u.expNext*100)+'%';
   }
 }
 
@@ -2886,17 +2916,15 @@ async function unitTick(){
 
 async function victory(foes){
   const won = foes.filter(f=>!f.fled);   // 달아난 적은 보상 없음
-  const exp = won.reduce((a,f)=>a+f.exp,0), gold = won.reduce((a,f)=>a+f.gold,0);
-  P.gold += gold; P.exp += exp; upd(P);
-  await say(`승리했다! 경험치 ${exp}, 💠 ${gold}G를 얻었다.`);
+  const gold = won.reduce((a,f)=>a+f.gold,0);
+  P.gold += gold; upd(P);
+  await say(`승리했다! 💠 ${gold}G를 얻었다.`);
   // 동료: 전투가 끝나면 최대 체력의 20% 회복 (쓰러졌던 동료도 일어남)
   (P.party||[]).forEach(a=>{ a.hp = Math.min(a.maxHp, Math.max(0,a.hp) + Math.round(a.maxHp*.2)); a.mp = a.maxMp; a.alive = true; });
-  while(P.exp >= P.expNext){
-    P.exp -= P.expNext; P.lvl++; P.expNext += P.lvl*2;
-    const up = Math.round(P.maxHp*.1); P.maxHp += up; P.hp += up; P.atk += 2; P.def += 1; upd(P);
-    (P.party||[]).forEach(a=>{ const u = Math.round(a.maxHp*.1); a.maxHp += u; a.hp += u; a.atk += 2; a.def += 1; a.lvl = P.lvl; });   // 동료도 함께 성장
-    BGM.sfx('lvup'); await say(`레벨 업! ${josa(P.name,'은','는')} Lv.${P.lvl}이 되었다!\n최대 HP +${up} · 공격력 +2 · 방어력 +1`, 1100);
-  }
+  // 되살아나는 기억: 이길 때마다 성장
+  const g0 = growth(); P.wins = (P.wins||0)+1; syncTeam(); upd(P);
+  if(has('memory')){ const g1 = growth(); flash('memory');
+    if(g1.atk>g0.atk || g1.def>g0.def){ BGM.sfx('lvup'); await say(`기억이 되살아난다!${g1.atk>g0.atk?' 공격력 +1':''}${g1.def>g0.def?' 방어력 +1':''} · 최대 체력 +3%`, 800); } }
   for(const f of foes) if(f.drop && !has(f.drop) && !(f.drop==='egg' && (has('brood') || P.eggDone))){ gainRelic(f.drop); const R = RELICS[f.drop]; P.box && P.box.parentNode && $('.rbar').appendChild(relicIcon(f.drop)); await say(`${josa(f.name,'이','가')} 남긴 유물 ${josa(R.name,'을','를')} 얻었다!`, 1000); }
   if(has('drop')){ const h = Math.min(5, P.maxHp-P.hp); P.hp += h; upd(P); flash('drop'); if(h) await say(`레테의 물방울로 체력이 ${h} 회복됐다.`, 600); }
   if(has('sprout')){ const g = Math.max(1, Math.round(P.maxHp*.01)); P.maxHp += g; P.hp += g; upd(P); flash('sprout'); await say(`발아한 새싹이 자란다… 최대 체력 +${g}`, 700); }
@@ -2967,13 +2995,6 @@ addEventListener('keydown', e=>{
   if(devKeys==='0802'){ devKeys = ''; $('#dev').classList.contains('on') ? closeDev() : openDev(); }
 });
 function closeDev(){ $('#dev').classList.remove('on'); if(P && ($('#map').classList.contains('on') || $('#shop').classList.contains('on'))) hud(); }
-// 레벨을 n으로: 기본 능력치에서 레벨업을 n-1번 다시 계산
-function setLevel(n){
-  const c = CHARS[P.key];
-  P.lvl = 1; P.maxHp = c.hp; P.atk = c.atk; P.def = c.def; P.expNext = 20; P.exp = 0;
-  for(let l=2; l<=n; l++){ P.maxHp += Math.round(P.maxHp*.1); P.atk += 2; P.def += 1; P.lvl = l; P.expNext += l*2; }
-  P.hp = P.maxHp;
-}
 function openDev(){
   const box = $('#devBox'); box.innerHTML = '';
   box.appendChild(el('h3','','개발자 창'));
@@ -2990,14 +3011,13 @@ function openDev(){
   if(!P){ box.appendChild(el('p','note','<br>나머지 기능은 캐릭터를 고른 뒤에 쓸 수 있어요.')); $('#dev').classList.add('on'); return; }
   const inBattle = $('#battle').classList.contains('on');
 
-  // 레벨
-  box.appendChild(el('h4','',`레벨 (지금 Lv.${P.lvl} · 공격력 ${pAtk()} · 방어력 ${pDef()} · HP ${P.hp}/${P.maxHp})`));
+  // 상태
+  box.appendChild(el('h4','',`상태 (승리 ${P.wins}번 · 공격력 ${pAtk()} · 방어력 ${pDef()} · HP ${P.hp}/${P.maxHp})`));
   const lr = el('div','row');
-  const li = el('input'); li.type = 'number'; li.min = 1; li.max = 99; li.value = P.lvl; li.style.width = '70px';
-  const lb = el('button','btn','레벨 설정'); lb.onclick = ()=>{ setLevel(Math.max(1, Math.min(99, +li.value||1))); if(inBattle) upd(P); openDev(); };
+  const lb = el('button','btn','승리 횟수 +5'); lb.onclick = ()=>{ P.wins += 5; syncTeam(); if(inBattle) upd(P); openDev(); };
   const hb = el('button','btn','체력·MP 가득'); hb.onclick = ()=>{ P.hp = P.maxHp; P.mp = P.maxMp; if(inBattle) upd(P); openDev(); };
   const gb = el('button','btn','골드 +100'); gb.onclick = ()=>{ P.gold += 100; openDev(); };
-  lr.append(li, lb, hb, gb); box.appendChild(lr);
+  lr.append(lb, hb, gb); box.appendChild(lr);
 
   // 층
   box.appendChild(el('h4','', nestMap ? `층 (지금 수정 둥지 · ${P.nestFrom}층에서 들어옴)` : `층 (지금 ${floor}층)`));
@@ -3024,7 +3044,7 @@ function openDev(){
     const R = RELICS[k], b = el('button','btn'+(has(k)?' on':''), `${has(k)?'✓ ':''}${R.name}`);
     b.title = R.desc;
     b.onclick = ()=>{
-      if(has(k)) P.relics = P.relics.filter(x=>x!==k);
+      if(has(k)){ P.relics = P.relics.filter(x=>x!==k); syncTeam(); }
       else { gainRelic(k); if(k==='scroll' && scrollOptions().length && !inBattle){ closeDev(); pickSkill(showMap, true); return; } }
       if(inBattle){ const bar = $('.rbar'); if(bar){ bar.innerHTML = ''; P.relics.forEach(x=>bar.appendChild(relicIcon(x))); } }
       openDev();
@@ -3057,7 +3077,7 @@ function openDev(){
 
 /* ================= 끝 ================= */
 function gameOver(){
-  $('#overSub').innerHTML = `${P.name} · Lv.${P.lvl}<br>${nestMap ? '수정 둥지' : `${riverOf(floor)} ${floor}층`}에서 기억을 되찾지 못했다.<br>모든 것은 처음으로 돌아간다.`;
+  $('#overSub').innerHTML = `${P.name} · 승리 ${P.wins}번<br>${nestMap ? '수정 둥지' : `${riverOf(floor)} ${floor}층`}에서 기억을 되찾지 못했다.<br>모든 것은 처음으로 돌아간다.`;
   show('over');
 }
 // 층을 깨면 다음 층으로: 새 지도
@@ -3066,7 +3086,7 @@ function nestClear(){
   const to = (P.nestFrom||floor) + 1;
   if(to > LAST_FLOOR){ clearGame(); nestMap = false; return; }
   $('#clearTitle').textContent = '수정 둥지 돌파!';
-  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} 어미 전갈을 쓰러뜨리고 둥지를 빠져나와 강을 따라 내려간다…<br>Lv.${P.lvl} · HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#ff9aa8">${to}층의 몬스터는 체력 ×${FLOOR_MUL[to].hp}, 공격력 ×${FLOOR_MUL[to].atk}</span>`;
+  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} 어미 전갈을 쓰러뜨리고 둥지를 빠져나와 강을 따라 내려간다…<br>HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#ff9aa8">${to}층의 몬스터는 체력 ×${FLOOR_MUL[to].hp}, 공격력 ×${FLOOR_MUL[to].atk}</span>`;
   $('#clearBtn').textContent = `${riverOf(to)} ${to}층으로 내려가기`;
   $('#clearBtn').onclick = ()=>{ nestMap = false; floor = to; MAP = genMap(); pos = 'start'; visited = ['start']; showMap(); };
   show('clear');
@@ -3074,21 +3094,21 @@ function nestClear(){
 function floorClear(toNest){
   if(toNest){   // 수정 둥지 이벤트를 골랐다면: 다음 층 대신 수정 둥지로
     $('#clearTitle').textContent = `${riverOf(floor)} ${floor}층 돌파!`;
-    $('#clearSub').innerHTML = `${josa(P.name,'은','는')} ${FOES[bossOf(floor)].name}을 쓰러뜨렸다.<br>벽의 반짝이던 구멍이 활짝 열려 있다…<br>Lv.${P.lvl} · HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#b9f3ff">수정 둥지를 돌파하면 ${floor+1}층으로 이어져요</span>`;
+    $('#clearSub').innerHTML = `${josa(P.name,'은','는')} ${FOES[bossOf(floor)].name}을 쓰러뜨렸다.<br>벽의 반짝이던 구멍이 활짝 열려 있다…<br>HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#b9f3ff">수정 둥지를 돌파하면 ${floor+1}층으로 이어져요</span>`;
     $('#clearBtn').textContent = '수정 둥지로 들어가기';
-    $('#clearBtn').onclick = ()=>pickUnique(enterNest);
+    $('#clearBtn').onclick = ()=>pickGrowth(()=>pickUnique(enterNest));
     show('clear'); return;
   }
   $('#clearTitle').textContent = `${riverOf(floor)} ${floor}층 돌파!`;
-  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} ${FOES[bossOf(floor)].name}을 쓰러뜨리고 강을 따라 더 깊이 내려간다…${floor+1===MID_FROM ? '<br><span style="color:#c9b6ff">물빛이 보랏빛으로 바뀐다. 여기부터는 레테의 중류다.</span>' : ''}<br>Lv.${P.lvl} · HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#ff9aa8">${floor+1}층의 몬스터는 체력 ×${FLOOR_MUL[floor+1].hp}, 공격력 ×${FLOOR_MUL[floor+1].atk}</span>`;
+  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} ${FOES[bossOf(floor)].name}을 쓰러뜨리고 강을 따라 더 깊이 내려간다…${floor+1===MID_FROM ? '<br><span style="color:#c9b6ff">물빛이 보랏빛으로 바뀐다. 여기부터는 레테의 중류다.</span>' : ''}<br>HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#ff9aa8">${floor+1}층의 몬스터는 체력 ×${FLOOR_MUL[floor+1].hp}, 공격력 ×${FLOOR_MUL[floor+1].atk}</span>`;
   $('#clearBtn').textContent = `${riverOf(floor+1)} ${floor+1}층으로 내려가기`;
-  $('#clearBtn').onclick = ()=>pickUnique(()=>{ floor++; MAP = genMap(); pos = 'start'; visited = ['start']; showMap(); });
+  $('#clearBtn').onclick = ()=>pickGrowth(()=>pickUnique(()=>{ floor++; MAP = genMap(); pos = 'start'; visited = ['start']; showMap(); }));
   show('clear');
 }
 function clearGame(){
   $('#clearTitle').textContent = nestMap ? '수정 둥지 돌파!' : `${riverOf(floor)} 돌파!`;
   $('#clearBtn').textContent = '처음부터 다시'; $('#clearBtn').onclick = ()=>show('title');
-  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} ${nestMap ? '어미 전갈' : FOES[bossOf(floor)].name}을 쓰러뜨리고 강의 더 깊은 곳으로 향한다…<br>Lv.${P.lvl} · 남은 HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G${P.relics.length?'<br>유물: '+P.relics.map(k=>RELICS[k].name).join(', '):''}<br><br>— 1차 버전은 여기까지! —`;
+  $('#clearSub').innerHTML = `${josa(P.name,'은','는')} ${nestMap ? '어미 전갈' : FOES[bossOf(floor)].name}을 쓰러뜨리고 강의 더 깊은 곳으로 향한다…<br>남은 HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G${P.relics.length?'<br>유물: '+P.relics.map(k=>RELICS[k].name).join(', '):''}<br><br>— 1차 버전은 여기까지! —`;
   show('clear');
 }
 $('#overBtn').onclick = ()=>show('title');
