@@ -2131,6 +2131,8 @@ async function enter(n){
   }
   const result = await battle(foes);
   if(result==='lose'){ gameOver(); return; }
+  // 보스를 쓰러뜨리면 파티 전원의 체력이 가득 참 (쓰러진 동료도 일어남)
+  if(n.type==='boss') [P, ...(P.party||[])].forEach(u=>{ u.hp = u.maxHp; u.alive = true; if(u.box) upd(u); });
   if(n.type==='boss'){ if(nestMap) nestClear(); else if(P.nest) floorClear(true); else floor < LAST_FLOOR ? floorClear() : clearGame(); return; }
   if(n.type==='elite'){ eliteDrop(); return; }
   showMap();
