@@ -1248,10 +1248,12 @@ function growth(){
   if(L) L.relics.forEach(k=>{ const r = RELICS[k]; if(r && r.grow){ const x = r.grow(L.wins||0); g.hp += x.hp||0; g.atk += x.atk||0; g.def += x.def||0; } });
   return g;
 }
+// 동료 페널티: 동료 1명당 리더는 10%, 동료는 25%씩 능력치(HP·공격력·방어력·속도)가 낮아짐
+const partyMul = u=>{ const L = u && u.isAlly ? leaderOf() : u, n = (L && L.party || []).length; return 1 - n*(u && u.isAlly ? .25 : .1); };
 // 최대 체력 보너스를 다시 계산 (늘어난 만큼 현재 체력도 늘어남)
 function syncTeam(){
   const L = leaderOf(); if(!L) return; const pct = growth().hp;
-  [L, ...(L.party||[])].forEach(u=>{ const b = Math.round((u.maxHp - (u.hpBonus||0))*pct), d = b - (u.hpBonus||0);
+  [L, ...(L.party||[])].forEach(u=>{ const base = u.maxHp - (u.hpBonus||0), b = Math.round(base*(1+pct)*partyMul(u)) - base, d = b - (u.hpBonus||0);   // hpBonus: 성장 유물 + 동료 페널티
     u.maxHp += d; u.hpBonus = b; u.hp = d>0 && u.hp>0 ? u.hp + d : Math.min(u.hp, u.maxHp); });
 }
 const GRADE_C = { '일반':'#8a84a8', '희귀':'#3b6fd6', '특수':'#9a5fe0' };
@@ -1262,9 +1264,9 @@ const scrollOptions = ()=>[...unlearned().map(sk=>({sk})), ...upgradable().map(s
 const relicPool = ()=>Object.keys(RELICS).filter(k=>RELICS[k].grade!=='특수' && (RELICS[k].again ? scrollOptions().length>0 : !has(k)));   // 같은 유물은 두 번 안 나옴
 const relicPrice = k=>RELICS[k].grade==='희귀' ? 40+Math.floor(Math.random()*41) : 30+Math.floor(Math.random()*31);
 // 유물을 반영한 능력치
-const pAtk = ()=>Math.round((P.atk + growth().atk)*(1 + (has('sword')?.05:0) + (has('myeye')?.2:0))) + (P.god && P.key==='chris' ? 2 : 0);   // [신-크리스티나] 공격력 +2
-const pDef = ()=>P.def + growth().def + (has('shield')?2:0);
-const pSpd = ()=>P.spd + (has('feather')?2:0) + (has('myeye')?1:0);
+const pAtk = ()=>Math.round((P.atk + growth().atk)*(1 + (has('sword')?.05:0) + (has('myeye')?.2:0))*partyMul(P)) + (P.god && P.key==='chris' ? 2 : 0);   // [신-크리스티나] 공격력 +2
+const pDef = ()=>Math.round((P.def + growth().def + (has('shield')?2:0))*partyMul(P));
+const pSpd = ()=>Math.round((P.spd + (has('feather')?2:0) + (has('myeye')?1:0))*partyMul(P));
 const pCrit = ()=> (has('target') ? .15 : 0) + (P.god && P.key==='lot' ? .33 : 0) + (P.sharp ? .2 : 0);   // [날카로운 칼날] +20%
 const pRes = ()=>has('scale') ? 1 : 0;
 function relicIcon(k){
@@ -2501,7 +2503,7 @@ async function battle(keys){
     for(const a of allies()){ if(foes.every(f=>!f.alive)) break;
       a.box.classList.add('turn'); acts.set(a, await asUnit(a, ()=>chooseAction(foes))); a.box.classList.remove('turn'); }
     foes.forEach(f=>{ if(f.alive) f.next = pickMove(f); });
-    const order = [{u:P, spd:pSpd() + (act.s?.prio||0)}, ...allies().map(a=>({u:a, spd:a.spd + (a.relics.includes('feather')?2:0) + (acts.get(a)?.s?.prio||0)})), ...foes.filter(f=>f.alive).map(f=>({u:f, spd:f.spd + (f.next.spd||0)}))]
+    const order = [{u:P, spd:pSpd() + (act.s?.prio||0)}, ...allies().map(a=>({u:a, spd:Math.round((a.spd + (a.relics.includes('feather')?2:0))*partyMul(a)) + (acts.get(a)?.s?.prio||0)})), ...foes.filter(f=>f.alive).map(f=>({u:f, spd:f.spd + (f.next.spd||0)}))]
                   .sort((a,b)=>b.spd-a.spd || (a.u===P?-1:b.u===P?1:a.u.isAlly?-1:1));
     for(const o of order){
       if(P.hp<=0 || foes.every(f=>!f.alive)) break;
@@ -3221,7 +3223,7 @@ function openDev(){
   const pr = el('div','row');
   Object.keys(CHARS).filter(k=>k!==P.key).forEach(k=>{ const on = (P.party||[]).some(a=>a.key===k);
     const b = el('button','btn'+(on?' on':''), (on?'✓ ':'+ ')+CHARS[k].name); b.disabled = inBattle;
-    b.onclick = ()=>{ if(on) P.party = P.party.filter(a=>a.key!==k); else addAlly(k); openDev(); }; pr.appendChild(b); });
+    b.onclick = ()=>{ if(on) { P.party = P.party.filter(a=>a.key!==k); syncTeam(); } else addAlly(k); openDev(); }; pr.appendChild(b); });
   const f3 = el('button','btn','적 3마리와 전투'); f3.disabled = inBattle;
   f3.onclick = ()=>{ closeDev(); const pool = curNormals(); battle([0,1,2].map(()=>pool[Math.floor(Math.random()*pool.length)])).then(r=>r==='lose' ? gameOver() : showMap()); };
   pr.appendChild(f3); box.appendChild(pr);
