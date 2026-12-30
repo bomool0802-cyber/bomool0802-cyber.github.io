@@ -903,6 +903,8 @@ const IMG = { lot:{ src:'lot.png', w:20*282/340, h:20 }, chris:{ src:'chris.png'
   dslime:{ src:'dslime.png', w:22, h:22*264/360 }, swolf:{ src:'swolf.png', w:24, h:24*340/507 }, lspirit:{ src:'lspirit.png', w:19*214/340, h:19 },
   gwar:{ src:'gwar.png', w:21*312/340, h:21 }, obsid:{ src:'obsid.png', w:23*302/340, h:23 }, boat:{ src:'boatman.png', w:23*253/340, h:23 },
   pscorp:{ src:'pscorp.png', w:25, h:25*340/396 }, giant:{ src:'giant.png', w:25*351/340, h:25 } };
+Object.assign(IMG, { firekeeper:{ src:'firekeeper.png', w:24*187/340, h:24 }, angler:{ src:'angler.png', w:27, h:27*340/619 },
+  eel:{ src:'eel.png', w:24*256/340, h:24 }, willow:{ src:'willow.png', w:24*274/340, h:24 } });
 IMG.scorpN = IMG.scorp; IMG.mother = IMG.sguard;   // 같은 그림 (일반 전갈 · 어미 전갈)
 function dims(name){ if(IMG[name]) return { w:IMG[name].w, h:IMG[name].h }; const r = SPR[name]; return { w:Math.max(...r.map(x=>x.length)), h:r.length }; }
 function sprite(name, px, flip){
@@ -1018,6 +1020,7 @@ let LEADER = null;
 async function asUnit(u, fn){ const L = P; P = u; try{ return await fn(); } finally { P = L; } }
 // 전투 시작 때 상태 초기화 (리더·동료 각각, 시작 유물도 각자)
 function resetUnit(){
+  P.charm = 0; P.charmNew = false; P.fear = 0; P.fearNew = false;
   P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.weakHarden = 0; P.poison = 0; P.thorns = 0; P.wet = 0; P.bleed = 0; P.heartUsed = false; P.cloakUses = 0; P.strength = 0; P.embed = 0; P.cigarUsed = false; P.god = false; P.bigAmmo = 0; P.ammo = 0; P.shells = has('eye') ? 6 : 0; P.sharp = 0; P.flameAura = 0; P.morale = 0;
   if(has('brood')){ P.weakHarden = 3; P.thorns = 2; }   // 종족-수정 전갈 어미
 }   // 크리스티나와 싸우지 않는 수정 전갈들 (어미 제외)
@@ -1098,6 +1101,19 @@ Object.assign(FOES, {
   giant:{ name:'수정 거신', hp:420, def:8, spd:3, gold:80, boss:true, weak:{'물':1.5,'땅':.5,'불':.5},
           intro:'동굴 천장까지 닿는 거대한 수정 덩어리가 눈을 뜬다',
           moves:[{n:'거신의 주먹',p:30,el:'땅'},{n:'수정화',fx:'harden'},{n:'수정 레이저',p:22,el:'땅',disarm:2},{n:'수정 대지진',p:22,el:'땅',all:true,fx:'embed'}] }
+});
+// ===== 추가 보스 (몬스터 PRD 21~24). spread: 연속기도 대상을 따로 고름 =====
+Object.assign(FOES, {
+  firekeeper:{ name:'불씨지기', hp:120, def:4, spd:6, gold:40, boss:true, spread:true, weak:{'물':2,'불':.2},
+    moves:[{n:'횃대 내려치기',p:22},{n:'불씨 던지기',p:18,el:'불',burn:6},{n:'불의 파도',p:20,el:'불',all:true,burn:4}],
+    open:{n:'전투 개시-불씨지기',fx:'fireOpen'}, surge:{n:'전투 고조-불씨지기',fx:'fireSurge'} },
+  angler:{ name:'심연아귀', hp:140, def:4, spd:2, gold:40, boss:true, spread:true, weak:{'땅':1.5,'물':.5},
+    moves:[{n:'유혹',p:8,lure:true},{n:'심연의 기습',p:10,ambush:true},{n:'물어뜯기',p:14,bleed:3},{n:'울부짖기',fx:'dread'},{n:'몸통박치기',p:22}] },
+  eel:{ name:'공허장어', hp:410, def:8, spd:4, gold:80, boss:true, spread:true, weak:{'땅':2,'물':.1},
+    moves:[{n:'물어뜯기',p:25,bleed:4},{n:'공허의 행진',p:33,el:'어둠',all:true,dread:true},{n:'망각의 물결',p:20,el:'어둠',all:true,sealP:true}] },
+  willow:{ name:'바람나무', hp:500, def:8, spd:1, gold:80, boss:true, spread:true, weak:{'불':2,'땅':0,'물':0},
+    moves:[{n:'뿌리치기',p:18},{n:'칼바람',p:22,el:'바람',bleed:3},{n:'대폭풍',p:50,el:'바람',all:true,tire:true}],
+    open:{n:'전투 개시-바람나무',fx:'root'}, surge:{n:'전투 고조-바람나무',fx:'wrath'} }
 });
 // 수정 둥지의 일반 수정 전갈: 엘리트 전갈과 같은 기술, 일반 몬스터 보상
 FOES.scorpN = { ...FOES.scorp, elite:false, intro:undefined, gold:8, nest:true };
@@ -1227,7 +1243,13 @@ const MID_NORMALS = ['dslime','swolf','lspirit','gwar'];   // 레테 중류 (3~4
 const MID_FROM = 3;   // 1~2층 레테 하류, 3~4층 레테 중류 (5~6층은 나중에)
 const isMid = ()=>!nestMap && floor >= MID_FROM;
 const riverOf = f=>f >= MID_FROM ? '레테의 중류' : '레테의 하류';
-const bossOf = f=>f >= MID_FROM ? 'giant' : 'biggolem';
+const BOSSES = { low:['biggolem','firekeeper','angler'], mid:['giant','eel','willow'] };
+let curBoss = 'biggolem';   // 지금 층의 보스
+const bossOf = ()=>curBoss;
+function rollBoss(){
+  const pool = BOSSES[floor >= MID_FROM ? 'mid' : 'low'], left = pool.filter(k=>!((P && P.bossSeen) || []).includes(k)), c = left.length ? left : pool;
+  curBoss = c[Math.floor(Math.random()*c.length)];
+}
 const curNormals = ()=>nestMap ? NEST_NORMALS : isMid() ? MID_NORMALS : NORMALS;
 const SOLO_STAGES = 2;   // 1~2스테이지는 몬스터 1마리만
 const NEST_NORMALS = ['cslime','cwolf','cgob','scorpN'];   // 수정 둥지 층 일반 몬스터
@@ -1250,6 +1272,7 @@ function mapClump(m){
   return s;
 }
 function genMap(){
+  if(!inNest()) rollBoss();
   let best = null, bestS = Infinity;
   const evN = 4 + Math.floor(Math.random()*3);   // 이벤트 칸 수는 먼저 정해 둠 (덜 붙은 지도를 고를 때 적은 쪽으로 쏠리지 않게)
   for(let i=0; i<60 && bestS>0; i++){ const m = genMap1(evN), sc = mapClump(m); if(sc < bestS){ best = m; bestS = sc; } }
@@ -2317,7 +2340,7 @@ function upd(u){
   if(u.harden) st.push({ ico:'crystal', name:'수정화', desc:`방어력 +${hardDef(u)}<br>${u.permHarden ? '상시 유지' : '남은 턴: '+u.harden}` });
   if(u.atkDown) st.push({ ico:'i_slime', name:'점액', n:u.atkDown, desc:`끈적한 점액이 들러붙어 공격력 -${u.atkDown}<br>전투가 끝나면 사라짐` });
   if(u.regen && u.regen.length) st.push({ ico:'i_heal', name:'회복', desc:`R.E.D 포션 효과<br>턴이 끝날 때 체력 ${u.regen.reduce((a,g)=>a+g.amt,0)} 회복<br>남은 턴: ${Math.max(...u.regen.map(g=>g.left))}` });
-  if(u.burn) st.push({ ico:'i_fire', name:'화상', n:u.burn, desc:`턴이 끝날 때 불 속성 피해 ${u.burn}<br>2턴마다 수치가 절반으로 줄어듦` });
+  if(u.burn) st.push({ ico:'i_fire', name:'화상', n:u.burn, desc:`턴이 끝날 때 최대 체력의 ${u.burn}%만큼 불 속성 피해<br>2턴마다 수치가 절반으로 줄어듦` });
   if(u.wet) st.push({ ico:'r_drop', name:'젖음', n:u.wet, desc:`3 이상 쌓이면 터지며 물 속성 피해<br>(젖음−3)×5+10, 젖음은 모두 사라짐<br>지금 ${u.wet}` });
   if(u.ammo) st.push({ ico:'i_ammo', name:'호표탄', n:u.ammo, desc:'공격할 때 1발 소모: 피해 +1, [화상] 1' });
   if(u.bigAmmo) st.push({ ico:'i_bigammo', name:'맹호표탄', n:u.bigAmmo, desc:'공격할 때 1발 소모: 피해 +3, [화상] 2' });
@@ -2328,7 +2351,7 @@ function upd(u){
   if((u===P || u.isAlly) && u.god) st.push({ ico:'r_cigar', name:'신-'+u.name, desc: u.key==='lot' ? '치명타 확률 +33%' : u.key==='chris' ? '공격력 +2<br>기본 공격 시 [중독] 1' : '받는 피해 15% 감소' });
   if(u.deathEye) st.push({ ico:'r_eye', name:'죽음의 눈', desc:'받는 치명타 확률 +33%<br>받는 치명타 피해가 2배 (보통 1.5배)' });
   if(u.strength) st.push({ ico:'i_up', name:'근력 강화', n:u.strength, desc:`주는 피해 33% 증가<br>남은 턴: ${u.strength}` });
-  if(u.poison) st.push({ ico:'i_poison', name:'중독', n:u.poison, desc:`턴이 끝날 때 땅 속성 피해 ${u.poison}<br>턴마다 1씩 줄어듦` });
+  if(u.poison) st.push({ ico:'i_poison', name:'중독', n:u.poison, desc:`턴이 끝날 때 최대 체력의 ${u.poison}%만큼 땅 속성 피해<br>턴마다 1씩 줄어듦` });
   if(u.excite) st.push({ ico:'i_up', name:'흥분', desc:`공격력 +4, 속도 +2<br>남은 턴: ${u.excite}` });
   if(u.shout) st.push({ ico:'i_up', name:'함성', desc:`공격력 +2<br>남은 턴: ${u.shout}` });
   if(u.sharp) st.push({ ico:'r_sword', name:'날카로운 칼날', desc:`치명타 확률 +20%<br>남은 턴: ${u.sharp}` });
@@ -2337,11 +2360,17 @@ function upd(u){
   if(u.mark) st.push({ ico:'r_target', name:'목표', desc:'받는 치명타 피해 20% 증가<br>사라지지 않음' });
   if(u.fear) st.push({ ico:'i_ghost', name:'공포', desc:`주는 피해 10% 감소<br>남은 턴: ${u.fear}` });
   if(u.thorns) st.push({ ico:'i_thorn', name:'가시', desc:`기본 공격으로 때리면 때린 쪽이 5 피해<br>남은 턴: ${u.thorns}` });
-  if(u.bleed) st.push({ ico:'i_bleed', name:'출혈', n:u.bleed, desc:`턴이 끝날 때 무속성 피해 ${u.bleed}` });
+  if(u.bleed) st.push({ ico:'i_bleed', name:'출혈', n:u.bleed, desc:`턴이 끝날 때 최대 체력의 ${u.bleed/2}%만큼 무속성 피해` });
   if(u.weakHarden) st.push({ ico:'crystal', name:'약화된 수정화', desc:`방어력 +4<br>남은 턴: ${u.weakHarden}` });
   if(u.defDown) st.push({ ico:'i_shield', name:'무장 해제', n:u.defDown, desc:`방어력 -${u.defDown}<br>전투가 끝나면 사라짐` });
   if(u.sealed && u.sealed.length) st.push({ ico:'i_lock', name:'봉인', desc:`${u.sealed.map(k=>SKILLS.find(s=>s.key===k).name).join(', ')} 사용 불가<br>전투가 끝나면 사라짐` });
   if(u.ghost) st.push({ ico:'i_ghost', name:'망령화', desc:`공격력 +20 · 속도 +2` });
+  if(u.charm) st.push({ ico:'i_ghost', name:'유혹', desc:`행동할 수 없음<br>아군에게 공격받으면 풀림<br>남은 턴: ${u.charm}` });
+  if(u.flameBody) st.push({ ico:'i_fire', name:'화염몸', desc:'화상 피해 대신 화상×2만큼 회복<br>젖음이 있으면 젖음×2 피해<br>공격할 때 [화상] 1' });
+  if(u.emberFlame) st.push({ ico:'r_ember', name:'일렁이는 불꽃', desc:'매 턴 모두에게 [화상] 3' });
+  if(u.rooted) st.push({ ico:'i_heal', name:'뿌리박기', desc:'매 턴 체력 2% 회복<br>물 속성 공격은 피해만큼 회복' });
+  if(u.wrath) st.push({ ico:'i_up', name:'대지의 분노', desc:'속도 +5, 주는 피해 10% 증가' });
+  if(u.tired) st.push({ ico:'i_shield', name:'지침', desc:`받는 피해 40% 증가, 회복 불가<br>남은 턴: ${u.tired}` });
   const row = b.sb; row.innerHTML = '<span class="cap">상태</span>';
   row.style.display = st.length ? 'flex' : 'none';
   if(b.classList.contains('ally')){ row.style.left = (b.offsetLeft + b.offsetWidth + 6) + 'px'; row.style.top = b.offsetTop + 'px'; }   // 동료 상태 칸은 오른쪽
@@ -2364,7 +2393,7 @@ async function battle(keys){
   const hidden = !!FOES[keys[0]].hidden;
   const look = k=>k==='mirror' ? P.key : k;          // 망각의 기억은 플레이어 모습
   // b = 발이 닿는 높이 (아래로 내림)
-  const slots = keys[0]==='mother' ? [{x:448,b:406,s:11}] : keys[0]==='biggolem' || keys[0]==='giant' ? [{x:450,b:404,s:11.5}] : boss ? [{x:500,b:398,s:9}] : hidden ? [{x:530,b:392,s:8}] : keys.length===3 ? [{x:520,b:360,s:6},{x:600,b:432,s:6.5},{x:380,b:420,s:6.5}] : keys.length===2 ? [{x:380,b:400,s:7},{x:590,b:360,s:7}] : [{x:480,b:392,s:10}];
+  const slots = keys[0]==='mother' ? [{x:448,b:406,s:11}] : keys[0]==='biggolem' || keys[0]==='giant' ? [{x:450,b:404,s:11.5}] : FOES[keys[0]].spread ? [{x:592-dims(keys[0]).w*11.5/2,b:404,s:11.5}] : boss ? [{x:500,b:398,s:9}] : hidden ? [{x:530,b:392,s:8}] : keys.length===3 ? [{x:520,b:360,s:6},{x:600,b:432,s:6.5},{x:380,b:420,s:6.5}] : keys.length===2 ? [{x:380,b:400,s:7},{x:590,b:360,s:7}] : [{x:480,b:392,s:10}];
   slots.forEach((sl,i)=>{ const d = dims(look(keys[i])); sl.y = sl.b - d.h*sl.s; });
   // 적 만들기
   const foes = keys.map((k,i)=>{
@@ -2376,6 +2405,7 @@ async function battle(keys){
     return f;
   });
   lastFoes = foes; HALF_NEXT = false;
+  if(BOSSES.low.concat(BOSSES.mid).includes(keys[0])) (P.bossSeen = P.bossSeen||[]).push(keys[0]);
   // 배경 + 발판
   const plats = foes.map(f=>{ const d = dims(look(f.key)), w = d.w*f.slot.s, h = d.h*f.slot.s;
     return { x:(f.slot.x+w/2)/3, y:(f.slot.y+h-6)/3, rx:w/3*0.7, ry:7 }; });
@@ -2429,6 +2459,7 @@ async function battle(keys){
 }
 
 function chooseAction(foes){
+  if(P.charm) return Promise.resolve({ type:'charmed' });
   return new Promise(resolve=>{
     const cmd = $('#cmd');
     $('#msg').textContent = `${josa(P.name,'은','는')} 무엇을 할까?`;
@@ -2438,6 +2469,8 @@ function chooseAction(foes){
        ['스킬','c-skl',skills],
        ['아이템','c-itm',items],
        ['휴식','c-rst',()=>done({type:'rest'})]].forEach(([n,c,fn])=>{ const b = el('button','btn '+c,n); b.onclick = fn; cmd.appendChild(b); });
+      [LEADER||P, ...((LEADER||P).party||[])].filter(u=>u!==P && u.hp>0 && u.charm).forEach(u=>{
+        const b = el('button','btn c-atk',`깨우기: ${u.name} 공격`); b.onclick = ()=>done({type:'wake', u}); cmd.appendChild(b); });
     };
     const close = ()=>{ cmd.className = ''; cmd.innerHTML = ''; clearTargets(); };
     const done = a=>{ close(); resolve(a); };
@@ -2484,6 +2517,15 @@ function rect(u){ return { x: parseFloat(u.node.style.left) + u.node.offsetWidth
 
 async function playerTurn(act, foes){
   const strong = (P.strength||0) > 0; if(strong){ P.strength--; upd(P); }
+  if(act.type==='charmed' || P.charm){
+    await say(P.charm ? `${josa(P.name,'은','는')} 유혹에 홀려 움직일 수 없다…` : `${josa(P.name,'은','는')} 정신을 차리는 중이다…`, 600); return; }
+  if(act.type==='wake'){
+    const u = act.u; if(!u.charm || u.hp<=0){ await say('이미 정신을 차렸다.', 400); return; }
+    anim(P.node,'lungeL'); const atk = Math.max(1, pAtk() - P.atkDown - (P.embed||0));
+    const def = await asUnit(u, async ()=>pDef());
+    const d = Math.min(u.hp-1, Math.max(1, atk - Math.floor(def/2)));
+    u.hp -= d; u.charm = 0; anim(u.node,'hit'); upd(u); BGM.sfx('hit');
+    await say(`${josa(P.name,'이','가')} ${u.name+'에게'} 일격! ${d}의 피해.\n${josa(u.name,'은','는')} 정신을 차렸다!`, 700); return; }
   if(act.type==='rest'){
     const g = Math.min(3, P.maxMp-P.mp); P.mp += g; upd(P);
     const r = rect(P); floatNum(r.x, r.y, '+'+g+' MP', 'mp');
@@ -2558,10 +2600,11 @@ async function playerTurn(act, foes){
   let dmg = Math.round(atk*mul) - (t.def - (t.defDown||0) + hardDef(t) + (t.weakHarden?4:0));
   dmg = Math.max(1, dmg);
   // 속성 약점 (기본 공격은 무속성)
-  const weakTo = e=>(t.weak && t.weak[e]) || 1;
+  const weakTo = e=>(t.weak && t.weak[e]) ?? 1;
   let weakHit = false;
   let resistHit = false;
-  if(sk && sk.el && weakTo(sk.el)!==1){ dmg = Math.max(1, Math.round(dmg*weakTo(sk.el))); if(weakTo(sk.el)>1) weakHit = true; else resistHit = true; }
+  const immune = !!(sk && sk.el && weakTo(sk.el)===0);
+  if(sk && sk.el && !immune && weakTo(sk.el)!==1){ dmg = Math.max(1, Math.round(dmg*weakTo(sk.el))); if(weakTo(sk.el)>1) weakHit = true; else resistHit = true; }
   if(sk && sk.fire){ const fp = Math.round(dmg*sk.fire); if(weakTo('불')>1){ dmg = dmg - fp + Math.round(fp*weakTo('불')); weakHit = true; } }
   let ammoHit = false;
   if(bigAll){ dmg += 3; ammoHit = true; }
@@ -2570,11 +2613,16 @@ async function playerTurn(act, foes){
   if(P.morale) dmg = Math.round(dmg*1.2);   // [사기 증진]
   if(crit) dmg = Math.round(dmg*((t.deathEye ? 2 : 1.5) + (sk && sk.critDmg || 0) + (t.mark ? .2 : 0)));   // [죽음의 눈] 2배 · 조준 사격·전탄 격발·[목표]는 치명타 피해 증가
   const aura = P.flameAura && !(sk && (sk.el || sk.fire)) ? Math.max(1, Math.round(dmg*.33*weakTo('불'))) : 0;   // [두르기-화염]: 무속성 공격에 불 속성 추가 피해
+  if(P.fear) dmg = Math.round(dmg*.9);   // [공포]
+  if(t.tired) dmg = Math.round(dmg*1.4);   // [지침]
+  let soak = 0;
+  if(immune){ if(t.rooted && sk.el==='물' && !t.tired) soak = Math.min(dmg, t.maxHp-t.hp); dmg = 0; }
+  if(soak){ t.hp += soak; upd(t); }
   lastDmg = dmg;
   t.hp -= dmg + aura; anim(t.node,'hit'); upd(t); BGM.sfx('hit'); if(crit) BGM.sfx('crit');
   const r = rect(t); floatNum(r.x, r.y, dmg, crit?'crit':'', sk && sk.el && ELEM[sk.el].c);
   if(aura) setTimeout(()=>floatNum(r.x+26, r.y+16, aura, '', ELEM['불'].c), 160);
-  await say(`${crit?'치명타! ':''}${weakHit?'약점을 찔렀다! ':''}${resistHit?'효과가 약하다… ':''}${t.name+'에게'} ${dmg}의 피해!${aura ? `\n두른 불꽃이 옮겨붙어 불 속성 ${aura}의 추가 피해!` : ''}`);
+  await say(immune ? (soak ? `${josa(t.name,'이','가')} 물을 빨아들여 체력을 ${soak} 회복했다!` : `${t.name+'에게는'} 통하지 않는다!`) : `${crit?'치명타! ':''}${weakHit?'약점을 찔렀다! ':''}${resistHit?'효과가 약하다… ':''}${t.name+'에게'} ${dmg}의 피해!${aura ? `\n두른 불꽃이 옮겨붙어 불 속성 ${aura}의 추가 피해!` : ''}`);
   if(t.thumbOpen && t.hp>0 && (t.bigAmmo||t.ammo)){   // [엄지 카포 콰트르 뇌횡]: 맞으면 탄환 1개 감소
     if(t.bigAmmo) t.bigAmmo--; else t.ammo--; upd(t); await say(`${t.name+'의'} 탄환 하나가 튕겨 나갔다!`, 450); }
   if(!sk && P.god && P.key==='chris' && t.hp>0){ t.poison = (t.poison||0)+1; upd(t); await say(`${josa(t.name,'은','는')} 독에 당했다! [중독] ${t.poison}`, 450); }   // [신-크리스티나]
@@ -2604,6 +2652,22 @@ function josa2(w,p){ return w+p; }
 const hardDef = u=>!u.harden ? 0 : (u.permHarden && u.key==='biggolem') ? 6 : 12;
 function pickMove(f){
   const rnd = a=>a[Math.floor(Math.random()*a.length)];
+  if(f.key==='firekeeper'){
+    if(!f.opened){ f.opened = true; const m = rnd(f.moves); return { n:`${f.open.n} + ${m.n}`, combo:[f.open, m] }; }
+    if(!f.enraged && f.hp <= f.maxHp*.5){ f.enraged = true; const m = rnd(f.moves); return { n:`${f.surge.n} + ${m.n}`, combo:[f.surge, m] }; }
+    return rnd(f.moves);
+  }
+  if(f.key==='angler'){   // 일반 → 유혹 → 심연의 기습 (3턴 주기)
+    f.i = (f.i||0)+1; const c = f.i % 3;
+    return c===2 ? f.moves[0] : c===0 ? f.moves[1] : rnd(f.moves.slice(2));
+  }
+  if(f.key==='willow'){
+    const small = f.moves.slice(0,2), storm = f.moves[2];
+    if(!f.opened){ f.opened = true; const m = rnd(small); return { n:`${f.open.n} + ${m.n}`, combo:[f.open, m] }; }
+    if(!f.enraged && f.hp <= f.maxHp*.5){ f.enraged = true; f.i = 0; return { n:`${f.surge.n} + ${storm.n}`, combo:[f.surge, storm] }; }
+    if(f.enraged && (++f.i % 3)===0) return storm;
+    return rnd(small);
+  }
   if(f.key==='golem') return rnd(f.harden ? f.moves.filter(m=>m.fx!=='harden') : f.moves);
   if(f.key==='biggolem' || f.key==='giant'){
     if(!f.rage && f.hp <= f.maxHp*.5){ f.rage = true; f.permHarden = true; return { n:`${f.moves[1].n} + ${f.moves[3].n}`, combo:[f.moves[1], f.moves[3]] }; }
@@ -2659,10 +2723,10 @@ function thumbMove(f){
 // 적 기술마다 어떤 이펙트를 쓸지
 function foeFx(f, mv){
   const byName = { '펀치':'slam', '수정 레이저':'beam', '수정 충격파':'crystalwave', '내려찍기':'goo', '들러붙기':'goo', '물어뜯기':'bite', '몸통 박치기':'impact', '태클':'impact', '수정 빔':'beam',
-    '돌던지기':'rock', '몸통박치기':'impact', '수정 할퀴기':'claw', '수정 송곳니':'bite', '몽둥이 내려치기':'club', '수정 던지기':'rock', '집게 내려찍기':'slam', '독침 관통시키기':'beam', '둥지 울리기':'crystalwave', '독침 후려치기':'claw', '망각의 물결':'ripple', '큰 물결':'ripple', '짓누르기':'goo', '침식 점액':'goo', '그림자 물기':'bite', '덮치기':'impact', '빛의 파편':'crystalwave', '쇠몽둥이':'club', '불붙은 돌':'rock', '흑요석 주먹':'slam', '파편 폭발':'crystalwave', '노 휘두르기':'club', '뱃삯 강제 징수':'ghost', '집게 조이기':'slam', '맹독침':'beam', '거신의 주먹':'slam', '수정 대지진':'crystalwave', '노 내려치기':'club', '뱃삯 징수':'ghost', '망각의 노래':'ghost', '집게 찍기':'claw', '수정 독침':'beam', '수정파 발산':'crystalwave', '망령의 일격':'ghost', '삼연격':'tri', '폭쇄참':'blast', '쾌도난마':'flurry', '초절맹호살격난참':'tiger' };
+    '돌던지기':'rock', '몸통박치기':'impact', '수정 할퀴기':'claw', '수정 송곳니':'bite', '몽둥이 내려치기':'club', '수정 던지기':'rock', '집게 내려찍기':'slam', '독침 관통시키기':'beam', '둥지 울리기':'crystalwave', '독침 후려치기':'claw', '망각의 물결':'ripple', '큰 물결':'ripple', '짓누르기':'goo', '침식 점액':'goo', '그림자 물기':'bite', '덮치기':'impact', '빛의 파편':'crystalwave', '쇠몽둥이':'club', '불붙은 돌':'rock', '흑요석 주먹':'slam', '파편 폭발':'crystalwave', '노 휘두르기':'club', '뱃삯 강제 징수':'ghost', '집게 조이기':'slam', '맹독침':'beam', '거신의 주먹':'slam', '수정 대지진':'crystalwave', '노 내려치기':'club', '뱃삯 징수':'ghost', '망각의 노래':'ghost', '집게 찍기':'claw', '수정 독침':'beam', '수정파 발산':'crystalwave', '망령의 일격':'ghost', '횃대 내려치기':'club', '불씨 던지기':'rock', '불의 파도':'ripple', '유혹':'ghost', '심연의 기습':'bite', '공허의 행진':'ghost', '뿌리치기':'club', '칼바람':'claw', '대폭풍':'crystalwave', '삼연격':'tri', '폭쇄참':'blast', '쾌도난마':'flurry', '초절맹호살격난참':'tiger' };
   if(mv.n==='내려치기') return f.key==='golem' ? 'slam' : 'club';
   if(mv.fx==='harden' || mv.fx==='weakHarden' || mv.fx==='obsid') return 'crystal';
-  if(mv.fx==='excite' || mv.fx==='shout' || mv.fx==='seal2') return 'buff';
+  if(['excite','shout','seal2','fireOpen','fireSurge','root','wrath','dread'].includes(mv.fx)) return 'buff';
   if(mv.fx==='star' || mv.fx==='thorns' || mv.fx==='brood') return 'buff';
   if(mv.fx==='load' || mv.fx==='mload') return 'load';
   return byName[mv.n] || (mv.p ? 'impact' : null);
@@ -2684,6 +2748,17 @@ async function defeat(t){
 }
 async function foeTurn(f){
   const mv = f.next || pickMove(f);
+  if(f.spread){
+    for(const m of (mv.combo || [mv])){
+      if(P.hp<=0 || !f.alive) return;
+      const team = [P, ...allies()];
+      if(!m.p || team.length===1){ await foeMove(f, m); continue; }
+      if(m.all){ await foeMove(f, m); for(const a of allies()){ if(P.hp<=0) break; await asUnit(a, ()=>foeMove(f, m, true)); await allyDown(a); } continue; }
+      const t = (m.ambush && team.find(u=>u.charm)) || team[Math.floor(Math.random()*team.length)];
+      if(t===P) await foeMove(f, m); else { await asUnit(t, ()=>foeMove(f, m)); await allyDown(t); }
+    }
+    return;
+  }
   // 동료가 있으면 공격 대상은 리더·동료 중 무작위 (전체 공격은 모두)
   const mates = allies();
   if(mates.length && mv.p && !mv.combo){
@@ -2715,6 +2790,12 @@ async function foeMove(f, mv, inCombo){
     await say(`${f.name+'의'} 몸에서 수정 가시가 솟았다! [가시]\n기본 공격으로 때리면 5 피해 (${f.thorns}턴)`, 700); return;
   }
   if(mv.fx==='seal' && !mv.p){ await sealSkill(); return; }
+  if(mv.fx==='fireOpen'){ f.flameBody = true; upd(f); await say(`${f.name+'의'} 온몸이 불길로 타오른다! [화염몸]`, 900); return; }
+  if(mv.fx==='fireSurge'){ f.emberFlame = true; upd(f); await say(`불꽃이 사방으로 일렁인다! [일렁이는 불꽃]\n매 턴 모두에게 [화상] 3`, 900); return; }
+  if(mv.fx==='root'){ f.rooted = true; upd(f); await say(`${josa(f.name,'이','가')} 땅 깊이 뿌리를 내린다! [뿌리박기]`, 900); return; }
+  if(mv.fx==='wrath'){ if(!f.wrath) f.spd += 5; f.wrath = true; upd(f); await say(`대지가 요동친다! [대지의 분노]\n속도 +5, 피해량 10% 증가`, 900); return; }
+  if(mv.fx==='dread'){ for(const u of [LEADER||P, ...((LEADER||P).party||[])].filter(u=>u.hp>0)){ u.fear = 2; u.fearNew = true; if(u.box) upd(u); }
+    await say(`등골이 얼어붙는다! 아군 전원 [공포] (2턴)\n주는 피해 10% 감소`, 800); return; }
   if(mv.fx==='seal2'){ await sealSkill(); if(P.hp>0) await sealSkill(); return; }   // 망각의 합창: [봉인] 2번
   if(mv.fx==='excite'){   // 울부짖기: [흥분] 2턴 (공격력 +4, 속도 +2)
     if(!f.excite) f.spd += 2; f.excite = 2; upd(f);
@@ -2749,6 +2830,7 @@ async function foeMove(f, mv, inCombo){
   }
   const mel = mv.copy ? mv.copy.el : mv.el;
   power += (f.atkBonus||0) + (f.excite ? 4 : 0) + (f.shout ? 2 : 0);
+  if(f.wrath) power = Math.round(power*1.1);   // [대지의 분노]
   const def = Math.max(0, pDef() - (P.defDown||0) - (P.embed||0)) + (P.harden?12:0) + (P.weakHarden?4:0);
   let dmg = power - Math.floor(def/2);
   let resisted = false;
@@ -2758,6 +2840,7 @@ async function foeMove(f, mv, inCombo){
   if(P.god && P.key==='sora') dmg = Math.round(dmg*.85);   // [신-소라]
   if(f.fear) dmg = Math.round(dmg*.9);   // [공포]: 주는 피해 -10%
   dmg = Math.max(1, dmg);
+  if(mv.ambush && P.charm){ dmg = P.hp; await say('유혹에 빠진 사이, 심연에서 아가리가 덮쳐 온다! [즉사]', 900); }
   P.hp -= dmg; anim(P.node,'hit'); upd(P); BGM.sfx('hit');
   const r = rect(P); floatNum(r.x, r.y, dmg, '', mel && ELEM[mel].c);
   await say(`${josa(P.name,'은','는')} ${dmg}의 피해를 입었다!${resisted?`\n(${mel} 속성 피해 ${pRes()} 감소)`:''}`);
@@ -2766,6 +2849,11 @@ async function foeMove(f, mv, inCombo){
   await tryCigar();
   if(mv.copy && mv.copy.burn){ P.burn = (P.burn||0)+mv.copy.burn; upd(P); await say(`${josa(P.name,'은','는')} 화상을 입었다! [화상]`); }
   if((mv.burn||0) + ammoBurn){ P.burn = (P.burn||0) + (mv.burn||0) + ammoBurn; upd(P); await say(`${josa(P.name,'은','는')} 불길에 휩싸였다! [화상] ${P.burn}`, 500); }
+  if(mv.tire && !f.tired){ f.tired = 2; f.tiredNew = true; upd(f); }
+  if(f.flameBody){ P.burn = (P.burn||0)+1; upd(P); await say(`불길이 옮겨붙었다! [화상] ${P.burn}`, 400); }
+  if(mv.dread){ P.fear = 2; P.fearNew = true; upd(P); await say(`${josa(P.name,'은','는')} 공포에 질렸다! [공포]`, 500); }
+  if(mv.sealP) await sealSkill();
+  if(mv.lure && [LEADER||P, ...((LEADER||P).party||[])].filter(u=>u.hp>0).length > 1){ P.charm = 2; P.charmNew = true; upd(P); await say(`${josa(P.name,'은','는')} 랜턴 빛에 홀렸다! [유혹]\n아군이 공격하면 풀린다`, 900); }
   if(mv.bleed){ P.bleed = (P.bleed||0) + mv.bleed; upd(P); await say(`${josa(P.name,'은','는')} 피를 흘린다! [출혈] ${P.bleed}`, 500); }
   if(mv.fx==='embed' || mv.embed){ P.embed = (P.embed||0) + 1; upd(P); await say(`수정 조각이 몸에 박혔다! [박힌 수정]\n공격력 -1, 방어력 -1`, 600); }
   if(mv.disarm){ P.defDown = (P.defDown||0) + mv.disarm; upd(P); await say(`${P.name+'의'} 방어가 흐트러졌다! [무장 해제] 방어력 -${mv.disarm}`, 500); }
@@ -2811,24 +2899,26 @@ async function sealSkill(){
     await say(`[봉인] ${s.name}의 쿨타임이 1턴 늘어났다!`); }
   else await say(`봉인할 스킬이 없다.`, 500);
 }
-// [중독] 턴이 끝날 때 수치만큼 땅 속성 피해, 수치 1 감소
+// 지속 피해 = 최대 체력의 pct%
+function dotDamage(u, pct, el){
+  let d = Math.round(u.maxHp*pct/100);
+  if(u===P){ if(el && pRes()) d -= pRes(); }
+  else if(el){ const m = (u.weak && u.weak[el]) ?? 1; if(!m) return 0; d = Math.round(d*m); }
+  if(u.tired) d = Math.round(d*1.4);
+  return Math.max(1, d);
+}
+// [중독] 턴이 끝날 때 최대 체력의 (수치)% 땅 속성 피해, 수치 1 감소
 async function tickPoison(u){
-  let d = u.poison;
-  if(u===P){ if(pRes()) d -= pRes(); }
-  else if(u.weak && u.weak['땅']) d = Math.round(d*u.weak['땅']);
-  d = Math.max(1, d);
+  const d = dotDamage(u, u.poison, '땅');
   u.hp -= d; anim(u.node,'hit'); upd(u);
   const r = rect(u); floatNum(r.x, r.y, d, '', ELEM['땅'].c);
   await say(`${josa(u.name,'은','는')} 독으로 ${d}의 피해를 입었다!`, 450);
   u.poison--; upd(u);
 }
 
-// [화상] 수치만큼 불 속성 피해, 2턴마다 수치 절반
+// [화상] 최대 체력의 (수치)% 불 속성 피해, 2턴마다 수치 절반
 async function tickBurn(u){
-  let d = u.burn;
-  if(u===P){ if(pRes()) d -= pRes(); }
-  else if(u.weak && u.weak['불']) d = Math.round(d*u.weak['불']);
-  d = Math.max(1, d);
+  const d = dotDamage(u, u.burn, '불');
   u.hp -= d; anim(u.node,'hit'); upd(u);
   const r = rect(u); floatNum(r.x, r.y, d, '', ELEM['불'].c);
   await say(`${josa(u.name,'은','는')} 화상으로 ${d}의 피해를 입었다!`, 450);
@@ -2839,6 +2929,7 @@ async function tickBurn(u){
 async function addWet(u, n){
   u.wet = (u.wet||0) + n; upd(u);
   await say(`${josa(u.name,'이','가')} 흠뻑 젖었다! [젖음] ${u.wet}`, 450);
+  if(u.wet >= 3 && u.hp > 0 && u.rooted){ const h = u.tired ? 0 : Math.min(u.maxHp-u.hp, (u.wet-3)*5+10); u.wet = 0; u.hp += h; upd(u); if(h) await say(`${josa(u.name,'이','가')} 물을 빨아들여 체력을 ${h} 회복했다!`, 600); return; }
   if(u.wet >= 3 && u.hp > 0){
     // [젖음] 3 이상: (젖음−3)×5+10 물 피해, 젖음은 모두 사라짐
     let d = (u.wet-3)*5 + 10; u.wet = 0;
@@ -2848,9 +2939,9 @@ async function addWet(u, n){
     await say(`물이 터져 나왔다! ${u.name+'에게'} 물 속성 ${d}의 피해!`, 600);
   }
 }
-// [출혈] 턴이 끝날 때 수치만큼 무속성 피해
+// [출혈] 턴이 끝날 때 최대 체력의 (수치/2)% 무속성 피해
 async function tickBleed(u){
-  const d = u.bleed; u.hp -= d; anim(u.node,'hit'); upd(u);
+  const d = dotDamage(u, u.bleed/2, null); u.hp -= d; anim(u.node,'hit'); upd(u);
   const r = rect(u); floatNum(r.x, r.y, d, '', '#ff5a6a');
   await say(`${josa(u.name,'은','는')} 출혈로 ${d}의 피해를 입었다!`, 450);
 }
@@ -2873,14 +2964,25 @@ async function tryRevive(){
   } else { const bar = $('.rbar'); if(bar){ bar.innerHTML = ''; P.relics.forEach(x=>bar.appendChild(relicIcon(x))); } }
 }
 async function endOfRound(foes){
+  if(foes.some(f=>f.alive && f.emberFlame)){
+    [...foes.filter(f=>f.alive), P, ...allies()].forEach(u=>{ u.burn = (u.burn||0)+3; upd(u); });
+    await say('일렁이는 불꽃이 모두를 감싼다! [화상] +3', 600);
+  }
   for(const f of foes){
     if(!f.alive) continue;
-    if(f.burn){ await tickBurn(f); if(f.hp<=0){ await defeat(f); continue; } }
+    if(f.flameBody){
+      if(f.burn){ const h = Math.min(f.maxHp-f.hp, f.burn*2); f.hp += h; upd(f); if(h) await say(`${josa(f.name,'은','는')} 화상을 삼켜 체력을 ${h} 회복했다!`, 450);
+        f.burnAge = (f.burnAge||0)+1; if(f.burnAge % 2 === 0){ f.burn = Math.floor(f.burn/2); upd(f); } }
+      if(f.wet){ const d = f.wet*2; f.hp -= d; anim(f.node,'hit'); upd(f); await say(`젖은 불꽃이 사그라든다! ${d}의 피해!`, 450); if(f.hp<=0){ await defeat(f); continue; } }
+    }
+    else if(f.burn){ await tickBurn(f); if(f.hp<=0){ await defeat(f); continue; } }
     if(f.poison){ await tickPoison(f); if(f.hp<=0){ await defeat(f); continue; } }
     if(f.bleed){ await tickBleed(f); if(f.hp<=0){ await defeat(f); continue; } }
     if(f.harden && !f.permHarden){ f.harden--; upd(f); if(!f.harden){ f.node.classList.remove('hard'); upd(f); await say(`${f.name}의 수정 껍질이 부서졌다.`, 450); } }
     if(f.weakHarden){ f.weakHarden--; upd(f); if(!f.weakHarden) await say(`${f.name}의 얇은 수정이 떨어져 나갔다.`, 450); }
     if(f.thorns){ f.thorns--; upd(f); if(!f.thorns) await say(`${f.name+'의'} 가시가 부러져 떨어졌다.`, 450); }
+    if(f.rooted && !f.tired && f.hp < f.maxHp){ const h = Math.min(f.maxHp-f.hp, Math.round(f.maxHp*.02)); f.hp += h; upd(f); await say(`${josa(f.name,'이','가')} 뿌리로 양분을 빨아들였다. (+${h})`, 450); }
+    if(f.tiredNew) f.tiredNew = false; else if(f.tired){ f.tired--; upd(f); }
     if(f.excite){ f.excite--; if(!f.excite){ f.spd -= 2; await say(`${f.name+'의'} 흥분이 가라앉았다.`, 450); } upd(f); }
     if(f.shout){ f.shout--; upd(f); }
     if(f.fear){ f.fear--; upd(f); }
@@ -2909,6 +3011,8 @@ async function unitTick(){
   if(P.sharp){ P.sharp--; upd(P); if(!P.sharp) await say(`${P.name+'의'} 칼날이 무뎌졌다.`, 450); }
   if(P.flameAura){ P.flameAura--; upd(P); if(!P.flameAura) await say(`${P.name+'의'} 몸에 두른 불꽃이 꺼졌다.`, 450); }
   if(P.morale){ P.morale--; upd(P); }
+  if(P.charmNew) P.charmNew = false; else if(P.charm){ P.charm--; upd(P); }
+  if(P.fearNew) P.fearNew = false; else if(P.fear){ P.fear--; upd(P); }
   if(P.harden){ P.harden--; upd(P); if(!P.harden){ P.node.classList.remove('hard'); await say(`${P.name+'의'} 수정 껍질이 부서졌다.`, 450); } }
   if(P.weakHarden){ P.weakHarden--; upd(P); if(!P.weakHarden) await say(`${P.name+'의'} 얇은 수정이 떨어져 나갔다.`, 450); }
   for(const k in P.cdn) if(P.cdn[k]>0) P.cdn[k]--;
@@ -2938,7 +3042,7 @@ async function victory(foes){
   if(foes.some(f=>f.key==='mirror')){ await say(`잃어버린 기억 한 조각이 돌아왔다…`, 1000);
     if(!P.memSteal){ P.memSteal = true; await say(`망각의 기억이 쓰던 기술을 흉내 낼 수 있게 되었다…\n망각의 강탈을 깨달았다!`, 1400); }
     if(!has('myeye')){ gainRelic('myeye'); $('.rbar').appendChild(relicIcon('myeye')); flash('myeye'); await say(`망각의 기억이 남긴 유물 익숙한 눈을 얻었다!`, 1000); } }
-  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.embed = 0; P.god = false; P.bigAmmo = 0; P.poison = 0; P.thorns = 0; P.wet = 0; P.bleed = 0; P.sharp = 0; P.flameAura = 0; P.morale = 0;
+  P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.embed = 0; P.god = false; P.bigAmmo = 0; P.poison = 0; P.thorns = 0; P.wet = 0; P.bleed = 0; P.sharp = 0; P.flameAura = 0; P.morale = 0; P.charm = 0; P.fear = 0;
   (P.party||[]).forEach(a=>{ a.sharp = 0; a.flameAura = 0; a.morale = 0; });
 }
 
