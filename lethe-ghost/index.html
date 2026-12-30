@@ -256,6 +256,14 @@ body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit
 #devBox select,#devBox input{font-family:inherit;font-size:13px;padding:4px 6px;border:3px solid #3a3558;border-radius:8px;background:#fff}
 #devBox .note{color:#8a84a8;font-size:12px}
 #devClose{position:absolute;right:14px;top:12px}
+#padBtn{display:none;position:absolute;left:0;top:0;width:64px;height:64px;z-index:34;opacity:0;border:0;background:transparent;-webkit-tap-highlight-color:transparent}
+@media (pointer:coarse){#padBtn{display:block}}
+#pad{position:absolute;inset:0;background:#07060fcc;display:none;z-index:45}
+#pad.on{display:block}
+#padBox{position:absolute;left:244px;top:74px;width:280px;padding:18px;text-align:center}
+#padBox .dots{font-size:24px;letter-spacing:10px;margin-bottom:12px}
+#padBox .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#padBox .keys .btn{font-size:22px;padding:14px 0;touch-action:manipulation}
 
 /* 결과 화면 */
 .endTitle{position:absolute;left:0;right:0;top:150px;text-align:center;font-family:'Galmuri14','Galmuri11',monospace;font-size:40px;text-shadow:4px 4px 0 #1a1630}
@@ -289,6 +297,8 @@ body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit
 <body>
 <button id="menuBtn" type="button" aria-label="설정">⚙</button>
 <div id="wrap"><div id="stage">
+  <button id="padBtn" type="button" aria-label="숫자판"></button>
+  <div id="pad"><div id="padBox" class="box"></div></div>
 
   <section id="title" class="screen on">
     <canvas class="bg px" width="768" height="576"></canvas>
@@ -1022,11 +1032,27 @@ const CHARS = {
 };
 const START_RELIC = { lot:'eye', sora:'scale', chris:'brood', yamato:'katana', vlad:'bloodflow' }, START_SKILLS = { lot:['deadeye'], sora:['tail'], chris:['sting','pinch'], yamato:['batto','senpu'], vlad:['bloodarmor','bloodthorn'] };
 // 해금 조건이 있는 캐릭터 (야마토: 한 번의 공격으로 100 이상 피해 · 블라드: 레테 하류 돌파)
-const charUnlocked = k=>{ try{ return localStorage.getItem('lethe-'+k)==='1'; }catch(e){ return false; } };
-const unlockChar = k=>{ try{ localStorage.setItem('lethe-'+k,'1'); }catch(e){} };
+// 해금 기록: 브라우저 저장 + (아티팩트에서는) 계정별 저장소. 아티팩트 미리보기는 새로고침하면 브라우저 저장이 지워질 수 있어요.
+const unlocked = new Set(); let cloudDoc = null, cloudQueue = Promise.resolve();
+const charUnlocked = k=>{ if(unlocked.has(k)) return true; try{ return localStorage.getItem('lethe-'+k)==='1'; }catch(e){ return false; } };
+const saveCloud = ()=>{ if(!cloudDoc) return; cloudQueue = cloudQueue.then(()=>cloudDoc.set({keys: LOCKED_KEYS.filter(charUnlocked)})).catch(()=>{}); };
+const unlockChar = k=>{ unlocked.add(k); try{ localStorage.setItem('lethe-'+k,'1'); }catch(e){} saveCloud(); };
 const LOCKED_KEYS = ['chris','yamato','vlad'];
-const chrisUnlocked = ()=>{ try{ return localStorage.getItem('lethe-chris')==='1'; }catch(e){ return false; } };
-const unlockChris = ()=>{ try{ localStorage.setItem('lethe-chris','1'); }catch(e){} };
+const chrisUnlocked = ()=>charUnlocked('chris');
+const unlockChris = ()=>unlockChar('chris');
+async function loadCloud(){
+  try{
+    if(!window.claude || !window.claude.use) return;
+    const db = await window.claude.use('db'), user = await window.claude.use('user'), id = user && await user.id();
+    if(!db || !id) return;
+    const doc = db.doc('data/users/'+id+'/unlocks'), snap = await doc.get();
+    const saved = (snap.exists && snap.data().keys) || [];
+    saved.filter(k=>LOCKED_KEYS.includes(k)).forEach(k=>{ unlocked.add(k); try{ localStorage.setItem('lethe-'+k,'1'); }catch(e){} });
+    cloudDoc = doc;
+    if(LOCKED_KEYS.filter(charUnlocked).some(k=>!saved.includes(k))) saveCloud();
+    if(document.querySelector('#select.on')) buildSelect();
+  }catch(e){}
+}
 const SCORPS = ['scorp','scorpN','sguard','pscorp'];
 /* ===== 파티 (최대 3 대 3): P = 리더(직접 조종), P.party = 동료 최대 2명 (자동으로 싸움) ===== */
 const PARTY_MAX = 2;
@@ -3182,10 +3208,31 @@ addEventListener('keydown', e=>{
     if($('#bag').classList.contains('on')){ $('#bag').classList.remove('on'); return; }
     $('#pause').classList.contains('on') ? closePause() : openPause(); return;
   }
-  if(!/^[0-9]$/.test(e.key)) return;
-  devKeys = (devKeys + e.key).slice(-4);
-  if(devKeys==='0802'){ devKeys = ''; $('#dev').classList.contains('on') ? closeDev() : openDev(); }
+  if(/^[0-9]$/.test(e.key)) typeCode(e.key);
 });
+function typeCode(d){
+  devKeys = (devKeys + d).slice(-4);
+  if(devKeys!=='0802') return false;
+  devKeys = ''; $('#dev').classList.contains('on') ? closeDev() : openDev(); return true;
+}
+// 모바일용 숫자판: 왼쪽 위 구석의 투명 버튼으로 열어요
+function openPad(){
+  devKeys = ''; let n = 0; const box = $('#padBox'); box.innerHTML = '';
+  const dots = el('div','dots','····'); box.appendChild(dots);
+  const show = ()=>{ dots.textContent = '●'.repeat(n) + '·'.repeat(4-n); };
+  const keys = el('div','keys'); box.appendChild(keys);
+  ['1','2','3','4','5','6','7','8','9','←','0','닫기'].forEach(k=>{ const b = el('button','btn',k); b.type = 'button';
+    b.onclick = ()=>{
+      if(k==='닫기') return closePad();
+      if(k==='←'){ devKeys = devKeys.slice(0,-1); n = Math.max(0,n-1); return show(); }
+      n = n%4 + 1; show(); if(typeCode(k)) closePad();
+    };
+    keys.appendChild(b); });
+  $('#pad').classList.add('on');
+}
+function closePad(){ $('#pad').classList.remove('on'); devKeys = ''; }
+$('#padBtn').onclick = openPad;
+loadCloud();
 function closeDev(){ $('#dev').classList.remove('on'); if(P && ($('#map').classList.contains('on') || $('#shop').classList.contains('on'))) hud(); }
 function openDev(){
   const box = $('#devBox'); box.innerHTML = '';
@@ -3198,7 +3245,7 @@ function openDev(){
   const redo = ()=>{ if($('#select').classList.contains('on')) buildSelect(); openDev(); };
   LOCKED_KEYS.forEach(k=>{ const on = charUnlocked(k), b = el('button','btn'+(on?' on':''), on ? `✓ ${CHARS[k].name} 해금됨` : `${CHARS[k].name} 해금`); b.onclick = ()=>{ unlockChar(k); redo(); }; ur.appendChild(b); });
   const cl = el('button','btn','해금 취소'); cl.disabled = !LOCKED_KEYS.some(charUnlocked);
-  cl.onclick = ()=>{ try{ LOCKED_KEYS.forEach(k=>localStorage.removeItem('lethe-'+k)); }catch(e){} redo(); };
+  cl.onclick = ()=>{ unlocked.clear(); try{ LOCKED_KEYS.forEach(k=>localStorage.removeItem('lethe-'+k)); }catch(e){} saveCloud(); redo(); };
   ur.appendChild(cl); box.appendChild(ur);
   if(!P){ box.appendChild(el('p','note','<br>나머지 기능은 캐릭터를 고른 뒤에 쓸 수 있어요.')); $('#dev').classList.add('on'); return; }
   const inBattle = $('#battle').classList.contains('on');
