@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>레테의 망령</title>
 <meta name="claude:search" content="수정 동굴을 배경으로 한 도트 그래픽 턴제 RPG 데모. 캐릭터를 고르고 슬레이 더 스파이어처럼 지도에서 길을 골라 전투와 상점을 거쳐 보스 수정골렘과 싸운다. 포켓몬스터 DP 스타일 전투 화면에 HP 바와 명령 메뉴가 있다.">
 <style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
@@ -12,12 +12,19 @@
 html,body{width:100%;height:100%;background:#07060f;overflow:hidden}
 body{font-family:'Galmuri11','Galmuri9',monospace;color:#2a2440;-webkit-font-smoothing:none}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-#stage{position:relative;width:768px;height:576px;background:#0d0a1e;overflow:hidden;transform-origin:center;box-shadow:0 0 0 4px #1a1630,0 0 40px #4a3aa055}
+#stage{flex:none;position:relative;width:768px;height:576px;background:#0d0a1e;overflow:hidden;transform-origin:center;box-shadow:0 0 0 4px #1a1630,0 0 40px #4a3aa055}
 canvas.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .screen{position:absolute;inset:0;display:none}
 .screen.on{display:block}
 .bg{position:absolute;left:0;top:0;width:768px;height:576px;image-rendering:pixelated}
 button{font-family:inherit;cursor:pointer}
+/* 모바일: 두 번 탭 확대·길게 눌러 선택 막기, ESC 대신 설정 버튼 */
+body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#menuBtn{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px);z-index:50;width:40px;height:40px;font-size:20px;border-radius:10px;border:3px solid #6a5fa0;background:#1a1630cc;color:#e8f7ff}
+@media (pointer:coarse){#menuBtn{display:block}}
+.card.locked{cursor:default}
+.card.locked:hover{transform:none;background:#f8f8f0}
+.card.locked .pic canvas,.card.locked .pic img{filter:brightness(0)}
 
 /* 공통 박스 (DP 스타일) */
 .box{background:#f8f8f0;border:4px solid #3a3558;border-radius:10px;box-shadow:inset 0 0 0 3px #c8c4dc,0 4px 0 #1a1630}
@@ -280,6 +287,7 @@ button{font-family:inherit;cursor:pointer}
 </style>
 </head>
 <body>
+<button id="menuBtn" type="button" aria-label="설정">⚙</button>
 <div id="wrap"><div id="stage">
 
   <section id="title" class="screen on">
@@ -1580,8 +1588,11 @@ BGM.play('title');
 addEventListener('click', e=>{ if(e.target.closest && e.target.closest('.btn,.card')) BGM.sfx('ui'); });
 const SCREEN_BGM = { title:'title', select:'title', skillpick:'title', map:'explore', treasure:'explore', event:'explore', shop:'shop', battle:'battle', over:'over', clear:'clear' };
 function show(id){ if(SCREEN_BGM[id] && !(id==='battle' && BGM_LOCK)) BGM.play(SCREEN_BGM[id]); document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); $('#hud').style.display = $('#relicRow').style.display = (id==='map'||id==='shop')?'flex':'none'; if(id==='map'||id==='shop') hud(); }
-function fit(){ const s=Math.min(innerWidth/768, innerHeight/576); $('#stage').style.transform=`scale(${s})`; }
+// 휴대폰을 세로로 들면 화면을 90도 돌려 크게 보여 줌
+function fit(){ const w=innerWidth, h=innerHeight, turn = h>w && matchMedia('(pointer:coarse)').matches;
+  const s = turn ? Math.min(h/768, w/576) : Math.min(w/768, h/576); $('#stage').style.transform = (turn?'rotate(90deg) ':'')+`scale(${s})`; }
 addEventListener('resize', fit); fit();
+$('#menuBtn').onclick = ()=>{ if($('#dev').classList.contains('on')) return closeDev(); if($('#bag').classList.contains('on')) return $('#bag').classList.remove('on'); $('#pause').classList.contains('on') ? closePause() : openPause(); };
 
 /* ================= 게임 상태 ================= */
 let P = null, pos = 'start', visited = [], battleRooms = 0, metHidden = {}, floor = 1;
@@ -1656,17 +1667,18 @@ function openHelp(tab){
 $('#helpBtn').onclick = ()=>openHelp();
 function buildSelect(){
   const box = $('#cards'); box.innerHTML = '';
-  box.classList.toggle('many', Object.values(CHARS).filter(c=>!c.locked || charUnlocked(c.key)).length > 3);
-  Object.values(CHARS).filter(c=>!c.locked || charUnlocked(c.key)).forEach(c=>{
-    const card = el('div','card box');
+  box.classList.toggle('many', Object.keys(CHARS).length > 3);
+  Object.values(CHARS).forEach(c=>{
+    const locked = c.locked && !charUnlocked(c.key), v = x=>locked ? '???' : x;
+    const card = el('div','card box'+(locked?' locked':''));
     const pic = el('div','pic'); pic.appendChild(sprite(c.key, box.classList.contains('many') ? 5 : 8));
     card.appendChild(pic);
-    card.appendChild(el('h3','',c.name));
+    card.appendChild(el('h3','',v(c.name)));
     card.appendChild(el('table','',`
-      <tr><td>HP</td><td>${c.hp}</td></tr><tr><td>공격력</td><td>${c.atk}</td></tr>
-      <tr><td>방어력</td><td>${c.def}</td></tr><tr><td>속도</td><td>${c.spd}</td></tr><tr><td>MP</td><td>${c.mp}</td></tr>`));
-    card.appendChild(el('div','trait','✦ '+c.trait));
-    card.onclick = ()=>{ P = newPlayer(c); MAP = genMap(); battleRooms = 0; metHidden = {}; floor = 1; nestMap = false; pos='start'; visited=['start']; pickSkill(); };
+      <tr><td>HP</td><td>${v(c.hp)}</td></tr><tr><td>공격력</td><td>${v(c.atk)}</td></tr>
+      <tr><td>방어력</td><td>${v(c.def)}</td></tr><tr><td>속도</td><td>${v(c.spd)}</td></tr><tr><td>MP</td><td>${v(c.mp)}</td></tr>`));
+    card.appendChild(el('div','trait','✦ '+v(c.trait)));
+    if(!locked) card.onclick = ()=>{ P = newPlayer(c); MAP = genMap(); battleRooms = 0; metHidden = {}; floor = 1; nestMap = false; pos='start'; visited=['start']; pickSkill(); };
     box.appendChild(card);
   });
 }
