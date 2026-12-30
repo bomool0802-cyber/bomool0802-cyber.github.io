@@ -51,6 +51,12 @@ button{font-family:inherit;cursor:pointer}
 /* 캐릭터 선택 */
 #select h2{position:absolute;top:36px;left:0;right:0;text-align:center;color:#e8f7ff;font-size:24px;text-shadow:3px 3px 0 #1a1630}
 #select .cards{position:absolute;top:96px;left:0;right:0;display:flex;justify-content:center;gap:40px}
+#select .cards.many{gap:6px}
+#select .cards.many .card{width:146px;padding:8px}
+#select .cards.many .card .pic{height:120px}
+#select .cards.many .card h3{font-size:16px}
+#select .cards.many .card table{font-size:12px}
+#select .cards.many .card .trait{font-size:11px}
 .card{width:290px;padding:18px;cursor:pointer;transition:transform .15s}
 .card:hover{transform:translateY(-6px);background:#fff7c4}
 .card .pic{height:170px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(ellipse at 50% 92%,#b9a8e8 0 28%,transparent 30%);margin-bottom:10px}
@@ -891,7 +897,7 @@ flag:[
 ".kkk...."]
 };
 // 사용자가 준 그림 (가로 칸 수 w 기준으로 크기 맞춤)
-const IMG = { lot:{ src:'lot.png', w:20*282/340, h:20 }, chris:{ src:'chris.png', w:21*230/340, h:21 }, sora:{ src:'sora.png', w:20*253/340, h:20 }, npc:{ src:'npc.png', w:20*243/340, h:20 },
+const IMG = { lot:{ src:'lot.png', w:20*282/340, h:20 }, chris:{ src:'chris.png', w:21*230/340, h:21 }, yamato:{ src:'yamato.png', w:21*307/340, h:21 }, vlad:{ src:'vlad.png', w:21*276/340, h:21 }, sora:{ src:'sora.png', w:20*253/340, h:20 }, npc:{ src:'npc.png', w:20*243/340, h:20 },
   biggolem:{ src:'biggolem.png', w:24*351/340, h:24 },
   thumb:{ src:'thumb.png', w:21*227/340, h:21 },
   goblin:{ src:'goblin.png', w:20*294/300, h:20 }, spirit:{ src:'spirit.png', w:18*138/300, h:18 },
@@ -1000,9 +1006,17 @@ const CHARS = {
   sora:{ key:'sora', name:'소라', hp:120, atk:20, def:9, spd:6, mp:18, crit:0, resist:1, trait:'시작 유물: 용의 비늘 (빛·어둠 외 속성 피해 1 감소)<br>전용 스킬: 꼬리치기' },
   // 수정 전갈의 알에서 부화한 크리스티나: 동료로 한 번 받아들이면 해금
   chris:{ key:'chris', name:'크리스티나', hp:130, atk:17, def:8, spd:5, mp:20, crit:0, resist:0, locked:true, intro:'알에서 깨어난 수정 전갈들의 새 어미',
-          trait:'시작 유물: 종족-수정 전갈 어미<br>전용 스킬: 독침 찌르기, 집게 내려찍기' }
+          trait:'시작 유물: 종족-수정 전갈 어미<br>전용 스킬: 독침 찌르기, 집게 내려찍기' },
+  yamato:{ key:'yamato', name:'야마토', hp:80, atk:25, def:0, spd:5, mp:26, crit:0, resist:0, locked:true, intro:'레테의 여러 망령들 중 하나',
+          trait:'시작 유물: 야마토-검<br>전용 스킬: 발도, 선풍참' },
+  vlad:{ key:'vlad', name:'블라드', hp:130, atk:14, def:8, spd:4, mp:26, crit:0, resist:0, locked:true,
+          trait:'시작 유물: 피의 흐름<br>전용 스킬: 혈갑 두르기, 혈가시' }
 };
-const START_RELIC = { lot:'eye', sora:'scale', chris:'brood' }, START_SKILLS = { lot:['deadeye'], sora:['tail'], chris:['sting','pinch'] };
+const START_RELIC = { lot:'eye', sora:'scale', chris:'brood', yamato:'katana', vlad:'bloodflow' }, START_SKILLS = { lot:['deadeye'], sora:['tail'], chris:['sting','pinch'], yamato:['batto','senpu'], vlad:['bloodarmor','bloodthorn'] };
+// 해금 조건이 있는 캐릭터 (야마토: 한 번의 공격으로 100 이상 피해 · 블라드: 레테 하류 돌파)
+const charUnlocked = k=>{ try{ return localStorage.getItem('lethe-'+k)==='1'; }catch(e){ return false; } };
+const unlockChar = k=>{ try{ localStorage.setItem('lethe-'+k,'1'); }catch(e){} };
+const LOCKED_KEYS = ['chris','yamato','vlad'];
 const chrisUnlocked = ()=>{ try{ return localStorage.getItem('lethe-chris')==='1'; }catch(e){ return false; } };
 const unlockChris = ()=>{ try{ localStorage.setItem('lethe-chris','1'); }catch(e){} };
 const SCORPS = ['scorp','scorpN','sguard','pscorp'];
@@ -1018,11 +1032,16 @@ function addAlly(key){ P.party = P.party||[]; if(P.party.length >= PARTY_MAX || 
 const allies = ()=>(P.party||[]).filter(a=>a.hp>0);
 let LEADER = null;
 async function asUnit(u, fn){ const L = P; P = u; try{ return await fn(); } finally { P = L; } }
+// 피의 흐름: [출혈] 수치만큼 최대 체력이 늘어남 (전투가 끝나면 원래대로)
+const hasBlood = u=>!!(u.relics && u.relics.includes('bloodflow'));
+function syncBlood(u){ const d = (u.bleed||0) - (u.bloodHp||0); if(!d) return; u.bloodHp = u.bleed||0; u.maxHp += d; u.hp = d>0 && u.hp>0 ? u.hp+d : Math.min(u.hp, u.maxHp); }
+function clearBlood(u){ u.maxHp -= u.bloodHp||0; u.bloodHp = 0; u.hp = Math.min(u.hp, u.maxHp); u.well = 0; }
 // 전투 시작 때 상태 초기화 (리더·동료 각각, 시작 유물도 각자)
 function resetUnit(){
   P.charm = 0; P.charmNew = false; P.fear = 0; P.fearNew = false;
   P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.weakHarden = 0; P.poison = 0; P.thorns = 0; P.wet = 0; P.bleed = 0; P.heartUsed = false; P.cloakUses = 0; P.strength = 0; P.embed = 0; P.cigarUsed = false; P.god = false; P.bigAmmo = 0; P.ammo = 0; P.shells = has('eye') ? 6 : 0; P.sharp = 0; P.flameAura = 0; P.morale = 0;
   if(has('brood')){ P.weakHarden = 3; P.thorns = 2; }   // 종족-수정 전갈 어미
+  P.batto = false; clearBlood(P);
 }   // 크리스티나와 싸우지 않는 수정 전갈들 (어미 제외)
 // 속성: 불·물·땅·바람·빛·어둠 (속성 없는 공격은 무속성)
 const ELEM = {
@@ -1133,6 +1152,10 @@ const SKILLS = [
   { key:'sting', name:'독침 찌르기', mp:4, mul:1.8, el:'땅', poison:2, cd:2, only:'chris', desc:'크리스티나가 꼬리의 독침으로 찌른다' },
   { key:'pinch', name:'집게 내려찍기', mp:6, mul:2.2, el:'땅', disarm:1, cd:3, only:'chris', desc:'크리스티나가 수정 집게로 내려찍는다' },
   { key:'tail', name:'꼬리치기', mp:6, mul:2.1, cd:4, strength:2, only:'sora', desc:'소라가 남은 기억으로 짜낸 기술' },
+  { key:'batto', name:'발도', mp:0, cd:3, self:true, selfFx:'batto', only:'yamato', desc:'[발도] 상태가 된다: 무속성·바람 피해 +10%, 받는 피해 +20%' },
+  { key:'senpu', name:'선풍참', mp:4, mul:1.8, el:'바람', cd:3, needBatto:true, only:'yamato', desc:'[발도]에서만 사용 · 벤 뒤 [납도]' },
+  { key:'bloodarmor', name:'혈갑 두르기', mp:4, cd:3, self:true, selfFx:'bloodarmor', only:'vlad', desc:'자신에게 [출혈] 6 (추가 체력)' },
+  { key:'bloodthorn', name:'혈가시', mp:6, cd:3, bleed:5, well:60, only:'vlad', desc:'[피의 샘]을 최대 60 써서 공격력 × (쓴 양÷30) · [출혈] 5' },
   // 사냥꾼의 눈이 주는 스킬: [처분탄] 4발 장전 (최대 6)
   { key:'reload', name:'장전-로트', mp:4, self:true, ok:p=>p.relics.includes('eye'), req:'사냥꾼의 눈', desc:'[처분탄] 4발 장전 (최대 6발)' },
   { key:'cut', name:'내려베기', mp:6, mul:3, req:'층 클리어 보상', ok:p=>p.skills.includes('cut'), desc:'공격력 ×3의 무속성 피해' },
@@ -1165,6 +1188,8 @@ const RELICS = {
   eye:{ name:'사냥꾼의 눈', grade:'특수', ico:'r_eye', desc:'전투 시작 시 [처분탄] 6발, 스킬 [장전-로트] 획득<br>[처분탄]: 공격·스킬마다 1발 소모, 33% 확률로 치명타' },
   scale:{ name:'용의 비늘', grade:'특수', ico:'r_scale', desc:'빛·어둠을 제외한 속성 피해 1 감소' },
   brood:{ name:'종족-수정 전갈 어미', grade:'특수', ico:'r_brood', desc:'물 속성 피해를 1.2배로 받음<br>전투 시작 시 [약화된 수정화] · [가시] 2<br>혼자라면 어미를 뺀 수정 전갈과 싸우지 않음<br>어미를 쓰러뜨려도 알을 얻지 않음' },
+  katana:{ name:'야마토-검', grade:'특수', ico:'r_sword', desc:'적의 방어력 무시<br>무속성·바람 속성 공격 피해 +20%<br>[납도] 상태로 전투 시작' },
+  bloodflow:{ name:'피의 흐름', grade:'특수', ico:'i_bleed', desc:'[출혈] 피해를 받지 않고, [출혈] 수치만큼 추가 체력<br>누구든 [출혈]로 받은 피해를 [피의 샘]에 저장<br>기본 공격 시 50% 확률로 자신과 적에게 [출혈] 2' },
   egg:{ name:'수정 전갈의 알', grade:'특수', ico:'r_egg', desc:'엘리트 전투에서 2번 이기면 부화한다<br>수정 전갈의 어미가 마지막으로 남긴 알. 강력한 생명 박동이 느껴진다' },
   heart:{ name:'수정심장', grade:'특수', ico:'r_heart', desc:'쓰러지면 최대 체력 50%로 부활, 3턴 동안 [수정화] (전투당 1번, 2번 발동하면 부서짐)', flavor:'수정골렘의 심장이 당신을 전투마다 한번 부활시킵니다' },
   seed:{ name:'땅의 씨앗', grade:'일반', ico:'r_seed', desc:'전투에서 3번 이기면 [발아한 새싹]으로 변함', flavor:'무언가 힘이 깃든 씨앗' },
@@ -1615,9 +1640,10 @@ function openHelp(tab){
 $('#helpBtn').onclick = ()=>openHelp();
 function buildSelect(){
   const box = $('#cards'); box.innerHTML = '';
-  Object.values(CHARS).filter(c=>!c.locked || chrisUnlocked()).forEach(c=>{
+  box.classList.toggle('many', Object.values(CHARS).filter(c=>!c.locked || charUnlocked(c.key)).length > 3);
+  Object.values(CHARS).filter(c=>!c.locked || charUnlocked(c.key)).forEach(c=>{
     const card = el('div','card box');
-    const pic = el('div','pic'); pic.appendChild(sprite(c.key, 8));
+    const pic = el('div','pic'); pic.appendChild(sprite(c.key, box.classList.contains('many') ? 5 : 8));
     card.appendChild(pic);
     card.appendChild(el('h3','',c.name));
     card.appendChild(el('table','',`
@@ -2249,7 +2275,7 @@ function fxScreen(){
   });
 }
 async function playFx(key, from, to){
-  key = { sting:'claw', pinch:'slam', aim:'deadeye', aimshot:'deadeye', fullburst:'shot', double:'claw', breath:'blaze', sweep:'tail', boulder:'rock', tackle:'slam', spray:'goo' }[key] || key;   // 캐릭터 스킬 이펙트
+  key = { sting:'claw', pinch:'slam', aim:'deadeye', aimshot:'deadeye', fullburst:'shot', double:'claw', breath:'blaze', sweep:'tail', boulder:'rock', tackle:'slam', spray:'goo', senpu:'windblade', bloodthorn:'spike' }[key] || key;   // 캐릭터 스킬 이펙트
   BGM.fx(key);
   const a = center(from), b = center(to);
   const WATER = ['#5ab8ff','#9fdcff','#ffffff'], ROCK = ['#9a9aa8','#6a6a78','#c8a060'], FIRE = ['#ff7a4a','#ffd84a','#ff5a6a'], WIND = ['#7dffb0','#d8fff0','#ffffff'];
@@ -2330,6 +2356,7 @@ function thumbFloor(u){
 }
 function upd(u){
   thumbFloor(u);
+  if(hasBlood(u)) syncBlood(u);
   const b = u.box, r = Math.max(0,u.hp)/u.maxHp, f = b.querySelector('.fill.hp');
   if(u.node) u.node.classList.toggle('holy', !!(u.god || u.star));   // [신-…] 을 가지면 노란 후광
   b.querySelector('.nm').textContent = u.name; b.querySelector('.nm').classList.toggle('long', u.name.length >= 6);
@@ -2371,6 +2398,8 @@ function upd(u){
   if(u.rooted) st.push({ ico:'i_heal', name:'뿌리박기', desc:'매 턴 체력 2% 회복<br>물 속성 공격은 피해만큼 회복' });
   if(u.wrath) st.push({ ico:'i_up', name:'대지의 분노', desc:'속도 +5, 주는 피해 10% 증가' });
   if(u.tired) st.push({ ico:'i_shield', name:'지침', desc:`받는 피해 40% 증가, 회복 불가<br>남은 턴: ${u.tired}` });
+  if(hasBlood(u) && (u===P || u.isAlly)) st.push({ ico:'i_bleed', name:'피의 샘', n:u.well||0, desc:`저장된 피 ${u.well||0}<br>[혈가시]가 최대 60까지 사용` });
+  if((u===P || u.isAlly) && u.relics && u.relics.includes('katana')) st.push(u.batto ? { ico:'r_sword', name:'발도', desc:'무속성·바람 피해 +10%<br>받는 피해 +20%<br>[선풍참] 사용 가능' } : { ico:'r_sword', name:'납도', desc:'칼을 거둔 상태' });
   const row = b.sb; row.innerHTML = '<span class="cap">상태</span>';
   row.style.display = st.length ? 'flex' : 'none';
   if(b.classList.contains('ally')){ row.style.left = (b.offsetLeft + b.offsetWidth + 6) + 'px'; row.style.top = b.offsetTop + 'px'; }   // 동료 상태 칸은 오른쪽
@@ -2490,8 +2519,9 @@ function chooseAction(foes){
       shown(P).forEach(s=>{
         const noAmmo = s.shells && has('eye') && (P.shells||0) < s.shells;
         const noBig = s.bigAmmo && (P.bigAmmo||0) < s.bigAmmo;
-        const can = s.ok(P), enough = P.mp >= s.mp && !noAmmo && !noBig, sealed = P.sealed.includes(s.key), cd = P.cdn[s.key]||0;
-        const info = !can ? s.req+' 필요' : sealed ? '[봉인] 사용 불가' : cd ? `쿨타임 ${cd}턴 남음` : noAmmo ? `[처분탄] ${s.shells}발 필요` : noBig ? `[맹호표탄] ${s.bigAmmo}발 필요` : !enough ? 'MP 부족' : (s.self || s.noDmg || s.char) ? s.desc : `공격력 ×${s.mul}${s.el?' · '+s.el:''}`;
+        const need = s.needBatto && !P.batto ? '[발도] 상태 필요' : s.well && !P.well ? '[피의 샘]이 비어 있다' : '';
+        const can = s.ok(P), enough = P.mp >= s.mp && !noAmmo && !noBig && !need, sealed = P.sealed.includes(s.key), cd = P.cdn[s.key]||0;
+        const info = !can ? s.req+' 필요' : sealed ? '[봉인] 사용 불가' : cd ? `쿨타임 ${cd}턴 남음` : need ? need : noAmmo ? `[처분탄] ${s.shells}발 필요` : noBig ? `[맹호표탄] ${s.bigAmmo}발 필요` : !enough ? 'MP 부족' : (s.self || s.noDmg || s.char || s.well || s.needBatto) ? s.desc : `공격력 ×${s.mul}${s.el?' · '+s.el:''}`;
         const b = el('button','btn',`${can?'':'🔒 '}${s.name} <small>MP ${s.mp} · ${info}</small>`);
         if(!can || !enough || sealed || cd){ b.disabled = true; }
         else b.onclick = (s.self || s.aoe) ? ()=>done({type:'skill', s}) : ()=>pickTarget(t=>resolve({type:'skill', s, t}));
@@ -2538,6 +2568,8 @@ async function playerTurn(act, foes){
       await playFx('load', P, P); const g = s.selfFx ? 6 - (P.shells||0) : Math.min(4, 6 - (P.shells||0)); P.shells = (P.shells||0) + g; upd(P);
       await say(`[처분탄] ${g}발을 장전했다. (${P.shells}/6)`, 600); return; }
     await playFx('buff', P, P);
+    if(s.selfFx==='batto'){ P.batto = true; upd(P); await say(`${josa(P.name,'이','가')} 칼을 뽑는다! [발도]`, 600); return; }
+    if(s.selfFx==='bloodarmor'){ P.bleed = (P.bleed||0)+6; upd(P); await say(`피가 갑옷처럼 몸을 감싼다! [출혈] ${P.bleed}`, 600); return; }
     if(s.selfFx==='sharp'){ P.sharp = 4; upd(P); await say(`칼날이 날카롭게 빛난다! [날카로운 칼날]\n치명타 확률 +20% (4턴)`, 600); return; }
     if(s.selfFx==='aura'){ P.flameAura = 3; upd(P); await say(`${josa(P.name,'이','가')} 불꽃을 몸에 두른다! [두르기-화염]\n무속성 공격 때 불 속성 추가 피해 (3턴)`, 600); return; }
     if(s.selfFx==='hide'){ P.harden = Math.max(P.harden||0, 2); P.node.classList.add('hard'); P.thorns = Math.max(P.thorns||0, 3); upd(P);
@@ -2560,11 +2592,12 @@ async function playerTurn(act, foes){
   let t = act.t;
   if(!t || !t.alive) t = foes.find(f=>f.alive);
   let mul = 1, label = '공격';
-  if(act.type==='skill'){ P.mp -= act.s.mp; mul = act.s.mul; label = act.s.name; if(act.s.cd) P.cdn[act.s.key] = act.s.cd + 1 - (has('glass')?1:0); upd(P); }
+  if(act.type==='skill'){ P.mp -= act.s.mp; mul = act.s.mul; label = act.s.name;
+    if(act.s.well){ const use = Math.min(P.well||0, act.s.well); P.well -= use; mul = use/30; } if(act.s.cd) P.cdn[act.s.key] = act.s.cd + 1 - (has('glass')?1:0); upd(P); }
   const sk = act.type==='skill' ? act.s : null;
   if(!(sk && RANGED.includes(sk.key))) anim(P.node,'lungeR');   // 원거리 스킬은 제자리에서
   await say(sk ? `${P.name+'의'} ${label}!${sk.el?` [${sk.el} 속성]`:sk.fire?' [불 속성 50%]':''}` : `${P.name+'의'} 공격!`, 250);
-  await playFx(sk ? sk.key : (P.key==='lot' ? 'shot' : 'claw'), P, t);
+  await playFx(sk ? sk.key : (P.key==='lot' ? 'shot' : P.key==='yamato' ? 'cut' : 'claw'), P, t);
   let shellCrit = 0;
   let burstN = 0;
   if(has('eye') && P.shells > 0){ const use = sk && sk.allShells ? P.shells : (sk && sk.shells || 1); burstN = use; P.shells = Math.max(0, P.shells - use); shellCrit = .33; upd(P); }   // [처분탄]: 1발(데드아이 4발, 전탄 격발은 전부) 소모, 치명타 33%
@@ -2597,7 +2630,7 @@ async function playerTurn(act, foes){
   const crit = Math.random() < pCrit() + shellCrit + (sk && sk.critBonus || 0) + (t.deathEye ? .33 : 0);   // [죽음의 눈]: 받는 치명타 확률 +33%
   if(crit) flash('eye');
   const atk = Math.max(1, pAtk() - P.atkDown - (P.embed||0));
-  let dmg = Math.round(atk*mul) - (t.def - (t.defDown||0) + hardDef(t) + (t.weakHarden?4:0));
+  let dmg = Math.round(atk*mul) - (has('katana') ? 0 : t.def - (t.defDown||0) + hardDef(t) + (t.weakHarden?4:0));   // 야마토-검: 방어력 무시
   dmg = Math.max(1, dmg);
   // 속성 약점 (기본 공격은 무속성)
   const weakTo = e=>(t.weak && t.weak[e]) ?? 1;
@@ -2610,6 +2643,8 @@ async function playerTurn(act, foes){
   if(bigAll){ dmg += 3; ammoHit = true; }
   else if(P.bigAmmo){ P.bigAmmo--; dmg += 3; ammoHit = true; upd(P); }   // [맹호표탄]
   if(strong) dmg = Math.round(dmg*1.33);
+  const blade = !(sk && sk.fire) && (!(sk && sk.el) || sk.el==='바람');   // 무속성·바람
+  if(blade && (has('katana') || P.batto)) dmg = Math.round(dmg*(1 + (has('katana')?.2:0) + (P.batto?.1:0)));
   if(P.morale) dmg = Math.round(dmg*1.2);   // [사기 증진]
   if(crit) dmg = Math.round(dmg*((t.deathEye ? 2 : 1.5) + (sk && sk.critDmg || 0) + (t.mark ? .2 : 0)));   // [죽음의 눈] 2배 · 조준 사격·전탄 격발·[목표]는 치명타 피해 증가
   const aura = P.flameAura && !(sk && (sk.el || sk.fire)) ? Math.max(1, Math.round(dmg*.33*weakTo('불'))) : 0;   // [두르기-화염]: 무속성 공격에 불 속성 추가 피해
@@ -2619,6 +2654,7 @@ async function playerTurn(act, foes){
   if(immune){ if(t.rooted && sk.el==='물' && !t.tired) soak = Math.min(dmg, t.maxHp-t.hp); dmg = 0; }
   if(soak){ t.hp += soak; upd(t); }
   lastDmg = dmg;
+  if(dmg>=100 && !charUnlocked('yamato')){ unlockChar('yamato'); setTimeout(()=>floatNum(rect(P).x, rect(P).y-24, '야마토 해금!', '', '#fff27a'), 200); }
   t.hp -= dmg + aura; anim(t.node,'hit'); upd(t); BGM.sfx('hit'); if(crit) BGM.sfx('crit');
   const r = rect(t); floatNum(r.x, r.y, dmg, crit?'crit':'', sk && sk.el && ELEM[sk.el].c);
   if(aura) setTimeout(()=>floatNum(r.x+26, r.y+16, aura, '', ELEM['불'].c), 160);
@@ -2630,6 +2666,7 @@ async function playerTurn(act, foes){
     await say(`수정 가시에 찔렸다! ${josa(P.name,'은','는')} 5의 피해를 입었다!`, 450); await tryRevive(); await tryCigar(); }
   if(ammoHit && t.hp>0){ t.burn = (t.burn||0)+2; upd(t); await say(`맹호표탄이 작렬한다! [화상] ${t.burn}`, 450); }
   if(has('dew') && t.hp>0 && Math.random()<.2){ flash('dew'); await addWet(t, 1); }
+  if(!sk && hasBlood(P) && Math.random()<.5){ P.bleed = (P.bleed||0)+2; upd(P); if(t.hp>0){ t.bleed = (t.bleed||0)+2; upd(t); } flash('bloodflow'); await say(`피가 서로에게 번진다! [출혈] 2`, 450); }
   if(!sk && has('ember') && t.hp>0 && Math.random()<.25){ t.burn = (t.burn||0)+2; upd(t); flash('ember'); await say(`불씨가 옮겨붙었다! [화상] ${t.burn}`, 500); }
   if(sk && sk.burn && t.hp>0){ t.burn = (t.burn||0)+sk.burn; upd(t); await say(`${josa(t.name,'은','는')} 화상을 입었다! [화상] ${t.burn}`, 500); }
   if(sk && sk.disarm && t.hp>0){ t.defDown = (t.defDown||0)+sk.disarm; upd(t); await say(`${t.name+'의'} 방어가 흐트러졌다! [무장 해제]`, 500); }
@@ -2643,6 +2680,7 @@ async function playerTurn(act, foes){
     for(const o of foes.filter(f=>f.alive && f!==t0)){ const d = Math.max(1, Math.round(lastDmg*sk.splash)); o.hp -= d; anim(o.node,'hit'); upd(o);
       const ro = rect(o); floatNum(ro.x, ro.y, d, '', ELEM['땅'].c); await say(`부서진 바위 조각이 ${o.name+'에게'} ${d}의 피해!`, 450); if(o.hp<=0 && o.alive) await defeat(o); } }
   if(sk && sk.selfThorns && P.hp>0){ P.thorns = Math.max(P.thorns||0, sk.selfThorns); upd(P); await say(`${P.name+'의'} 몸에 수정 가시가 돋았다! [가시] ${sk.selfThorns}`, 500); }
+  if(sk && sk.needBatto){ P.batto = false; upd(P); await say(`${josa(P.name,'이','가')} 칼을 거둔다. [납도]`, 450); }
   if(sk && sk.strength){ P.strength = sk.strength; upd(P); await say(`${P.name+'의'} 힘이 차오른다! [근력 강화] 2턴`, 500); }
 }
 // "의/에게" 는 받침과 상관없으므로 그대로 붙임
@@ -2703,7 +2741,7 @@ function pickMove(f){
     const m = rnd(pool.length ? pool : f.moves); f.last = m; return m;
   }
   if(f.key==='mirror'){
-    const usable = SKILLS.filter(s=>s.ok(P) && !s.self && !P.sealed.includes(s.key));
+    const usable = SKILLS.filter(s=>s.ok(P) && !s.self && !s.well && !P.sealed.includes(s.key));
     if(usable.length && Math.random()<0.8) return { ...f.moves[0], copy:rnd(usable) };   // 80% 따라하기
     return f.moves[1];                                                                   // 나머지 망령의 일격
   }
@@ -2839,6 +2877,7 @@ async function foeMove(f, mv, inCombo){
   if(mel==='물' && has('brood')) dmg = Math.round(dmg*1.2);   // 종족-수정 전갈 어미: 물에 약함
   if(P.god && P.key==='sora') dmg = Math.round(dmg*.85);   // [신-소라]
   if(f.fear) dmg = Math.round(dmg*.9);   // [공포]: 주는 피해 -10%
+  if(P.batto) dmg = Math.round(dmg*1.2);   // [발도]: 받는 피해 +20%
   dmg = Math.max(1, dmg);
   if(mv.ambush && P.charm){ dmg = P.hp; await say('유혹에 빠진 사이, 심연에서 아가리가 덮쳐 온다! [즉사]', 900); }
   P.hp -= dmg; anim(P.node,'hit'); upd(P); BGM.sfx('hit');
@@ -2941,7 +2980,9 @@ async function addWet(u, n){
 }
 // [출혈] 턴이 끝날 때 최대 체력의 (수치/2)% 무속성 피해
 async function tickBleed(u){
-  const d = dotDamage(u, u.bleed/2, null); u.hp -= d; anim(u.node,'hit'); upd(u);
+  if(hasBlood(u)) return;   // 피의 흐름: 출혈 피해 없음
+  const d = dotDamage(u, u.bleed/2, null), got = Math.min(d, Math.max(0,u.hp)); u.hp -= d;
+  const L = LEADER||P; [L, ...(L.party||[])].filter(v=>hasBlood(v) && v.hp>0).forEach(v=>{ v.well = (v.well||0) + got; if(v.box) upd(v); }); anim(u.node,'hit'); upd(u);
   const r = rect(u); floatNum(r.x, r.y, d, '', '#ff5a6a');
   await say(`${josa(u.name,'은','는')} 출혈로 ${d}의 피해를 입었다!`, 450);
 }
@@ -3023,6 +3064,7 @@ async function victory(foes){
   const gold = won.reduce((a,f)=>a+f.gold,0);
   P.gold += gold; upd(P);
   await say(`승리했다! 💠 ${gold}G를 얻었다.`);
+  [P, ...(P.party||[])].forEach(u=>{ u.bleed = 0; u.batto = false; clearBlood(u); if(u.box) upd(u); });
   // 동료: 전투가 끝나면 최대 체력의 20% 회복 (쓰러졌던 동료도 일어남)
   (P.party||[]).forEach(a=>{ a.hp = Math.min(a.maxHp, Math.max(0,a.hp) + Math.round(a.maxHp*.2)); a.mp = a.maxMp; a.alive = true; });
   // 되살아나는 기억: 이길 때마다 성장
@@ -3107,11 +3149,11 @@ function openDev(){
   // 캐릭터 해금 (시작 화면·캐릭터 선택 화면에서도 쓸 수 있음)
   box.appendChild(el('h4','','캐릭터 해금'));
   const ur = el('div','row');
-  const cu = el('button','btn'+(chrisUnlocked()?' on':''), chrisUnlocked() ? '✓ 크리스티나 해금됨' : '크리스티나 해금');
-  cu.onclick = ()=>{ unlockChris(); if($('#select').classList.contains('on')) buildSelect(); openDev(); };
-  const cl = el('button','btn','해금 취소'); cl.disabled = !chrisUnlocked();
-  cl.onclick = ()=>{ try{ localStorage.removeItem('lethe-chris'); }catch(e){} if($('#select').classList.contains('on')) buildSelect(); openDev(); };
-  ur.append(cu, cl); box.appendChild(ur);
+  const redo = ()=>{ if($('#select').classList.contains('on')) buildSelect(); openDev(); };
+  LOCKED_KEYS.forEach(k=>{ const on = charUnlocked(k), b = el('button','btn'+(on?' on':''), on ? `✓ ${CHARS[k].name} 해금됨` : `${CHARS[k].name} 해금`); b.onclick = ()=>{ unlockChar(k); redo(); }; ur.appendChild(b); });
+  const cl = el('button','btn','해금 취소'); cl.disabled = !LOCKED_KEYS.some(charUnlocked);
+  cl.onclick = ()=>{ try{ LOCKED_KEYS.forEach(k=>localStorage.removeItem('lethe-'+k)); }catch(e){} redo(); };
+  ur.appendChild(cl); box.appendChild(ur);
   if(!P){ box.appendChild(el('p','note','<br>나머지 기능은 캐릭터를 고른 뒤에 쓸 수 있어요.')); $('#dev').classList.add('on'); return; }
   const inBattle = $('#battle').classList.contains('on');
 
@@ -3196,6 +3238,7 @@ function nestClear(){
   show('clear');
 }
 function floorClear(toNest){
+  const newVlad = floor===MID_FROM-1 && !charUnlocked('vlad'); if(newVlad) unlockChar('vlad');
   if(toNest){   // 수정 둥지 이벤트를 골랐다면: 다음 층 대신 수정 둥지로
     $('#clearTitle').textContent = `${riverOf(floor)} ${floor}층 돌파!`;
     $('#clearSub').innerHTML = `${josa(P.name,'은','는')} ${FOES[bossOf(floor)].name}을 쓰러뜨렸다.<br>벽의 반짝이던 구멍이 활짝 열려 있다…<br>HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#b9f3ff">수정 둥지를 돌파하면 ${floor+1}층으로 이어져요</span>`;
@@ -3206,6 +3249,7 @@ function floorClear(toNest){
   $('#clearTitle').textContent = `${riverOf(floor)} ${floor}층 돌파!`;
   $('#clearSub').innerHTML = `${josa(P.name,'은','는')} ${FOES[bossOf(floor)].name}을 쓰러뜨리고 강을 따라 더 깊이 내려간다…${floor+1===MID_FROM ? '<br><span style="color:#c9b6ff">물빛이 보랏빛으로 바뀐다. 여기부터는 레테의 중류다.</span>' : ''}<br>HP ${P.hp}/${P.maxHp} · 💠 ${P.gold}G<br><br><span style="color:#ff9aa8">${floor+1}층의 몬스터는 체력 ×${FLOOR_MUL[floor+1].hp}, 공격력 ×${FLOOR_MUL[floor+1].atk}</span>`;
   $('#clearBtn').textContent = `${riverOf(floor+1)} ${floor+1}층으로 내려가기`;
+  if(newVlad) $('#clearSub').innerHTML += '<br><span style="color:#ff9aa8">새 캐릭터 [블라드]가 해금됐어요!</span>';
   $('#clearBtn').onclick = ()=>pickGrowth(()=>pickUnique(()=>{ floor++; MAP = genMap(); pos = 'start'; visited = ['start']; showMap(); }));
   show('clear');
 }
