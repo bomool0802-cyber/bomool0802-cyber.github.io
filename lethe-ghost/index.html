@@ -2027,6 +2027,83 @@ Object.assign(EVENTS, {
           await evSay('뱃사공이 사라진 자리에 젖은 스크롤이 떠올랐다.\n마법 스크롤을 얻었다!'); return 'scroll'; } },
     ] },
 });
+// ── 수정 둥지 전용 이벤트 9종 (둥지 안에서는 이것만 나옴) ──
+const nestEv = (name, text, choices)=>({ name, floors:[1,2,3,4,5,6], inNestOnly:true, text, choices });
+const nestPass = (msg, t='지나간다')=>({ t, sub:'아무 일도 없음', run:async ()=>{ await evSay(msg); } });
+const nestFight = async foes=>(await battle(foes)) !== 'lose';
+const pct = r=>Math.round(P.maxHp*r);
+const loseMax = n=>{ P.maxHp = Math.max(1, P.maxHp-n); P.hp = Math.min(P.hp, P.maxHp); syncTeam(); };
+Object.assign(EVENTS, {
+  n_egg: nestEv('부화하지 못한 알', '수정 사이에 금이 가다 만 알 하나가 놓여 있습니다.\n껍질 너머에서 아주 약한 고동이 느껴집니다.', [
+    { t:'품어 준다', sub:'체력 -10% · 최대 체력 +12',
+      run:async ()=>{ const d = hurt(pct(.1)); evGrow(12); await evSay(`한참을 끌어안고 있자 고동이 조금 또렷해집니다.\n온기를 나눠 준 만큼 무언가가 돌아옵니다.\n\n체력 -${d}, 최대 체력 +12`); } },
+    { t:'깨서 가져간다', sub:'💠 50G · 40%: 새끼 전갈의 습격',
+      run:async ()=>{ P.gold += 50; await evSay('껍질은 값비싼 수정입니다.\n\n💠 50G를 얻었다!');
+        if(Math.random() < .4){ await evSay('어둠 속에서 다리 긁는 소리가 몰려옵니다!'); if(!await nestFight(['scorpN','scorpN'])) return 'lose'; } } },
+    nestPass('당신은 알이 깨지 않게 조용히 돌아섭니다.'),
+  ]),
+  n_molt: nestEv('전갈의 허물', '사람 키만 한 전갈의 허물이 통째로 남아 있습니다.\n속은 비었지만 껍질은 아직 단단합니다.', [
+    { t:'조각을 덧대어 입는다', sub:'방어력 +2 · 최대 체력 -8',
+      run:async ()=>{ evGrow(0,0,2); loseMax(8); await evSay('무겁고 갑갑하지만 든든합니다.\n\n방어력 +2, 최대 체력 -8'); } },
+    { t:'안쪽을 뒤진다', sub:'💠 30G',
+      run:async ()=>{ P.gold += 30; await evSay('먼저 다녀간 누군가의 주머니가 끼어 있습니다.\n\n💠 30G를 얻었다.'); } },
+    nestPass('허물의 빈 눈이 당신을 따라오는 것 같습니다.'),
+  ]),
+  n_pool: nestEv('수정 녹은 웅덩이', '녹은 수정이 고여 은은하게 빛납니다.\n손을 가까이 대자 상처가 간질거립니다.', [
+    { t:'몸을 담근다', sub:'체력 모두 회복 · MP 절반 잃음',
+      run:async ()=>{ P.hp = P.maxHp; P.mp = Math.floor(P.mp/2); await evSay('상처가 수정으로 메워집니다. 대신 정신이 몽롱합니다.\n\n체력을 모두 회복했다. MP가 절반이 됐다.'); } },
+    { t:'병에 담는다', sub:'R.E.D 1개 + B.L.U.E 1개',
+      run:async ()=>{ P.items.red++; P.items.blue++; await evSay('두 병에 나눠 담자 빛깔이 갈라집니다.\n\nR.E.D 포션 1개, B.L.U.E 포션 1개를 얻었다.'); } },
+    nestPass('빛나는 것이 다 좋은 것은 아닙니다.'),
+  ]),
+  n_sting: nestEv('부러진 독침', '바닥에 거대한 독침이 박혀 있습니다.\n끝에서는 아직도 보랏빛 액체가 흘러내립니다.', [
+    { t:'맨손으로 뽑는다', sub:'체력 -20% · 공격력 +3',
+      run:async ()=>{ const d = hurt(pct(.2)); evGrow(0,3); await evSay(`손바닥이 타는 듯하지만, 무기에 독침을 묶는 데 성공합니다.\n\n체력 -${d}, 공격력 +3`); } },
+    { t:'천천히 갈아 낸다', sub:'💠 40G → 공격력 +2', ok:()=>P.gold>=40, no:'골드 부족 (40G)',
+      run:async ()=>{ P.gold -= 40; evGrow(0,2); await evSay('수정 가루를 써서 날을 벼립니다.\n\n💠 -40G, 공격력 +2'); } },
+    nestPass('건드리지 않는 편이 낫겠습니다.', '두고 간다'),
+  ]),
+  n_trap: nestEv('수정에 갇힌 모험가', '수정 기둥 속에 모험가 한 사람이 갇혀 있습니다.\n오래전에 숨이 멎은 것 같습니다. 배낭은 그대로입니다.', [
+    { t:'기둥을 깨고 꺼내 준다', sub:'체력 -12% · 유물',
+      run:async ()=>{ const d = hurt(pct(.12)); await evSay(`파편에 온몸이 긁혔지만 그를 바닥에 눕혔습니다.\n쥐고 있던 손이 스르르 풀립니다.\n\n체력 -${d}`); await evRelic(); } },
+    { t:'배낭만 챙긴다', sub:'💠 45G · 최대 체력 -5',
+      run:async ()=>{ P.gold += 45; loseMax(5); await evSay('등 뒤에서 원망하는 시선이 느껴집니다.\n\n💠 45G를 얻었다. 최대 체력 -5'); } },
+    { t:'명복을 빈다', sub:'MP 모두 회복',
+      run:async ()=>{ P.mp = P.maxMp; await evSay('잠시 눈을 감자 마음이 가라앉습니다.\n\nMP를 모두 회복했다.'); } },
+  ]),
+  n_song: nestEv('노래하는 수정 기둥', '가느다란 수정 기둥들이 스스로 울리며 노래합니다.\n어디선가 들어 본 가락입니다.', [
+    { t:'따라 부른다', sub:'60%: 최대 체력 +14 · 40%: 체력 -15%',
+      run:async ()=>{ if(Math.random() < .6){ evGrow(14); await evSay('잊었던 자장가였습니다. 가슴이 벅차오릅니다.\n\n최대 체력 +14'); return; }
+        const d = hurt(pct(.15)); await evSay(`음이 어긋나자 기둥이 비명을 지릅니다!\n\n체력 -${d}`); } },
+    { t:'기둥을 부순다', sub:'수정 슬라임과 전투 · 이기면 💠 60G 더',
+      run:async ()=>{ await evSay('부서진 조각들이 꿈틀거리며 뭉칩니다!'); if(!await nestFight(['cslime','cslime'])) return 'lose';
+        P.gold += 60; await evSay('남은 조각을 챙겼다.\n\n💠 60G를 더 얻었다.'); } },
+    nestPass('귀를 막고 빠르게 지나갑니다.'),
+  ]),
+  n_baby: nestEv('새끼 전갈의 행렬', '손바닥만 한 새끼 전갈들이 줄지어 길을 건너고 있습니다.\n한 마리가 멈춰 서서 당신을 올려다봅니다.', [
+    { t:'먹을 것을 나눠 준다', sub:'R.E.D 포션 1개 → 방어력 +2 · 최대 체력 +8', ok:()=>P.items.red>0, no:'R.E.D 포션이 없음',
+      run:async ()=>{ P.items.red--; evGrow(8,0,2); await evSay('새끼들이 당신의 발목에 작은 수정 조각을 붙여 줍니다.\n\n방어력 +2, 최대 체력 +8'); } },
+    { t:'쫓아낸다', sub:'전투 · 이기면 💠 40G 더',
+      run:async ()=>{ await evSay('날카로운 울음에 큰 녀석들이 달려옵니다!'); if(!await nestFight(['scorpN','cwolf'])) return 'lose';
+        P.gold += 40; await evSay('녀석들이 모으던 수정 조각을 챙겼다.\n\n💠 40G를 더 얻었다.'); } },
+    nestPass('행렬이 다 지나갈 때까지 숨을 죽이고 기다립니다.', '기다린다'),
+  ]),
+  n_hoard: nestEv('전갈의 보물 더미', '전갈이 모아 둔 반짝이는 것들이 산처럼 쌓여 있습니다.\n더미 아래가 천천히 오르내립니다.', [
+    { t:'한 움큼만 집는다', sub:'💠 35G',
+      run:async ()=>{ P.gold += 35; await evSay('더미는 눈치채지 못했습니다.\n\n💠 35G를 얻었다.'); } },
+    { t:'전부 쓸어 담는다', sub:'수정골렘과 전투 → 이기면 💠 100G와 유물',
+      run:async ()=>{ await evSay('더미 아래에서 수정골렘이 몸을 일으킵니다!'); if(!await nestFight(['golem'])) return 'lose';
+        P.gold += 100; await evSay('이제 이 더미의 주인은 당신입니다.\n\n💠 100G를 얻었다!'); await evRelic(); } },
+    nestPass('욕심은 화를 부릅니다.'),
+  ]),
+  n_core: nestEv('맥동하는 수정핵', '둥지의 벽 깊은 곳에서 커다란 수정핵이 심장처럼 뛰고 있습니다.\n가까이 갈수록 몸의 피가 같은 박자로 울립니다.', [
+    { t:'손을 댄다', sub:'최대 체력 -10 · 공격력 +2 · 방어력 +1',
+      run:async ()=>{ loseMax(10); evGrow(0,2,1); await evSay('핵의 박동이 몸속으로 옮겨 옵니다.\n\n최대 체력 -10, 공격력 +2, 방어력 +1'); } },
+    { t:'피를 흘려 넣는다', sub:'체력 -25% · 마법 스크롤', ok:()=>scrollOptions().length>0, no:'더 배울 스킬이 없음',
+      run:async ()=>{ const d = hurt(pct(.25)); await evSay(`핵이 피를 머금고 글자를 토해 냅니다.\n\n체력 -${d}, 마법 스크롤을 얻었다!`); return 'scroll'; } },
+    nestPass('박동이 등 뒤에서 오래도록 따라옵니다.'),
+  ]),
+});
 // 수정 전갈의 알 부화: 크리스티나가 동료가 됨 (받아들이면 다음 판부터 고를 수 있음)
 async function openHatch(){
   P.relics = P.relics.filter(k=>k!=='egg'); P.eggDone = true;
@@ -2042,7 +2119,7 @@ async function openHatch(){
   showMap();
 }
 function pickEvent(){
-  const can = Object.keys(EVENTS).filter(k=>EVENTS[k].floors.includes(floor) && !(k==='nest' && (P.nest || nestMap || P.nestFrom)) && (!EVENTS[k].cond || EVENTS[k].cond()));
+  const can = Object.keys(EVENTS).filter(k=>EVENTS[k].floors.includes(floor) && !!EVENTS[k].inNestOnly===!!nestMap && !(k==='nest' && (P.nest || nestMap || P.nestFrom)) && (!EVENTS[k].cond || EVENTS[k].cond()));
   P.seenEv = P.seenEv || [];
   let fresh = can.filter(k=>!P.seenEv.includes(k));
   if(!fresh.length){ P.seenEv = P.seenEv.filter(k=>!can.includes(k)); fresh = can; }   // 다 봤으면 다시
@@ -2078,7 +2155,7 @@ async function openRest(){
 }
 async function openEvent(force){
   // 정해진 이벤트(1층 수정 둥지)가 있으면 그것을, 아니면 무작위
-  const ok = force && EVENTS[force] && !(force==='nest' && (P.nest || nestMap || P.nestFrom)) && (!EVENTS[force].cond || EVENTS[force].cond());
+  const ok = force && EVENTS[force] && !!EVENTS[force].inNestOnly===!!nestMap && !(force==='nest' && (P.nest || nestMap || P.nestFrom)) && (!EVENTS[force].cond || EVENTS[force].cond());
   const key = ok ? force : pickEvent(); if(ok){ P.seenEv = P.seenEv||[]; P.seenEv.push(key); }
   const E = EVENTS[key]; if(E.setup) E.setup();
   drawBg($('#event canvas.bg'), null, .45);   // 층에 맞는 배경 (중류면 중류)
