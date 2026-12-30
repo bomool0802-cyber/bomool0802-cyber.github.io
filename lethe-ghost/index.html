@@ -1032,10 +1032,14 @@ function addAlly(key){ P.party = P.party||[]; if(P.party.length >= PARTY_MAX || 
 const allies = ()=>(P.party||[]).filter(a=>a.hp>0);
 let LEADER = null;
 async function asUnit(u, fn){ const L = P; P = u; try{ return await fn(); } finally { P = L; } }
-// 피의 흐름: [출혈] 수치만큼 최대 체력이 늘어남 (전투가 끝나면 원래대로)
+// 피의 흐름: 받는 피해를 체력 대신 [출혈] 수치에서 먼저 뺌 (upd가 줄어든 체력을 되돌림)
 const hasBlood = u=>!!(u.relics && u.relics.includes('bloodflow'));
-function syncBlood(u){ const d = (u.bleed||0) - (u.bloodHp||0); if(!d) return; u.bloodHp = u.bleed||0; u.maxHp += d; u.hp = d>0 && u.hp>0 ? u.hp+d : Math.min(u.hp, u.maxHp); }
-function clearBlood(u){ u.maxHp -= u.bloodHp||0; u.bloodHp = 0; u.hp = Math.min(u.hp, u.maxHp); u.well = 0; }
+function soakBlood(u){
+  const used = Math.min(u.bleed||0, (u.lastHp ?? u.hp) - u.hp);
+  if(used > 0){ u.hp += used; u.bleed -= used; if(u.node){ const r = rect(u); setTimeout(()=>floatNum(r.x-30, r.y+16, '출혈 -'+used, '', '#ff5a6a'), 160); } }
+  u.lastHp = u.hp;
+}
+function clearBlood(u){ u.well = 0; u.lastHp = u.hp; }
 // 전투 시작 때 상태 초기화 (리더·동료 각각, 시작 유물도 각자)
 function resetUnit(){
   P.charm = 0; P.charmNew = false; P.fear = 0; P.fearNew = false;
@@ -1154,7 +1158,7 @@ const SKILLS = [
   { key:'tail', name:'꼬리치기', mp:6, mul:2.1, cd:4, strength:2, only:'sora', desc:'소라가 남은 기억으로 짜낸 기술' },
   { key:'batto', name:'발도', mp:0, cd:3, self:true, selfFx:'batto', only:'yamato', desc:'[발도] 상태가 된다: 무속성·바람 피해 +10%, 받는 피해 +20%' },
   { key:'senpu', name:'선풍참', mp:4, mul:1.8, el:'바람', cd:3, needBatto:true, only:'yamato', desc:'[발도]에서만 사용 · 벤 뒤 [납도]' },
-  { key:'bloodarmor', name:'혈갑 두르기', mp:4, cd:3, self:true, selfFx:'bloodarmor', only:'vlad', desc:'자신에게 [출혈] 6 (추가 체력)' },
+  { key:'bloodarmor', name:'혈갑 두르기', mp:4, cd:3, self:true, selfFx:'bloodarmor', only:'vlad', desc:'자신에게 [출혈] 6 (피해를 대신 받음)' },
   { key:'bloodthorn', name:'혈가시', mp:6, cd:3, bleed:5, well:60, only:'vlad', desc:'[피의 샘]을 최대 60 써서 공격력 × (쓴 양÷30) · [출혈] 5' },
   // 사냥꾼의 눈이 주는 스킬: [처분탄] 4발 장전 (최대 6)
   { key:'reload', name:'장전-로트', mp:4, self:true, ok:p=>p.relics.includes('eye'), req:'사냥꾼의 눈', desc:'[처분탄] 4발 장전 (최대 6발)' },
@@ -1189,7 +1193,7 @@ const RELICS = {
   scale:{ name:'용의 비늘', grade:'특수', ico:'r_scale', desc:'빛·어둠을 제외한 속성 피해 1 감소' },
   brood:{ name:'종족-수정 전갈 어미', grade:'특수', ico:'r_brood', desc:'물 속성 피해를 1.2배로 받음<br>전투 시작 시 [약화된 수정화] · [가시] 2<br>혼자라면 어미를 뺀 수정 전갈과 싸우지 않음<br>어미를 쓰러뜨려도 알을 얻지 않음' },
   katana:{ name:'야마토-검', grade:'특수', ico:'r_sword', desc:'적의 방어력 무시<br>무속성·바람 속성 공격 피해 +20%<br>[납도] 상태로 전투 시작' },
-  bloodflow:{ name:'피의 흐름', grade:'특수', ico:'i_bleed', desc:'[출혈] 피해를 받지 않고, [출혈] 수치만큼 추가 체력<br>누구든 [출혈]로 받은 피해를 [피의 샘]에 저장<br>기본 공격 시 50% 확률로 자신과 적에게 [출혈] 2' },
+  bloodflow:{ name:'피의 흐름', grade:'특수', ico:'i_bleed', desc:'[출혈] 피해를 받지 않음<br>받는 피해는 [출혈] 수치에서 먼저 깎임<br>누구든 [출혈]로 받은 피해를 [피의 샘]에 저장<br>기본 공격 시 50% 확률로 자신과 적에게 [출혈] 2' },
   egg:{ name:'수정 전갈의 알', grade:'특수', ico:'r_egg', desc:'엘리트 전투에서 2번 이기면 부화한다<br>수정 전갈의 어미가 마지막으로 남긴 알. 강력한 생명 박동이 느껴진다' },
   heart:{ name:'수정심장', grade:'특수', ico:'r_heart', desc:'쓰러지면 최대 체력 50%로 부활, 3턴 동안 [수정화] (전투당 1번, 2번 발동하면 부서짐)', flavor:'수정골렘의 심장이 당신을 전투마다 한번 부활시킵니다' },
   seed:{ name:'땅의 씨앗', grade:'일반', ico:'r_seed', desc:'전투에서 3번 이기면 [발아한 새싹]으로 변함', flavor:'무언가 힘이 깃든 씨앗' },
@@ -2356,7 +2360,7 @@ function thumbFloor(u){
 }
 function upd(u){
   thumbFloor(u);
-  if(hasBlood(u)) syncBlood(u);
+  if(hasBlood(u)) soakBlood(u);
   const b = u.box, r = Math.max(0,u.hp)/u.maxHp, f = b.querySelector('.fill.hp');
   if(u.node) u.node.classList.toggle('holy', !!(u.god || u.star));   // [신-…] 을 가지면 노란 후광
   b.querySelector('.nm').textContent = u.name; b.querySelector('.nm').classList.toggle('long', u.name.length >= 6);
@@ -2879,7 +2883,7 @@ async function foeMove(f, mv, inCombo){
   if(f.fear) dmg = Math.round(dmg*.9);   // [공포]: 주는 피해 -10%
   if(P.batto) dmg = Math.round(dmg*1.2);   // [발도]: 받는 피해 +20%
   dmg = Math.max(1, dmg);
-  if(mv.ambush && P.charm){ dmg = P.hp; await say('유혹에 빠진 사이, 심연에서 아가리가 덮쳐 온다! [즉사]', 900); }
+  if(mv.ambush && P.charm){ dmg = P.hp; P.bleed = 0; await say('유혹에 빠진 사이, 심연에서 아가리가 덮쳐 온다! [즉사]', 900); }
   P.hp -= dmg; anim(P.node,'hit'); upd(P); BGM.sfx('hit');
   const r = rect(P); floatNum(r.x, r.y, dmg, '', mel && ELEM[mel].c);
   await say(`${josa(P.name,'은','는')} ${dmg}의 피해를 입었다!${resisted?`\n(${mel} 속성 피해 ${pRes()} 감소)`:''}`);
