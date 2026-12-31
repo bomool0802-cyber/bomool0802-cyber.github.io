@@ -1259,11 +1259,11 @@ const RELICS = {
   scroll:{ name:'마법 스크롤', grade:'일반', ico:'r_scroll', desc:'얻을 때 시작 스킬을 하나 더 배움 (다시 살 수 있음)', flavor:'마법이 새겨진 스크롤', again:true },
   // ===== 성장 유물 (레벨업 대체): grow 효과는 리더가 가지면 동료까지 받음 =====
   memory:{ name:'되살아나는 기억', grade:'특수', ico:'r_dew', desc:'파티 전체: 전투에서 이길 때마다 최대 체력 +3%<br>3번 이길 때마다 공격력 +1 · 4번마다 방어력 +1', flavor:'싸울수록 몸이 먼저 기억해 낸다', grow:w=>({ hp:.03*w, atk:Math.floor(w/3), def:Math.floor(w/4) }) },
-  bone:{ name:'거인의 뼈', grade:'특수', boss:true, ico:'r_shield', desc:'파티 전체: 최대 체력 +45% · 방어력 +2', flavor:'강바닥에 잠들어 있던 거대한 뼛조각', grow:()=>({ hp:.45, def:2 }) },
-  oar:{ name:'뱃사공의 부러진 노', grade:'특수', boss:true, ico:'r_sword', desc:'파티 전체: 공격력 +9', flavor:'수없이 강을 저은 손때가 남아 있다', grow:()=>({ atk:9 }) },
-  plate:{ name:'흑요석 갑주', grade:'특수', boss:true, ico:'r_scale', desc:'파티 전체: 방어력 +5 · 최대 체력 +15%', flavor:'검은 유리처럼 매끄러운 갑옷 조각', grow:()=>({ def:5, hp:.15 }) },
-  prism:{ name:'기억의 결정', grade:'특수', boss:true, ico:'crystal', desc:'파티 전체: 공격력 +5 · 방어력 +2 · 최대 체력 +20%', flavor:'결정 속에서 잊었던 얼굴들이 비친다', grow:()=>({ atk:5, def:2, hp:.2 }) },
-  torrent:{ name:'격류의 심장', grade:'특수', boss:true, ico:'r_drop', desc:'파티 전체: 공격력 +6 · 최대 체력 +25%', flavor:'거센 물살처럼 두근거린다', grow:()=>({ atk:6, hp:.25 }) },
+  bone:{ name:'거인의 뼈', grade:'특수', boss:true, ico:'r_shield', desc:'파티 전체: 최대 체력 +34% · 방어력 +2', flavor:'강바닥에 잠들어 있던 거대한 뼛조각', grow:()=>({ hp:.34, def:2 }) },
+  oar:{ name:'뱃사공의 부러진 노', grade:'특수', boss:true, ico:'r_sword', desc:'파티 전체: 공격력 +7', flavor:'수없이 강을 저은 손때가 남아 있다', grow:()=>({ atk:7 }) },
+  plate:{ name:'흑요석 갑주', grade:'특수', boss:true, ico:'r_scale', desc:'파티 전체: 방어력 +4 · 최대 체력 +11%', flavor:'검은 유리처럼 매끄러운 갑옷 조각', grow:()=>({ def:4, hp:.11 }) },
+  prism:{ name:'기억의 결정', grade:'특수', boss:true, ico:'crystal', desc:'파티 전체: 공격력 +4 · 방어력 +2 · 최대 체력 +15%', flavor:'결정 속에서 잊었던 얼굴들이 비친다', grow:()=>({ atk:4, def:2, hp:.15 }) },
+  torrent:{ name:'격류의 심장', grade:'특수', boss:true, ico:'r_drop', desc:'파티 전체: 공격력 +5 · 최대 체력 +19%', flavor:'거센 물살처럼 두근거린다', grow:()=>({ atk:5, hp:.19 }) },
   whet:{ name:'강돌 숫돌', grade:'일반', ico:'r_sword', desc:'파티 전체: 공격력 +3', flavor:'물살에 닳아 반들반들하다', grow:()=>({ atk:3 }) },
   charm:{ name:'조약돌 부적', grade:'일반', ico:'r_seed', desc:'파티 전체: 최대 체력 +15%', flavor:'누군가의 소원이 담긴 돌', grow:()=>({ hp:.15 }) },
   shell:{ name:'수정 등딱지', grade:'희귀', ico:'r_scale', desc:'파티 전체: 방어력 +2 · 최대 체력 +10%', flavor:'단단한 수정 껍질 한 조각', grow:()=>({ def:2, hp:.1 }) }
