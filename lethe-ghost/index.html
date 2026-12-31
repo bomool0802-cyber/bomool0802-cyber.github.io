@@ -1093,7 +1093,7 @@ function resetUnit(){
   P.charm = 0; P.charmNew = false; P.fear = 0; P.fearNew = false;
   P.atkDown = 0; P.defDown = 0; P.sealed = []; P.burn = 0; P.burnAge = 0; P.cdn = {}; P.regen = []; P.harden = 0; P.weakHarden = 0; P.poison = 0; P.thorns = 0; P.wet = 0; P.bleed = 0; P.heartUsed = false; P.cloakUses = 0; P.strength = 0; P.embed = 0; P.cigarUsed = false; P.god = false; P.bigAmmo = 0; P.ammo = 0; P.shells = has('eye') ? 6 : 0; P.sharp = 0; P.flameAura = 0; P.morale = 0;
   if(has('brood')){ P.weakHarden = 3; P.thorns = 2; }   // 종족-수정 전갈 어미
-  P.batto = false; P.shadow = 0; P.bloom = 0; clearBlood(P);
+  P.batto = false; P.battoTurns = 0; P.shadow = 0; P.bloom = 0; clearBlood(P);
 }   // 크리스티나와 싸우지 않는 수정 전갈들 (어미 제외)
 // 속성: 불·물·땅·바람·빛·어둠 (속성 없는 공격은 무속성)
 const ELEM = {
@@ -1204,7 +1204,7 @@ const SKILLS = [
   { key:'sting', name:'독침 찌르기', mp:4, mul:1.8, el:'땅', poison:2, cd:2, only:'chris', desc:'크리스티나가 꼬리의 독침으로 찌른다' },
   { key:'pinch', name:'집게 내려찍기', mp:6, mul:2.2, el:'땅', disarm:1, cd:3, only:'chris', desc:'크리스티나가 수정 집게로 내려찍는다' },
   { key:'tail', name:'꼬리치기', mp:6, mul:2.1, cd:4, strength:2, only:'sora', desc:'소라가 남은 기억으로 짜낸 기술' },
-  { key:'batto', name:'발도', mp:0, cd:3, self:true, selfFx:'batto', only:'yamato', desc:'[발도] 상태가 된다: 무속성·바람 피해 +10%, 받는 피해 +20%' },
+  { key:'batto', name:'발도', mp:0, cd:3, self:true, selfFx:'batto', only:'yamato', desc:'[발도] 상태가 된다: 무속성·바람 피해 +10%, 받는 피해 +20% (3턴마다 2배)' },
   { key:'senpu', name:'선풍참', mp:4, mul:1.8, el:'바람', cd:3, needBatto:true, only:'yamato', desc:'[발도]에서만 사용 · 벤 뒤 [납도]' },
   { key:'bloodarmor', name:'혈갑 두르기', mp:4, cd:3, self:true, selfFx:'bloodarmor', only:'vlad', desc:'자신에게 [출혈] 6 (피해를 대신 받음)' },
   { key:'bloodthorn', name:'혈가시', mp:6, cd:3, bleed:5, well:60, only:'vlad', desc:'[피의 샘]을 최대 60 써서 공격력 × (쓴 양÷30) · [출혈] 5' },
@@ -1302,7 +1302,8 @@ function syncTeam(){
 const GRADE_C = { '일반':'#8a84a8', '희귀':'#3b6fd6', '특수':'#9a5fe0' };
 // 리더가 가진 유물은 파티 전체에 적용 (동료 차례에는 P가 동료라서 리더를 따로 찾음)
 const partyHas = k=>{ const L = leaderOf(); return !!(L && L.relics && L.relics.includes(k)); };
-const BATTO_PEN = .2;   // [발도]: 받는 피해 +20% 고정
+// [발도]: 받는 피해 +20%, 발도 상태로 3턴이 지날 때마다 2배. [신-야마토]는 20% 고정
+const battoPen = u=>u.god && u.key==='yamato' ? .2 : .2 * 2 ** Math.floor((u.battoTurns||0)/3);
 const has = k=>P && P.relics.includes(k);
 const unlearned = ()=>SKILLS.filter(sk=>sk.start && !P.skills.includes(sk.key) && !P.skills.includes(upgradeOf(sk.key).key));
 const upgradable = ()=>SKILLS.filter(sk=>sk.start && P.skills.includes(sk.key));
@@ -2610,7 +2611,7 @@ function upd(u){
   if(u.thumbOpen) st.push({ ico:'r_cigar', name:'엄지 카포 콰트르 뇌횡', desc:'탄환이 없으면 피해량 -33%<br>맞을 때마다 탄환 1개 감소' });
   if(u.embed) st.push({ ico:'crystal', name:'박힌 수정', n:u.embed, desc:`공격력 -${u.embed}, 방어력 -${u.embed}<br>전투가 끝나면 사라짐` });
   if((u===P || u.isAlly) && u.shells) st.push({ ico:'i_ammo', name:'처분탄', n:u.shells, desc:'공격·스킬마다 1발 소모 (데드아이는 4발)<br>쏠 때 33% 확률로 치명타 (최대 6발)' });
-  if((u===P || u.isAlly) && u.god) st.push({ ico:'r_cigar', name:'신-'+u.name, desc: {lot:'치명타 확률 +33%', sora:'받는 피해 15% 감소', chris:'공격력 +2<br>기본 공격 시 [중독] 1', yamato:'[발도] 영구 유지<br>준 피해의 30% 회복', vlad:'매 턴 시작: 최대 체력 5% 피해, [피의 샘] +15<br>소모한 [피의 샘]×1.5만큼 회복'}[u.key] });
+  if((u===P || u.isAlly) && u.god) st.push({ ico:'r_cigar', name:'신-'+u.name, desc: {lot:'치명타 확률 +33%', sora:'받는 피해 15% 감소', chris:'공격력 +2<br>기본 공격 시 [중독] 1', yamato:'[발도] 영구 유지<br>[발도]의 받는 피해 20% 고정<br>준 피해의 30% 회복', vlad:'매 턴 시작: 최대 체력 5% 피해, [피의 샘] +15<br>소모한 [피의 샘]×1.5만큼 회복'}[u.key] });
   if(u.deathEye) st.push({ ico:'r_eye', name:'죽음의 눈', desc:'받는 치명타 확률 +33%<br>받는 치명타 피해가 2배 (보통 1.5배)' });
   if(u.strength) st.push({ ico:'i_up', name:'근력 강화', n:u.strength, desc:`주는 피해 33% 증가<br>남은 턴: ${u.strength}` });
   if(u.poison) st.push({ ico:'i_poison', name:'중독', n:u.poison, desc:`턴이 끝날 때 최대 체력의 ${u.poison}%만큼 땅 속성 피해<br>턴마다 1씩 줄어듦` });
@@ -2635,7 +2636,7 @@ function upd(u){
   if(u.wrath) st.push({ ico:'i_up', name:'대지의 분노', desc:'속도 +5, 주는 피해 10% 증가' });
   if(u.tired) st.push({ ico:'i_shield', name:'지침', desc:`받는 피해 40% 증가, 회복 불가<br>남은 턴: ${u.tired}` });
   if(hasBlood(u) && (u===P || u.isAlly)) st.push({ ico:'i_bleed', name:'피의 샘', n:u.well||0, desc:`저장된 피 ${u.well||0}<br>[혈가시]가 최대 60까지 사용` });
-  if((u===P || u.isAlly) && u.relics && u.relics.includes('katana')) st.push(u.batto ? { ico:'r_sword', name:'발도', desc:`무속성·바람 피해 +10%<br>받는 피해 +20%<br>[선풍참] 사용 가능` } : { ico:'r_sword', name:'납도', desc:'칼을 거둔 상태' });
+  if((u===P || u.isAlly) && u.relics && u.relics.includes('katana')) st.push(u.batto ? { ico:'r_sword', name:'발도', desc:`무속성·바람 피해 +10%<br>받는 피해 +${Math.round(battoPen(u)*100)}%${u.god?' (고정)':' (3턴마다 2배)'}<br>[선풍참] 사용 가능` } : { ico:'r_sword', name:'납도', desc:'칼을 거둔 상태' });
   if(u.shadow) st.push({ ico:'i_ghost', name:'그림자 형상', desc:`공격마다 0.8배의 어둠 속성 추가 공격<br>남은 턴: ${u.shadow}` });
   if(u.bloom) st.push({ ico:'i_bleed', name:'혈화', desc:`부여하는 [출혈] 2배<br>남은 턴: ${u.bloom}` });
   const row = b.sb; row.innerHTML = '<span class="cap">상태</span>';
@@ -2941,7 +2942,7 @@ async function playerTurn(act, foes){
   if(sk && sk.bleedBoth){ const n = bloodN(sk.bleedBoth); P.bleed = (P.bleed||0)+n; upd(P); if(t0 && t0.alive){ t0.bleed = (t0.bleed||0)+n; upd(t0); } await say(`서로의 피가 터져 나온다! [출혈] ${n}`, 450); }
   if(sk && sk.bleedAll){ const n = bloodN(sk.bleedAll), L = LEADER||P; [...foes.filter(f=>f.alive), ...[L, ...(L.party||[])].filter(u=>u.hp>0)].forEach(u=>{ u.bleed = (u.bleed||0)+n; if(u.box) upd(u); }); await say(`핏방울이 모두를 뒤덮는다! [출혈] ${n}`, 500); }
   if(sk && sk.toBatto && !P.batto){ P.batto = true; upd(P); await say(`${josa(P.name,'은','는')} 칼을 뽑아 든 채 자세를 잡는다. [발도]`, 450); }
-  if(sk && sk.needBatto && !godYamato()){ P.batto = false; upd(P); await say(`${josa(P.name,'이','가')} 칼을 거둔다. [납도]`, 450); }
+  if(sk && sk.needBatto && !godYamato()){ P.batto = false; P.battoTurns = 0; upd(P); await say(`${josa(P.name,'이','가')} 칼을 거둔다. [납도]`, 450); }
   if(sk && sk.strength){ P.strength = sk.strength; upd(P); await say(`${P.name+'의'} 힘이 차오른다! [근력 강화] 2턴`, 500); }
 }
 // "의/에게" 는 받침과 상관없으므로 그대로 붙임
@@ -3140,7 +3141,7 @@ async function foeMove(f, mv, inCombo){
   if(P.god && P.key==='sora') dmg = Math.round(dmg*.85);   // [신-소라]
   if(f.lantern && f.lanternWeak) dmg = Math.round(dmg*.7);   // [랜턴의 유혹]: 엘리트·보스는 주는 피해 -30%
   if(f.fear) dmg = Math.round(dmg*.9);   // [공포]: 주는 피해 -10%
-  if(P.batto) dmg = Math.round(dmg*(1+BATTO_PEN));   // [발도]: 받는 피해 증가
+  if(P.batto) dmg = Math.round(dmg*(1+battoPen(P)));   // [발도]: 받는 피해 증가
   dmg = Math.max(1, dmg);
   if(mv.ambush && P.charm){ dmg = P.hp; P.bleed = 0; await say('유혹에 빠진 사이, 심연에서 아가리가 덮쳐 온다! [즉사]', 900); }
   const L = leaderOf();
@@ -3325,6 +3326,9 @@ async function voidMarch(foes){
 }
 // 리더·동료 공통: 턴이 끝날 때 상태 변화 처리
 async function unitTick(){
+  if(P.batto && P.hp>0){ if(!godYamato()){ P.battoTurns = (P.battoTurns||0)+1; } upd(P);
+    if(!godYamato() && P.battoTurns%3===0) await say(`[발도]의 부담이 커진다! 받는 피해 +${Math.round(battoPen(P)*100)}%`, 500); }
+  else P.battoTurns = 0;
   if(P.regen.length){
     let heal = 0;
     P.regen.forEach(g=>{ heal += g.amt; g.left--; });
@@ -3353,7 +3357,7 @@ async function victory(foes){
   const gold = won.reduce((a,f)=>a+f.gold,0);
   P.gold += gold; upd(P);
   await say(`승리했다! 💠 ${gold}G를 얻었다.`);
-  [P, ...(P.party||[])].forEach(u=>{ u.bleed = 0; u.batto = false; clearBlood(u); if(u.box) upd(u); });
+  [P, ...(P.party||[])].forEach(u=>{ u.bleed = 0; u.batto = false; u.battoTurns = 0; clearBlood(u); if(u.box) upd(u); });
   // 동료: 전투가 끝나면 최대 체력의 20% 회복 (쓰러졌던 동료도 일어남)
   (P.party||[]).forEach(a=>{ a.hp = Math.min(a.maxHp, Math.max(0,a.hp) + Math.round(a.maxHp*.2)); a.mp = a.maxMp; a.alive = true; });
   // 되살아나는 기억: 이길 때마다 성장
