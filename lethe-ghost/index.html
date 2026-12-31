@@ -1242,7 +1242,7 @@ const RELICS = {
   bloodflow:{ name:'피의 흐름', grade:'특수', ico:'i_bleed', desc:'[출혈] 피해를 받지 않음<br>받는 피해는 [출혈] 수치에서 먼저 깎임<br>누구든 [출혈]로 받은 피해를 [피의 샘]에 저장<br>기본 공격 시 50% 확률로 자신과 적에게 [출혈] 2' },
   egg:{ name:'수정 전갈의 알', grade:'특수', ico:'r_egg', desc:'엘리트 전투에서 2번 이기면 부화한다<br>수정 전갈의 어미가 마지막으로 남긴 알. 강력한 생명 박동이 느껴진다' },
   keptfire:{ name:'지켜진 불씨', grade:'특수', ico:'r_ember', desc:'파티가 [화상]으로 받는 피해 절반<br>아군이 부여한 [화상]의 피해 1.5배', flavor:'긴 횃불' },
-  lantern:{ name:'아귀의 랜턴', grade:'특수', ico:'r_eye', desc:'전투 시작 시 적 하나에게 [랜턴의 유혹] (2턴 행동 불가)', flavor:'빛나는 구' },
+  lantern:{ name:'아귀의 랜턴', grade:'특수', ico:'r_eye', desc:'전투 시작 시 적 하나에게 [랜턴의 유혹]<br>일반 2턴 행동 불가 · 엘리트 2턴, 보스 1턴 피해 -30%', flavor:'빛나는 구' },
   voidscale:{ name:'공허의 비늘', grade:'특수', ico:'r_scale', desc:'파티가 10번 맞으면 턴 종료 시 [공허의 행진] 반격<br>적 전체에 물 속성 ×2 피해 · [젖음] 2~3', flavor:'검은 비늘' },
   branch:{ name:'바람나무의 가지', grade:'특수', ico:'r_seed', desc:'물·땅 속성 공격을 무효화하고 잃은 체력의 10% 회복 (전투당 3번)', flavor:'바람에 휩싸인 나뭇가지' },
   heart:{ name:'수정심장', grade:'특수', ico:'r_heart', desc:'쓰러지면 최대 체력 50%로 부활, 3턴 동안 [수정화] (전투당 1번, 2번 발동하면 부서짐)', flavor:'수정골렘의 심장이 당신을 전투마다 한번 부활시킵니다' },
@@ -2616,7 +2616,7 @@ function upd(u){
   if(u.sealed && u.sealed.length) st.push({ ico:'i_lock', name:'봉인', desc:`${u.sealed.map(k=>SKILLS.find(s=>s.key===k).name).join(', ')} 사용 불가<br>전투가 끝나면 사라짐` });
   if(u.ghost) st.push({ ico:'i_ghost', name:'망령화', desc:`공격력 +20 · 속도 +2` });
   if(u.charm) st.push({ ico:'i_ghost', name:'유혹', desc:`행동할 수 없음<br>아군에게 공격받으면 풀림<br>남은 턴: ${u.charm}` });
-  if(u.lantern) st.push({ ico:'i_ghost', name:'랜턴의 유혹', desc:`행동할 수 없음<br>남은 턴: ${u.lantern}` });
+  if(u.lantern) st.push({ ico:'i_ghost', name:'랜턴의 유혹', desc:`${u.lanternWeak ? '주는 피해 -30%' : '행동할 수 없음'}<br>남은 턴: ${u.lantern}` });
   if(u.flameBody) st.push({ ico:'i_fire', name:'화염몸', desc:'화상 피해 대신 화상×2만큼 회복<br>젖음이 있으면 젖음×2 피해<br>공격할 때 [화상] 1' });
   if(u.emberFlame) st.push({ ico:'r_ember', name:'일렁이는 불꽃', desc:'매 턴 모두에게 [화상] 3' });
   if(u.rooted) st.push({ ico:'i_heal', name:'뿌리박기', desc:'매 턴 체력 2% 회복<br>물 속성 공격은 피해만큼 회복' });
@@ -2690,7 +2690,8 @@ async function battle(keys){
   const sayStart = FOES[keys[0]].intro ? `${FOES[keys[0]].intro}${/[.!?"”]$/.test(FOES[keys[0]].intro) ? '' : '…'}\n${josa(names,'이','가')} 나타났다!` : keys[0]==='thumb' ? `시가 연기 사이로 붉은 코트의 사내가 걸어 나온다…\n${josa(names,'이','가')} 나타났다!` : hidden ? `어둠 속에서 또 하나의 내가 걸어 나온다…\n${josa(names,'이','가')} 나타났다!` : boss ? `강물 속에서 거대한 그림자가 일어선다…\n${josa(names,'이','가')} 길을 막았다!` : `앗! ${josa(names,'이','가')} 나타났다!`;
   await say(sayStart);
   if(partyHas('lantern')){ const fs = foes.filter(f=>f.alive), f = fs[Math.floor(Math.random()*fs.length)];
-    f.lantern = 2; upd(f); flash('lantern'); await say(`${josa(f.name,'이','가')} 랜턴 빛에 홀렸다! [랜턴의 유혹]`, 700); }
+    const big = f.boss || f.hidden;   // 히든 보스도 보스로 침
+    f.lanternWeak = !!(big || f.elite); f.lantern = big ? 1 : 2; upd(f); flash('lantern'); await say(`${josa(f.name,'이','가')} 랜턴 빛에 홀렸다! [랜턴의 유혹]`, 700); }
   if(has('shard')){ const g = Math.min(3, P.maxMp-P.mp); P.mp += g; upd(P); flash('shard'); if(g) await say(`푸른 수정 조각이 빛난다! MP +${g}`, 600); }
 
   while(true){
@@ -3027,7 +3028,7 @@ async function defeat(t){
   }
 }
 async function foeTurn(f){
-  if(f.lantern){ await say(`${josa(f.name,'은','는')} 랜턴 빛에 홀려 움직이지 못한다…`, 600); return; }
+  if(f.lantern && !f.lanternWeak){ await say(`${josa(f.name,'은','는')} 랜턴 빛에 홀려 움직이지 못한다…`, 600); return; }
   const mv = f.next || pickMove(f);
   if(f.spread){
     for(const m of (mv.combo || [mv])){
@@ -3119,6 +3120,7 @@ async function foeMove(f, mv, inCombo){
   if(mel && mel!=='빛' && mel!=='어둠' && pRes()){ dmg -= pRes(); resisted = true; flash('scale'); }
   if(mel==='물' && has('brood')) dmg = Math.round(dmg*1.2);   // 종족-수정 전갈 어미: 물에 약함
   if(P.god && P.key==='sora') dmg = Math.round(dmg*.85);   // [신-소라]
+  if(f.lantern && f.lanternWeak) dmg = Math.round(dmg*.7);   // [랜턴의 유혹]: 엘리트·보스는 주는 피해 -30%
   if(f.fear) dmg = Math.round(dmg*.9);   // [공포]: 주는 피해 -10%
   if(P.batto) dmg = Math.round(dmg*(1+battoPen(P)));   // [발도]: 받는 피해 증가
   dmg = Math.max(1, dmg);
