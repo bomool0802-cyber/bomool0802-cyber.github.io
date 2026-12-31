@@ -2104,6 +2104,86 @@ Object.assign(EVENTS, {
     nestPass('박동이 등 뒤에서 오래도록 따라옵니다.'),
   ]),
 });
+// ── 일반 이벤트 10종 추가 ──
+const gen = (name, text, choices)=>({ name, floors:[1,2,3,4,5,6], text, choices });
+const midNow = ()=>floor >= MID_FROM;
+const evFoe = (low, mid)=>midNow() ? mid : low;   // 층에 맞는 몬스터
+const evHeal = r=>{ const h = Math.min(P.maxHp-P.hp, pct(r)); P.hp += h; return h; };
+Object.assign(EVENTS, {
+  camp: gen('꺼진 모닥불', '누군가 급히 떠난 야영지입니다.\n재 속에 아직 온기가 남아 있습니다.', [
+    { t:'불을 살리고 쉰다', sub:'체력 25% · MP 25% 회복',
+      run:async ()=>{ const h = evHeal(.25); P.mp = Math.min(P.maxMp, P.mp + Math.round(P.maxMp*.25)); await evSay(`잠깐 눈을 붙였습니다.\n\n체력이 ${h} 회복됐다. MP도 조금 돌아왔다.`); } },
+    { t:'짐을 뒤진다', sub:'💠 35G · 35%: 주인의 습격',
+      run:async ()=>{ P.gold += 35; await evSay('낡은 주머니를 찾았습니다.\n\n💠 35G를 얻었다.');
+        if(Math.random() < .35){ await evSay('"그거 내 거야!" 주인이 돌아왔습니다!'); if(!await nestFight([evFoe('goblin','gwar')])) return 'lose'; } } },
+    nestPass('남의 자리에는 오래 머물지 않는 게 좋습니다.'),
+  ]),
+  bottle: gen('떠내려온 유리병', '마개를 꼭 닫은 유리병이 발치에 닿습니다.\n안에는 젖지 않은 편지가 들어 있습니다.', [
+    { t:'편지를 읽는다', sub:'최대 체력 +6 · MP 모두 회복',
+      run:async ()=>{ evGrow(6); P.mp = P.maxMp; await evSay('"돌아와. 기다리고 있을게."\n누가 누구에게 보낸 것인지 모르는데도 눈이 시큰합니다.\n\n최대 체력 +6, MP를 모두 회복했다.'); } },
+    { t:'병을 챙긴다', sub:'💠 20G', run:async ()=>{ P.gold += 20; await evSay('세공이 고운 병입니다.\n\n💠 20G를 얻었다.'); } },
+    nestPass('편지는 가야 할 곳으로 흘러갑니다.', '흘려보낸다'),
+  ]),
+  dice: gen('주사위 굴리는 망령', '망령 하나가 납작한 바위 위에서 혼자 주사위를 굴립니다.\n"한 판 어때? 잃을 기억도 없잖아."', [
+    { t:'조금 건다', sub:'💠 30G → 50%: 70G', ok:()=>P.gold>=30, no:'골드 부족 (30G)',
+      run:async ()=>{ P.gold -= 30; if(Math.random() < .5){ P.gold += 70; await evSay('"이런! 가져가."\n\n💠 70G를 땄다!'); return; } await evSay('"하하, 내가 이겼네."\n\n💠 30G를 잃었다.'); } },
+    { t:'크게 건다', sub:'💠 80G → 45%: 유물 2개', ok:()=>P.gold>=80, no:'골드 부족 (80G)',
+      run:async ()=>{ P.gold -= 80; if(Math.random() < .45){ await evSay('"…졌군. 약속은 약속이지."'); await evRelic(); await evRelic(); return; } await evSay('주사위가 야속하게 멈춥니다.\n\n💠 80G를 잃었다.'); } },
+    nestPass('"겁쟁이." 망령이 다시 주사위를 굴립니다.', '거절한다'),
+  ]),
+  smith: gen('늙은 대장장이', '작은 모루를 놓고 망치질하는 노인이 있습니다.\n"손이 기억하는 건 물도 못 지우더군. 손볼 게 있나?"', [
+    { t:'무기를 맡긴다', sub:'💠 70G → 공격력 +2', ok:()=>P.gold>=70, no:'골드 부족 (70G)',
+      run:async ()=>{ P.gold -= 70; evGrow(0,2); await evSay('날이 새것처럼 살아났습니다.\n\n공격력 +2'); } },
+    { t:'방어구를 맡긴다', sub:'💠 70G → 방어력 +2', ok:()=>P.gold>=70, no:'골드 부족 (70G)',
+      run:async ()=>{ P.gold -= 70; evGrow(0,0,2); await evSay('헐거운 곳이 단단히 조여졌습니다.\n\n방어력 +2'); } },
+    nestPass('"아쉽구먼. 조심히 가게."'),
+  ]),
+  bridge: gen('삐걱대는 다리', '깊은 물 위로 낡은 다리가 걸려 있습니다.\n건너편에 반짝이는 것이 보입니다.', [
+    { t:'뛰어서 건넌다', sub:'60%: 💠 55G · 40%: 체력 -18%',
+      run:async ()=>{ if(Math.random() < .6){ P.gold += 55; await evSay('발밑이 무너지기 직전에 건넜습니다!\n\n💠 55G를 얻었다.'); return; } const d = hurt(pct(.18)); await evSay(`널판이 부러지며 바위에 부딪혔습니다.\n\n체력 -${d}`); } },
+    { t:'조심조심 건넌다', sub:'체력 -6% · 💠 25G',
+      run:async ()=>{ const d = hurt(pct(.06)); P.gold += 25; await evSay(`가시 돋은 난간을 붙잡고 천천히 건넜습니다.\n\n체력 -${d}, 💠 25G를 얻었다.`); } },
+    nestPass('돌아가는 길이 더 멀어도 안전합니다.', '돌아간다'),
+  ]),
+  fisher: gen('강가의 낚시꾼', '낚시꾼이 고개도 돌리지 않고 낚싯대를 하나 내밉니다.\n"레테에서는 뭐가 걸릴지 몰라."', [
+    { t:'낚싯대를 던진다', sub:'40%: 포션 · 35%: 💠 40G · 25%: ???',
+      run:async ()=>{ const r = Math.random();
+        if(r < .4){ P.items.red++; P.items.blue++; await evSay('병 두 개가 줄에 감겨 올라옵니다.\n\nR.E.D 포션 1개, B.L.U.E 포션 1개를 얻었다.'); return; }
+        if(r < .75){ P.gold += 40; await evSay('녹슨 동전 주머니가 걸렸습니다.\n\n💠 40G를 얻었다.'); return; }
+        await evSay('줄이 팽팽해지더니 무언가 튀어 오릅니다!'); if(!await nestFight([evFoe('slime','dslime'), evFoe('slime','dslime')])) return 'lose'; } },
+    { t:'곁에 앉아 있는다', sub:'체력 15% 회복', run:async ()=>{ const h = evHeal(.15); await evSay(`말없이 물결만 바라봅니다.\n\n체력이 ${h} 회복됐다.`); } },
+    nestPass('낚시꾼은 끝까지 돌아보지 않습니다.'),
+  ]),
+  lamp: gen('홀로 켜진 등불', '아무도 없는 바위 위에 등불 하나가 타고 있습니다.\n주위의 어둠이 일렁입니다.', [
+    { t:'등불을 가져간다', sub:'전투 · 이기면 유물',
+      run:async ()=>{ await evSay('불빛을 지키던 것들이 모습을 드러냅니다!'); if(!await nestFight([evFoe('spirit','lspirit'), evFoe('spirit','lspirit')])) return 'lose';
+        await evSay('등불 받침 아래에 무언가 있습니다.'); await evRelic(); } },
+    { t:'불 곁에서 무기를 말린다', sub:'R.E.D 포션 1개 → 공격력 +1 · 방어력 +1', ok:()=>P.items.red>0, no:'R.E.D 포션이 없음',
+      run:async ()=>{ P.items.red--; evGrow(0,1,1); await evSay('포션을 불에 졸여 무기와 갑옷에 발랐습니다.\n\n공격력 +1, 방어력 +1'); } },
+    nestPass('주인이 있는 불일지도 모릅니다.'),
+  ]),
+  statue: gen('이름 없는 석상', '이끼 낀 석상이 두 손을 모으고 서 있습니다.\n눈에는 작은 보석이 박혀 있습니다.', [
+    { t:'함께 손을 모은다', sub:'최대 체력 +7', run:async ()=>{ evGrow(7); await evSay('누구를 위한 기도인지 모르지만 마음이 놓입니다.\n\n최대 체력 +7'); } },
+    { t:'보석을 빼낸다', sub:'💠 60G · 40%: 저주 (최대 체력 -10)',
+      run:async ()=>{ P.gold += 60; await evSay('보석이 손에 떨어집니다.\n\n💠 60G를 얻었다.');
+        if(Math.random() < .4){ loseMax(10); await evSay('석상의 빈 눈이 당신을 바라봅니다…\n\n최대 체력 -10'); } } },
+    nestPass('석상은 여전히 기도하고 있습니다.'),
+  ]),
+  sword: gen('검을 잊은 검객', '녹슨 검을 든 사내가 허공에 대고 자세를 잡고 있습니다.\n"몸은 아는데 이름이 생각나지 않아. 상대해 주겠나?"', [
+    { t:'대련한다', sub:'전투 · 이기면 공격력 +2',
+      run:async ()=>{ await evSay('"고맙네. 봐주지는 말게!"'); if(!await nestFight([evFoe('goblin','gwar')])) return 'lose';
+        evGrow(0,2); await evSay('"그래… 이 감각이었어."\n그의 자세가 당신의 손에도 남았습니다.\n\n공격력 +2'); } },
+    { t:'자세를 지켜봐 준다', sub:'방어력 +1', run:async ()=>{ evGrow(0,0,1); await evSay('빈틈없는 막기 자세를 눈에 새깁니다.\n\n방어력 +1'); } },
+    nestPass('사내는 다시 허공을 향해 검을 듭니다.'),
+  ]),
+  herb: gen('물가의 약초 군락', '붉고 푸른 풀이 한데 자라 있습니다.\n향이 진해서 코끝이 아립니다.', [
+    { t:'그 자리에서 씹는다', sub:'체력 30% 회복', run:async ()=>{ const h = evHeal(.3); await evSay(`쓰지만 효과는 확실합니다.\n\n체력이 ${h} 회복됐다.`); } },
+    { t:'넉넉히 뜯어 간다', sub:'R.E.D 2개 · 50%: 늑대의 습격',
+      run:async ()=>{ P.items.red += 2; await evSay('잘 빻아 병에 담았습니다.\n\nR.E.D 포션 2개를 얻었다.');
+        if(Math.random() < .5){ await evSay('풀 냄새를 맡고 늑대가 다가왔습니다!'); if(!await nestFight([evFoe('wolf','swolf')])) return 'lose'; } } },
+    nestPass('다음에 오는 사람을 위해 남겨 둡니다.'),
+  ]),
+});
 // 수정 전갈의 알 부화: 크리스티나가 동료가 됨 (받아들이면 다음 판부터 고를 수 있음)
 async function openHatch(){
   P.relics = P.relics.filter(k=>k!=='egg'); P.eggDone = true;
