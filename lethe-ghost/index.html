@@ -1714,6 +1714,11 @@ function openHelp(tab){
   $('#help').classList.add('on');
 }
 $('#helpBtn').onclick = ()=>openHelp();
+// 잠긴 캐릭터 카드에 보여 줄 해금 조건
+const UNLOCK_HINT = {
+  chris:'수정 전갈(어미)의 알을 얻어 엘리트 전투 2번 승리 → 부화하면 동료로 받아들이기',
+  yamato:'한 번의 공격으로 100 이상의 피해 주기',
+  vlad:'레테의 하류(2층) 돌파' };
 function buildSelect(){
   const box = $('#cards'); box.innerHTML = '';
   box.classList.toggle('many', Object.keys(CHARS).length > 3);
@@ -1726,7 +1731,7 @@ function buildSelect(){
     card.appendChild(el('table','',`
       <tr><td>HP</td><td>${v(c.hp)}</td></tr><tr><td>공격력</td><td>${v(c.atk)}</td></tr>
       <tr><td>방어력</td><td>${v(c.def)}</td></tr><tr><td>속도</td><td>${v(c.spd)}</td></tr><tr><td>MP</td><td>${v(c.mp)}</td></tr>`));
-    card.appendChild(el('div','trait','✦ '+v(c.trait)));
+    card.appendChild(el('div','trait', locked ? '🔒 해금 조건<br>'+UNLOCK_HINT[c.key] : '✦ '+c.trait));
     if(!locked) card.onclick = ()=>{ P = newPlayer(c); MAP = genMap(); battleRooms = 0; metHidden = {}; floor = 1; nestMap = false; pos='start'; visited=['start']; pickSkill(); };
     box.appendChild(card);
   });
